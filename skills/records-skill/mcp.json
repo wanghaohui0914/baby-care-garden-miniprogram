@@ -1,0 +1,27 @@
+{
+  "apis": [
+    {
+      "name": "getTodaySummary",
+      "description": "查询宝宝今天的喂养/睡眠/尿布汇总。当用户问『今天喂了几次/喝了多少奶/睡得怎么样/今天换了几片尿布』等当日概况问题时调用，无需任何参数。",
+      "_meta": { "ui": { "componentPath": "components/records-card/index" } },
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "listRecentFeeds",
+      "description": "查询最近的喂养记录明细（母乳/瓶喂/配方奶/吸奶/外出，含睡眠与尿布记录可选）。当用户问『最近一次喂奶是什么时候/上一顿吃了什么/最近的记录』时调用。",
+      "_meta": { "ui": { "componentPath": "components/records-card/index" } },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "返回条数，1-20 的整数，默认 5。用户未指定时禁止填写。"
+          }
+        }
+      }
+    }
+  ],
+  "components": [
+    { "path": "components/records-card/index", "relatedPage": "/pages/home/home" }
+  ]
+}

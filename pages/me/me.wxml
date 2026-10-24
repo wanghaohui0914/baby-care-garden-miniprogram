@@ -1,0 +1,179 @@
+<view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
+
+  <view class="topbar" style="padding-top:{{sbH}}px">
+    <view class="sprout"><image src="{{sproutIcon}}" /></view>
+    <view class="topbar-main">
+      <view class="brand-name">我的</view>
+      <view class="brand-sub">设置与偏好</view>
+    </view>
+  </view>
+
+  <!-- 宝宝资料卡 -->
+  <view class="banner">
+    <view class="b-ico"><image src="{{babyIcon}}" /></view>
+    <view>
+      <view class="b-t">{{baby.name}} · {{baby.gender}}</view>
+      <view class="b-s">{{baby.birth}} 出生 · 出生 {{baby.birthW}}kg</view>
+    </view>
+  </view>
+
+  <!-- 设置列表 -->
+  <view class="card set-list">
+    <view class="set-item" bindtap="openTheme">
+      <view class="si-ico"><image src="{{themeIcon}}" /></view>
+      <view class="si-main">
+        <view class="si-name">主题配色</view>
+        <view class="si-sub">{{themeName}}</view>
+      </view>
+      <view class="si-arrow">›</view>
+    </view>
+    <view class="set-item" bindtap="toggleDark">
+      <view class="si-ico"><image src="{{darkIcon}}" /></view>
+      <view class="si-main"><view class="si-name">暗色模式</view></view>
+      <switch checked="{{dark}}" color="#7BA05B" />
+    </view>
+    <view class="set-item" bindtap="editBaby">
+      <view class="si-ico"><image src="{{familyIcon}}" /></view>
+      <view class="si-main"><view class="si-name">宝宝资料</view></view>
+      <view class="si-arrow">›</view>
+    </view>
+    <view class="set-item" bindtap="openFamily">
+      <view class="si-ico"><image src="{{familyIcon}}" /></view>
+      <view class="si-main"><view class="si-name">家庭码</view><view class="si-sub">多人同步 · {{famCode}}</view></view>
+      <view class="si-arrow">›</view>
+    </view>
+    <view class="set-item" bindtap="openBackup">
+      <view class="si-ico"><image src="{{backupIcon}}" /></view>
+      <view class="si-main"><view class="si-name">数据备份</view><view class="si-sub">{{cloudText}}</view></view>
+      <view class="si-arrow">›</view>
+    </view>
+    <view class="set-item" bindtap="openAbout">
+      <view class="si-ico"><image src="{{aboutIcon}}" /></view>
+      <view class="si-main"><view class="si-name">关于</view><view class="si-sub">版本 2.0</view></view>
+      <view class="si-arrow">›</view>
+    </view>
+  </view>
+
+
+<!-- 主题切换 sheet -->
+<view class="sheet-mask {{sheetType==='theme' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='theme' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">主题配色</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="theme-list">
+      <view class="theme-row {{theme===item.k ? 'on' : ''}}" wx:for="{{themes}}" wx:key="k" data-k="{{item.k}}" bindtap="chooseTheme">
+        <view class="theme-swatch" style="background:{{item.dot}}"></view>
+        <view class="tr-name">{{item.name}}</view>
+        <view class="tr-check" wx:if="{{theme===item.k}}"><image src="{{checkIcon}}" /></view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 关于 sheet -->
+<view class="sheet-mask {{sheetType==='about' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='about' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">关于</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="about-box">
+      <view class="about-logo"><image src="{{sproutIcon}}" /></view>
+      <view class="about-name">生长花园</view>
+      <view class="about-sub">宝宝喂养台 · 版本 2.0</view>
+      <view class="about-desc">用浇灌记录每一次照顾\n陪宝宝慢慢长大</view>
+    </view>
+  </view>
+</view>
+
+<!-- 家庭码 sheet -->
+<view class="sheet-mask {{sheetType==='family' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='family' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">家庭码</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="fam-box">
+      <view class="fam-label">当前家庭码（点按复制）</view>
+      <view class="fam-code" bindtap="copyFam">{{famCode}}<text class="fam-copy">复制</text></view>
+      <view class="fam-tip">同一家庭码的设备共享同一份记录（与 H5 版互通）。把家庭码告诉家人，在他们的设备上打开此页面输入即可加入。</view>
+
+      <view class="fam-label fam-gap">加入其他家庭</view>
+      <input class="fam-input" value="{{famInput}}" bindinput="inputFam" placeholder="输入 4-16 位字母或数字家庭码" placeholder-class="fam-ph" />
+      <view class="fam-actions">
+        <view class="fam-btn ghost" bindtap="genFam">生成新家庭码</view>
+        <view class="fam-btn main" bindtap="switchFam">切换</view>
+      </view>
+      <view class="fam-warn">切换后本机将展示新家庭码对应的记录，原记录仍完整保留在原家庭码中，可随时切回。</view>
+    </view>
+  </view>
+</view>
+
+<!-- 宝宝资料编辑 sheet -->
+<view class="sheet-mask {{sheetType==='baby' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='baby' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">宝宝资料</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="field">
+      <text class="label">宝宝昵称</text>
+      <input class="input" value="{{babyForm.name}}" bindinput="onNameInput" placeholder="输入宝宝昵称" />
+    </view>
+    <view class="field">
+      <text class="label">出生日期</text>
+      <picker mode="date" value="{{babyForm.birth}}" start="2020-01-01" end="2035-12-31" bindchange="onBirthChange">
+        <view class="input picker-val">{{babyForm.birth || '请选择出生日期'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">性别</text>
+      <view class="seg">
+        <button class="{{babyForm.gender==='女' ? 'on' : ''}}" data-g="女" bindtap="chooseGender">女</button>
+        <button class="{{babyForm.gender==='男' ? 'on' : ''}}" data-g="男" bindtap="chooseGender">男</button>
+      </view>
+    </view>
+    <view class="field-row">
+      <view class="field half">
+        <text class="label">出生体重(kg)</text>
+        <input class="input" type="digit" value="{{babyForm.birthW}}" bindinput="onBirthWInput" placeholder="如 3.2" />
+      </view>
+      <view class="field half">
+        <text class="label">出生身高(cm)</text>
+        <input class="input" type="digit" value="{{babyForm.birthH}}" bindinput="onBirthHInput" placeholder="如 51" />
+      </view>
+    </view>
+    <view class="month-age">当前月龄：{{monthAge}}</view>
+    <button class="btn btn-primary btn-block" bindtap="saveBaby">保存</button>
+  </view>
+</view>
+
+<!-- 数据备份 sheet -->
+<view class="sheet-mask {{sheetType==='backup' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='backup' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">数据备份</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="backup-stats">{{backupStats}}</view>
+    <view class="fam-tip">家庭码 {{famCode}} 下的数据已自动同步云端（与 H5 版互通）。也可一键导出完整 JSON 到剪贴板作为离线备份。</view>
+    <button class="btn btn-primary btn-block" bindtap="exportJSON">导出 JSON 备份</button>
+    <button class="btn btn-block btn-danger" bindtap="clearAll">清空全部记录</button>
+  </view>
+</view>
+
+<!-- toast -->
+<view class="toast {{toastShow ? 'show' : ''}}">{{toastMsg}}</view>
+</view>

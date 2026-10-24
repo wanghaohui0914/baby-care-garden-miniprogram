@@ -1,0 +1,22 @@
+/* 花园页特有样式 */
+.f-stat{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
+.summary-grid{display:flex;gap:20rpx;}
+.sum-item{
+  flex:1;background:var(--card-2);border-radius:26rpx;padding:30rpx 0;text-align:center;
+}
+.sum-v{font-size:40rpx;font-weight:800;color:var(--leaf-d);}
+.sum-k{font-size:22rpx;color:var(--ink-2);margin-top:6rpx;}
+
+/* 今日解读（每日小结 sheet 内） */
+.daily-interp{margin-top:30rpx;padding-top:26rpx;border-top:1rpx dashed var(--line-2);}
+.di-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14rpx;}
+.di-title{font-size:28rpx;font-weight:800;color:var(--ink);}
+.di-tag{font-size:20rpx;color:var(--ink-3);}
+.di-summary{font-size:26rpx;font-weight:700;color:var(--ink);line-height:1.7;padding:16rpx 20rpx;background:var(--card-2);border-radius:18rpx;margin-bottom:16rpx;}
+.di-item{font-size:24rpx;color:var(--ink-2);line-height:1.7;margin-bottom:10rpx;}
+.di-advice{padding:14rpx 0;border-top:1rpx dashed var(--line-2);}
+.di-sub{font-size:24rpx;font-weight:800;color:var(--ink);margin-bottom:8rpx;}
+.di-advice-item{font-size:23rpx;color:var(--ink-2);line-height:1.7;}
+.di-refs{padding-top:14rpx;border-top:1rpx dashed var(--line-2);}
+.di-ref{font-size:20rpx;color:var(--ink-3);line-height:1.6;margin-bottom:4rpx;word-break:break-all;}
+.di-disclaimer{margin-top:18rpx;padding:16rpx 20rpx;background:var(--sun-l);border-radius:16rpx;font-size:20rpx;color:var(--sun-dk);line-height:1.6;}

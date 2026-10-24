@@ -1,0 +1,189 @@
+<view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
+
+  <view class="topbar" style="padding-top:{{sbH}}px">
+    <view class="sprout"><image src="{{sproutIcon}}" /></view>
+    <view class="topbar-main">
+      <view class="brand-name">生长</view>
+      <view class="brand-sub">WHO 生长曲线</view>
+    </view>
+  </view>
+
+  <!-- 成长记录：录入/打卡按钮（放在上面） -->
+  <view class="section">
+    <view class="zone-head"><view class="t">成长记录</view></view>
+    <view class="f-grid">
+      <view class="f-item f-leaf" bindtap="openGrowth">
+        <view class="f-ico"><image src="{{growthEntryIcon}}" /></view>
+        <view class="f-name">生长数据</view>
+        <view class="f-stat">{{growthStat}}</view>
+      </view>
+      <view class="f-item f-sky" bindtap="openVaccine">
+        <view class="f-ico"><image src="{{vaccineIcon}}" /></view>
+        <view class="f-name">疫苗</view>
+        <view class="f-stat">{{vacStat}}</view>
+      </view>
+      <view class="f-item f-sun" bindtap="openMotor">
+        <view class="f-ico"><image src="{{motorIcon}}" /></view>
+        <view class="f-name">运动发育</view>
+        <view class="f-stat">{{motorStat}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 指标切换（体重/身高/头围） -->
+  <view class="seg grow-seg">
+    <button wx:for="{{growSegs}}" wx:key="k" class="{{curGrow===item.k ? 'on' : ''}}" data-k="{{item.k}}" bindtap="switchGrow">{{item.label}}</button>
+  </view>
+
+  <!-- 结论 banner -->
+  <view class="banner">
+    <view class="b-ico"><image src="{{growthIcon}}" /></view>
+    <view>
+      <view class="b-t">{{bannerT}}</view>
+      <view class="b-s">{{bannerS}}</view>
+    </view>
+  </view>
+
+  <!-- 生长曲线 -->
+  <view class="chart-box">
+    <canvas type="2d" id="growCanvas" class="grow-canvas"></canvas>
+  </view>
+
+  <!-- 三指标统计卡 -->
+  <view class="stat-cards">
+    <view class="stat-card" wx:for="{{growStats}}" wx:key="label">
+      <view class="sc-label">{{item.label}}</view>
+      <view class="sc-value">{{item.value}}<text class="sc-unit">{{item.unit}}</text></view>
+      <view class="sc-band {{item.cls}}">{{item.band}}</view>
+    </view>
+  </view>
+
+  <!-- 生长解读 -->
+  <view class="section" wx:if="{{interp}}">
+    <view class="zone-head"><view class="t">生长解读</view><view class="link">仅供辅助参考</view></view>
+    <view class="interp-card">
+      <view class="interp-summary">{{interp.summary}}</view>
+
+      <view class="interp-item" wx:for="{{interp.items}}" wx:key="key">
+        <view class="interp-item-head">
+          <view class="interp-item-label">{{item.label}}</view>
+          <view class="interp-item-band">{{item.band}}</view>
+        </view>
+        <view class="interp-item-text">{{item.text}}</view>
+        <view class="interp-item-trend" wx:if="{{item.trend}}">{{item.trend}}</view>
+      </view>
+
+      <view class="interp-advice">
+        <view class="interp-sub-title">喂养与监测建议</view>
+        <view class="interp-advice-item" wx:for="{{interp.advice}}" wx:key="*this">· {{item}}</view>
+      </view>
+
+      <view class="interp-refs">
+        <view class="interp-sub-title">参考文献</view>
+        <view class="interp-ref" wx:for="{{interp.refs}}" wx:key="*this">{{item}}</view>
+      </view>
+
+      <view class="interp-disclaimer">⚠️ {{interp.disclaimer}}</view>
+    </view>
+  </view>
+
+  <!-- 疫苗 sheet -->
+<view class="sheet-mask {{sheetType==='vaccine' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='vaccine' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">疫苗接种计划</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="next-card" wx:if="{{vacNext}}">
+      <view class="nc-label">下一针</view>
+      <view class="nc-name">{{vacNext.name}}</view>
+      <view class="nc-sub">{{vacNext.desc}} · 建议 {{vacNext.expectedDate}}<text wx:if="{{vacNext.overdue}}" class="nc-over"> · 已到期</text></view>
+    </view>
+    <view class="zone-head"><view class="t">待接种（{{vacPending.length}}）</view></view>
+    <view class="plan-item" wx:for="{{vacPending}}" wx:key="key">
+      <view class="pi-check" data-k="{{item.key}}" bindtap="toggleVacDone"></view>
+      <view class="pi-main">
+        <view class="pi-name">{{item.name}}</view>
+        <view class="pi-sub">{{item.desc}} · 建议 {{item.expectedDate}}<text wx:if="{{item.overdue}}" class="nc-over"> · 已到期</text></view>
+      </view>
+    </view>
+    <view class="plan-empty" wx:if="{{!vacPending.length}}">全部疫苗都已接种 🎉</view>
+
+    <view class="acc-head" bindtap="toggleVacOpen" wx:if="{{vacDone.length}}">
+      <view class="ah-l">已接种（{{vacDone.length}}）</view>
+      <view class="ah-arrow {{vacDoneOpen ? 'open' : ''}}">›</view>
+    </view>
+    <block wx:if="{{vacDoneOpen}}">
+      <view class="plan-item done" wx:for="{{vacDone}}" wx:key="key">
+        <view class="pi-check" data-k="{{item.key}}" bindtap="toggleVacDone"><image src="{{checkIcon}}" /></view>
+        <view class="pi-main">
+          <view class="pi-name">{{item.name}}</view>
+          <view class="pi-sub">{{item.desc}}<text wx:if="{{item.date}}"> · {{item.date}}</text></view>
+        </view>
+      </view>
+    </block>
+  </view>
+</view>
+
+<!-- 运动发育 sheet -->
+<view class="sheet-mask {{sheetType==='motor' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='motor' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">运动发育里程碑</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <block wx:for="{{motorCats}}" wx:for-item="cat" wx:key="key">
+      <view class="zone-head"><view class="t">{{cat.title}}</view><view class="link">{{cat.doneCount}}/{{cat.total}}</view></view>
+      <view class="plan-item {{item.done ? 'done' : ''}}" wx:for="{{cat.items}}" wx:for-item="item" wx:key="key">
+        <view class="pi-check" data-k="{{item.key}}" bindtap="toggleMotor">{{item.done ? '✓' : ''}}</view>
+        <view class="pi-main">
+          <view class="pi-name">{{item.name}}</view>
+          <view class="pi-sub">参考月龄：{{item.month}}个月<text wx:if="{{item.overdue}}" class="nc-over"> · 已到期</text><text wx:if="{{item.date}}"> · {{item.date}}</text></view>
+        </view>
+      </view>
+    </block>
+    <view class="plan-tip">参考月龄为群体均值，个体差异属正常；如有疑虑请咨询儿保医生。</view>
+  </view>
+</view>
+
+<!-- 生长数据录入 sheet -->
+<view class="sheet-mask {{sheetType==='growth' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='growth' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">记录生长数据</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="growth-last" wx:if="{{growthLast}}">{{growthLast}}</view>
+    <view class="field">
+      <text class="label">测量日期</text>
+      <picker mode="date" value="{{growthForm.date}}" start="2020-01-01" end="2035-12-31" bindchange="onGrowthDate">
+        <view class="input picker-val">{{growthForm.date || '请选择测量日期'}}</view>
+      </picker>
+    </view>
+    <view class="field-row">
+      <view class="field half">
+        <text class="label">体重(kg)</text>
+        <input class="input" type="digit" value="{{growthForm.weight}}" bindinput="onGrowthW" placeholder="如 6.5" />
+      </view>
+      <view class="field half">
+        <text class="label">身高(cm)</text>
+        <input class="input" type="digit" value="{{growthForm.height}}" bindinput="onGrowthH" placeholder="如 65" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">头围(cm)</text>
+      <input class="input" type="digit" value="{{growthForm.head}}" bindinput="onGrowthHead" placeholder="如 40" />
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveGrowth">保存</button>
+  </view>
+</view>
+
+<!-- toast -->
+<view class="toast {{toastShow ? 'show' : ''}}">{{toastMsg}}</view>
+</view>

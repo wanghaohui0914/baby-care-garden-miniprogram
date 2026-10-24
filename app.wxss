@@ -1,0 +1,313 @@
+/* ============================================================
+   生长花园 Growing Garden · 小程序设计系统
+   主题 token（CSS 变量）→ 组件原子 → 页面
+   主题切换：根 view class="app theme-xxx [dark]"
+   ============================================================ */
+
+/* ---------- 1. 默认主题（春日新绿 spring） ---------- */
+.app{
+  --leaf:#7BA05B; --leaf-d:#4A6B3A; --leaf-dk:#4A6B3A; --leaf-l:#A9C88C; --leaf-xxl:#EAF0E1;
+  --sun:#F2C14E;  --sun-2:#E8B13A; --sun-dk:#E8B13A; --sun-l:#FBEECB;
+  --sky:#A9CFE3;  --sky-d:#5E8BA6; --sky-l:#E3EFF6;
+  --blossom:#EFC2CC; --blossom-d:#CF8493; --blossom-l:#F9E8EC;
+  --clay:#D8A477; --clay-d:#B9805A; --clay-l:#F5E7DB;
+  --bg:#F3EFE4; --card:#FDFBF3; --card-2:#F8F4E8; --card-3:#EFE9D8;
+  --ink:#3C4A3A; --ink-2:#7A8676; --ink-3:#AAB39F;
+  --line:#E6E0CE; --line-2:#DDD5C0;
+  --glow-1:rgba(242,193,78,.22); --glow-2:rgba(169,207,227,.30); --glow-3:rgba(123,160,91,.18);
+  --shadow:0 2px 6px rgba(74,107,58,.06),0 14px 32px rgba(74,107,58,.10);
+  --shadow-s:0 1px 3px rgba(74,107,58,.06),0 6px 16px rgba(74,107,58,.08);
+}
+
+/* ---------- 2. 夏日晴空 summer ---------- */
+.app.theme-summer{
+  --leaf:#4E8FBF; --leaf-d:#2E5F83; --leaf-l:#8CC0DE; --leaf-xxl:#E2EEF5;
+  --sun:#F7C948; --sky:#8FCFE8; --sky-d:#3E7A9E; --sky-l:#E0F0F7;
+  --blossom:#EFB7C4; --blossom-d:#C97A8D;
+  --glow-1:rgba(247,201,72,.20); --glow-2:rgba(143,207,232,.32); --glow-3:rgba(78,143,191,.18);
+  --shadow:0 2px 6px rgba(46,95,131,.06),0 14px 32px rgba(46,95,131,.10);
+  --shadow-s:0 1px 3px rgba(46,95,131,.06),0 6px 16px rgba(46,95,131,.08);
+}
+
+/* ---------- 3. 秋日暖阳 autumn ---------- */
+.app.theme-autumn{
+  --leaf:#C98A4B; --leaf-d:#8F5E2E; --leaf-l:#E0B27E; --leaf-xxl:#F5E9D8;
+  --sun:#E8A13A; --sky:#C9A96A; --sky-d:#8F7A45;
+  --blossom:#D89B7A; --blossom-d:#B0775A; --clay:#B9805A; --clay-d:#8F5E2E;
+  --glow-1:rgba(232,161,58,.22); --glow-2:rgba(201,169,106,.24); --glow-3:rgba(201,138,75,.18);
+  --shadow:0 2px 6px rgba(143,94,46,.06),0 14px 32px rgba(143,94,46,.10);
+  --shadow-s:0 1px 3px rgba(143,94,46,.06),0 6px 16px rgba(143,94,46,.08);
+}
+
+/* ---------- 4. 樱花粉雾 sakura ---------- */
+.app.theme-sakura{
+  --leaf:#E29AA8; --leaf-d:#B06777; --leaf-l:#F0C4CE; --leaf-xxl:#FAEBEE;
+  --sun:#F3C4A0; --sky:#D9B8CE; --sky-d:#A87A99; --blossom:#F0B8C6; --blossom-d:#C97A90;
+  --clay:#DE9E9E; --clay-d:#B87878;
+  --glow-1:rgba(243,196,160,.22); --glow-2:rgba(217,184,206,.30); --glow-3:rgba(226,154,168,.18);
+  --shadow:0 2px 6px rgba(176,103,119,.06),0 14px 32px rgba(176,103,119,.10);
+  --shadow-s:0 1px 3px rgba(176,103,119,.06),0 6px 16px rgba(176,103,119,.08);
+}
+
+/* ---------- 5. 薰衣草暮色 lavender ---------- */
+.app.theme-lavender{
+  --leaf:#9B8FD0; --leaf-d:#6A5FA0; --leaf-l:#C4BCE8; --leaf-xxl:#EDEAF7;
+  --sun:#E8C77A; --sky:#A9B8D8; --sky-d:#6E7FA8; --blossom:#C9A8D8; --blossom-d:#9A76B0;
+  --clay:#B89AC0; --clay-d:#8F6FA0;
+  --glow-1:rgba(232,199,122,.20); --glow-2:rgba(169,184,216,.30); --glow-3:rgba(155,143,208,.18);
+  --shadow:0 2px 6px rgba(106,95,160,.06),0 14px 32px rgba(106,95,160,.10);
+  --shadow-s:0 1px 3px rgba(106,95,160,.06),0 6px 16px rgba(106,95,160,.08);
+}
+
+/* ---------- 6. 夜色花园（暗色，正交叠加） ---------- */
+.app.dark{
+  --bg:#171D14; --card:#222A1D; --card-2:#293425; --card-3:#1E2619;
+  --ink:#EAE6D6; --ink-2:#A9B39C; --ink-3:#707A64;
+  --line:#35402D; --line-2:#2B3425;
+  --glow-1:rgba(242,193,78,.10); --glow-2:rgba(169,207,227,.10); --glow-3:rgba(123,160,91,.10);
+  --shadow:0 2px 8px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45);
+  --shadow-s:0 1px 4px rgba(0,0,0,.32),0 8px 20px rgba(0,0,0,.38);
+  --leaf-d:#A9C88C; --leaf-l:#7BA05B; --leaf-dk:#27401F;
+  --sky-d:#9CC6DB; --blossom-d:#E0A3B2; --clay-d:#DBA87F; --sun-2:#EBC269; --sun-dk:#B87E14;
+  --leaf-xxl:rgba(123,160,91,.16); --sky-l:rgba(169,207,227,.12); --blossom-l:rgba(239,194,204,.12); --sun-l:rgba(242,193,78,.12); --clay-l:rgba(216,164,119,.12);
+}
+
+/* ---------- 7. 基础 ---------- */
+/* 注意：page 不设背景色。主题 token 定义在 .app（page 的子节点）上，page 解析
+   不到 var(--bg)，写在这里只会得到透明 → 透出窗口底色。窗口底色由
+   theme.js applyChrome 的 wx.setBackgroundColor 随暗色模式动态切换（防切页闪白），
+   page 若设不透明浅色会盖住暗色窗口底色，导致暗色下切页闪浅色。 */
+page{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;
+  color:var(--ink);
+  line-height:1.55;
+}
+.app{
+  min-height:100vh;
+  background:
+    radial-gradient(640rpx 380rpx at 88% -4%, var(--glow-1), transparent 55%),
+    radial-gradient(560rpx 360rpx at -8% 28%, var(--glow-2), transparent 52%),
+    radial-gradient(600rpx 420rpx at 50% 112%, var(--glow-3), transparent 58%),
+    var(--bg);
+  padding:0 36rpx calc(160rpx + env(safe-area-inset-bottom));
+  box-sizing:border-box;
+}
+.mono{font-variant-numeric:tabular-nums;font-family:"SF Mono",Menlo,Consolas,monospace;}
+
+/* ---------- 8. 顶栏 ---------- */
+.topbar{display:flex;align-items:center;gap:22rpx;padding:32rpx 0 16rpx;}
+.sprout{
+  width:84rpx;height:84rpx;border-radius:50%;
+  background:linear-gradient(150deg,var(--leaf-l),var(--leaf));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8rpx 28rpx var(--glow-3);flex:none;
+}
+.sprout image{width:44rpx;height:44rpx;}
+.brand-name{font-size:36rpx;font-weight:800;letter-spacing:.02em;line-height:1.2;color:var(--ink);}
+.brand-sub{font-size:24rpx;color:var(--ink-2);margin-top:2rpx;}
+
+/* ---------- 9. 区块 ---------- */
+.section{margin-top:28rpx;}
+.zone-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20rpx;}
+.zone-head .t{font-size:30rpx;font-weight:800;letter-spacing:.01em;color:var(--leaf-d);}
+.zone-head .link{font-size:24rpx;color:var(--leaf);font-weight:700;}
+
+/* ---------- 10. 卡片 ---------- */
+.card{
+  background:var(--card);border:1rpx solid var(--line);border-radius:40rpx;
+  box-shadow:var(--shadow-s);padding:32rpx;
+}
+.banner{
+  background:linear-gradient(135deg,var(--leaf),var(--leaf-dk));
+  border-radius:44rpx;padding:40rpx 36rpx;color:#fff;
+  display:flex;align-items:center;gap:28rpx;
+  box-shadow:0 20rpx 52rpx var(--glow-3);margin-bottom:32rpx;
+}
+.banner .b-ico{width:96rpx;height:96rpx;border-radius:28rpx;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none;}
+.banner .b-ico image{width:52rpx;height:52rpx;}
+.banner .b-t{font-size:32rpx;font-weight:800;}
+.banner .b-s{font-size:24rpx;opacity:.9;margin-top:4rpx;}
+
+/* ---------- 11. 按钮 ---------- */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10rpx;
+  border-radius:28rpx;font-size:28rpx;font-weight:700;padding:22rpx 32rpx;
+  border:none;line-height:1.4;box-sizing:border-box;
+}
+.btn::after{border:none;}
+.btn-primary{background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));color:#fff;box-shadow:0 12rpx 36rpx var(--glow-3);}
+.btn-ghost{background:transparent;color:var(--leaf);}
+.btn-block{width:100%;}
+.btn[disabled]{opacity:.5;}
+
+/* ---------- 12. 胶囊 / 标签 ---------- */
+.chip{
+  display:inline-flex;align-items:center;gap:8rpx;
+  padding:14rpx 28rpx;border-radius:999rpx;font-size:26rpx;font-weight:700;
+  background:var(--card-2);color:var(--ink-2);border:2rpx solid var(--line);
+}
+.chip.on{background:var(--leaf-xxl);border-color:var(--leaf-l);color:var(--leaf-d);}
+.tag{display:inline-flex;padding:6rpx 20rpx;border-radius:999rpx;font-size:22rpx;font-weight:700;}
+.tag.leaf{background:var(--leaf-xxl);color:var(--leaf-d);}
+.tag.sky{background:var(--sky-l);color:var(--sky-d);}
+.tag.blossom{background:var(--blossom-l);color:var(--blossom-d);}
+.tag.sun{background:var(--sun-l);color:var(--sun-dk);}
+.tag.clay{background:var(--clay-l);color:var(--clay-d);}
+
+/* ---------- 13. 记录条目 ---------- */
+.r-item{
+  display:flex;align-items:center;gap:24rpx;padding:26rpx 0;
+  border-bottom:1rpx solid var(--line);
+}
+.r-item:last-child{border-bottom:none;}
+.r-ico{width:84rpx;height:84rpx;border-radius:26rpx;background:var(--card-2);display:flex;align-items:center;justify-content:center;flex:none;}
+.r-ico image{width:40rpx;height:40rpx;}
+.r-main{flex:1;min-width:0;}
+.r-title{font-size:29rpx;font-weight:700;color:var(--ink);}
+.r-sub{font-size:24rpx;color:var(--ink-2);margin-top:2rpx;}
+.r-side{text-align:right;flex:none;}
+.r-time{font-size:26rpx;font-weight:700;color:var(--ink);}
+.r-g{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
+.r-ico.feed{background:var(--leaf-xxl);} .r-ico.feed .dot{background:var(--leaf);}
+.r-ico.sleep{background:var(--sky-l);} .r-ico.sleep .dot{background:var(--sky-d);}
+.r-ico.diaper{background:var(--blossom-l);} .r-ico.diaper .dot{background:var(--blossom-d);}
+.dot{width:18rpx;height:18rpx;border-radius:50%;}
+
+/* ---------- 14. 花圃入口网格 ---------- */
+.f-grid{display:flex;flex-wrap:wrap;gap:20rpx;}
+.f-item{
+  box-sizing:border-box;width:calc((100% - 40rpx) / 3);padding:26rpx 16rpx;
+  background:var(--card);border:1rpx solid var(--line);border-radius:32rpx;
+  display:flex;flex-direction:column;align-items:center;gap:14rpx;
+  box-shadow:var(--shadow-s);
+}
+.f-ico{width:72rpx;height:72rpx;border-radius:22rpx;background:var(--card-2);display:flex;align-items:center;justify-content:center;}
+.f-ico image{width:36rpx;height:36rpx;}
+.f-name{font-size:25rpx;font-weight:700;color:var(--ink);}
+.f-item.f-leaf .f-ico{background:var(--leaf-xxl);}
+.f-item.f-sky .f-ico{background:var(--sky-l);}
+.f-item.f-blossom .f-ico{background:var(--blossom-l);}
+.f-item.f-sun .f-ico{background:var(--sun-l);}
+.f-item.f-clay .f-ico{background:var(--clay-l);}
+
+/* ---------- 15. 空态 ---------- */
+.empty{padding:70rpx 20rpx;text-align:center;color:var(--ink-3);}
+.empty .e-ico{width:110rpx;height:110rpx;border-radius:50%;background:var(--card-2);display:flex;align-items:center;justify-content:center;margin:0 auto 24rpx;}
+.empty .e-ico image{width:56rpx;height:56rpx;}
+
+/* ---------- 16. 表单 ---------- */
+.field{margin-bottom:24rpx;}
+.field .label{font-size:24rpx;color:var(--ink-2);font-weight:700;margin-bottom:12rpx;display:block;}
+.input{
+  width:100%;box-sizing:border-box;background:var(--card-2);
+  border:2rpx solid var(--line);border-radius:24rpx;padding:22rpx 26rpx;
+  font-size:28rpx;color:var(--ink);
+}
+.input:focus{border-color:var(--leaf);}
+.seg{display:flex;background:var(--card-2);border-radius:24rpx;padding:6rpx;gap:6rpx;}
+.seg button{
+  flex:1;border:none;background:transparent;border-radius:20rpx;
+  font-size:26rpx;color:var(--ink-2);padding:16rpx 0;font-weight:600;
+}
+.seg button::after{border:none;}
+.seg button.on{background:var(--card);color:var(--leaf-d);box-shadow:var(--shadow-s);}
+
+/* ---------- 17. 底部弹层 sheet ---------- */
+.sheet-mask{
+  position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.42);z-index:40;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.sheet-mask.show{opacity:1;pointer-events:auto;}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:var(--card);border-radius:44rpx 44rpx 0 0;
+  padding:20rpx 36rpx calc(30rpx + env(safe-area-inset-bottom));
+  transform:translateY(105%);transition:transform .25s ease;
+  max-height:86vh;box-sizing:border-box;
+}
+.sheet.show{transform:translateY(0);}
+.sheet .grab{width:80rpx;height:8rpx;border-radius:8rpx;background:var(--line-2);margin:6rpx auto 20rpx;}
+.sheet .s-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24rpx;}
+.sheet .s-title{font-size:32rpx;font-weight:800;color:var(--ink);}
+.sheet .s-close{width:60rpx;height:60rpx;border-radius:50%;background:var(--card-2);color:var(--ink-2);display:flex;align-items:center;justify-content:center;font-size:32rpx;}
+.sheet .s-body{overflow-y:auto;max-height:62vh;}
+
+/* ---------- 18. 居中弹窗 modal ---------- */
+.modal-mask{
+  position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:60;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-mask.show{opacity:1;pointer-events:auto;}
+.modal{
+  width:640rpx;max-width:86vw;background:var(--card);border-radius:36rpx;
+  padding:40rpx 36rpx;box-sizing:border-box;
+}
+.modal .m-title{font-size:32rpx;font-weight:800;color:var(--ink);text-align:center;margin-bottom:12rpx;}
+.modal .m-body{font-size:27rpx;color:var(--ink-2);text-align:center;line-height:1.7;margin-bottom:30rpx;}
+.modal .m-btns{display:flex;gap:16rpx;}
+.modal .m-btns .btn{flex:1;}
+.modal .m-btns .cancel{background:var(--card-2);color:var(--ink-2);}
+.modal .m-btns .confirm{background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));color:#fff;}
+.modal .m-btns .danger{background:#c0654f;color:#fff;}
+
+/* ---------- 19. 轻提示 toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:220rpx;transform:translateX(-50%) translateY(20rpx);
+  background:rgba(40,50,40,.92);color:#fff;font-size:26rpx;padding:18rpx 34rpx;
+  border-radius:999rpx;z-index:80;opacity:0;pointer-events:none;transition:.25s;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ---------- 20. 撤销条 undo ---------- */
+.undo{
+  position:fixed;left:36rpx;right:36rpx;bottom:calc(200rpx + env(safe-area-inset-bottom));
+  background:var(--card);border:1rpx solid var(--line);border-radius:28rpx;
+  padding:22rpx 28rpx;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:var(--shadow);z-index:70;
+}
+.undo .u-t{font-size:26rpx;color:var(--ink);}
+.undo .u-btn{font-size:26rpx;font-weight:800;color:var(--leaf);padding:8rpx 20rpx;}
+
+/* ---------- 21. 悬浮计时条 ftbar ---------- */
+.ftbar{
+  position:fixed;left:24rpx;right:24rpx;bottom:calc(24rpx + env(safe-area-inset-bottom));
+  background:var(--card);border:1rpx solid var(--line);border-radius:32rpx;
+  box-shadow:var(--shadow);z-index:45;padding:24rpx;
+}
+.ft-top{display:flex;align-items:center;gap:20rpx;}
+.ftbar .ft-ico{width:76rpx;height:76rpx;border-radius:24rpx;background:var(--leaf-xxl);display:flex;align-items:center;justify-content:center;flex:none;}
+.ftbar .ft-ico image{width:38rpx;height:38rpx;}
+.ftbar .ft-main{flex:1;min-width:0;}
+.ftbar .ft-name{font-size:25rpx;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ftbar .ft-since{font-size:21rpx;color:var(--ink-3);margin-top:4rpx;}
+.ft-clock-wrap{text-align:right;flex:none;}
+.ftbar .ft-clock{font-size:42rpx;font-weight:800;color:var(--leaf-d);line-height:1;font-family:"SF Mono",Menlo,Consolas,monospace;}
+.ftbar .ft-cap{font-size:20rpx;color:var(--ink-3);margin-top:4rpx;}
+/* 两侧分别时长 */
+.ft-sides{display:flex;gap:16rpx;margin-top:20rpx;}
+.ft-side{flex:1;border-radius:20rpx;padding:16rpx 20rpx;background:var(--card-2);display:flex;align-items:center;gap:12rpx;border:1rpx solid transparent;}
+.ft-side.cur{background:var(--leaf-xxl);border-color:var(--leaf);}
+.ft-side.done{opacity:.82;}
+.fs-name{font-size:22rpx;color:var(--ink-2);font-weight:700;}
+.fs-val{font-size:28rpx;font-weight:800;color:var(--leaf-d);font-family:"SF Mono",Menlo,Consolas,monospace;flex:1;text-align:center;}
+.fs-tag{font-size:20rpx;color:var(--ink-3);}
+.ft-side.cur .fs-tag{color:var(--leaf-d);font-weight:700;}
+/* 按钮行（悬浮条 + 奶量 sheet 共用） */
+.ft-btns{display:flex;gap:16rpx;margin-top:20rpx;}
+.ft-btn{
+  flex:1;border:none;background:var(--card-2);color:var(--ink-2);
+  border-radius:24rpx;padding:20rpx 0;font-size:26rpx;font-weight:700;line-height:1.4;
+}
+.ft-btn::after{border:none;}
+.ft-btn.done{background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));color:#fff;}
+.ft-btn.swap{background:var(--leaf-xxl);color:var(--leaf-d);}
+.ft-btn.ghost{background:transparent;color:var(--ink-3);}
+
+/* ---------- 22. 生长图表容器 ---------- */
+.chart-box{background:var(--card);border:1rpx solid var(--line);border-radius:40rpx;padding:28rpx;box-shadow:var(--shadow-s);}
+.chart-box canvas{width:100%;height:400rpx;}
+
+/* ---------- 23. 主题色块 ---------- */
+.theme-swatch{width:64rpx;height:64rpx;border-radius:50%;border:4rpx solid transparent;}
+.theme-swatch.on{border-color:var(--leaf);}

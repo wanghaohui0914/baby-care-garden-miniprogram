@@ -1,0 +1,20 @@
+.card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  font-size: 26rpx;
+  color: #333;
+}
+.card-title {
+  font-weight: 600;
+  margin-bottom: 16rpx;
+  color: #4a6b3a;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8rpx 0;
+}
+.k { color: #888; }
+.v { color: #333; }
+.empty { color: #aaa; text-align: center; padding: 16rpx 0; }

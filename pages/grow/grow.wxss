@@ -1,0 +1,63 @@
+/* 生长页特有样式 */
+.grow-seg{margin-top:28rpx;margin-bottom:24rpx;}
+.grow-canvas{width:100%;height:400rpx;}
+.f-stat{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
+
+/* 统计卡 */
+.stat-cards{display:flex;gap:20rpx;margin-top:24rpx;}
+.stat-card{
+  flex:1;background:var(--card);border:1rpx solid var(--line);border-radius:30rpx;
+  padding:26rpx;box-shadow:var(--shadow-s);text-align:center;
+}
+.sc-label{font-size:23rpx;color:var(--ink-2);}
+.sc-value{font-size:40rpx;font-weight:800;color:var(--ink);margin:8rpx 0 4rpx;}
+.sc-unit{font-size:22rpx;font-weight:600;color:var(--ink-3);margin-left:4rpx;}
+.sc-band{font-size:22rpx;font-weight:700;padding:4rpx 0;}
+.sc-band.good{color:var(--leaf-d);}
+.sc-band.warn{color:var(--sun-dk);}
+.sc-band.low{color:var(--sky-d);}
+
+/* 生长解读 */
+.interp-card{background:var(--card);border:1rpx solid var(--line);border-radius:30rpx;padding:30rpx;box-shadow:var(--shadow-s);}
+.interp-summary{font-size:28rpx;font-weight:700;color:var(--ink);line-height:1.7;padding-bottom:24rpx;border-bottom:1rpx dashed var(--line-2);}
+.interp-item{padding:24rpx 0;border-bottom:1rpx solid var(--line);}
+.interp-item:last-child{border-bottom:none;}
+.interp-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10rpx;}
+.interp-item-label{font-size:28rpx;font-weight:800;color:var(--ink);}
+.interp-item-band{font-size:22rpx;font-weight:700;padding:6rpx 18rpx;border-radius:999rpx;background:var(--card-2);color:var(--leaf-d);}
+.interp-item-text{font-size:26rpx;color:var(--ink-2);line-height:1.7;}
+.interp-item-trend{font-size:24rpx;color:var(--ink-3);margin-top:10rpx;line-height:1.6;}
+.interp-advice{padding:24rpx 0;border-top:1rpx dashed var(--line-2);}
+.interp-sub-title{font-size:26rpx;font-weight:800;color:var(--ink);margin-bottom:12rpx;}
+.interp-advice-item{font-size:25rpx;color:var(--ink-2);line-height:1.8;}
+.interp-refs{padding-top:24rpx;border-top:1rpx dashed var(--line-2);}
+.interp-ref{font-size:22rpx;color:var(--ink-3);line-height:1.7;margin-bottom:6rpx;word-break:break-all;}
+.interp-disclaimer{margin-top:24rpx;padding:20rpx 24rpx;background:var(--sun-l);border-radius:20rpx;font-size:22rpx;color:var(--sun-dk);line-height:1.7;}
+
+
+/* 生长数据录入 sheet */
+.growth-last{font-size:24rpx;color:var(--ink-3);margin-bottom:20rpx;}
+.picker-val{display:flex;align-items:center;color:var(--ink);}
+.field-row{display:flex;gap:20rpx;}
+.field.half{flex:1;}
+
+
+/* 成长计划：疫苗 / 运动发育 sheet */
+.next-card{background:linear-gradient(135deg,var(--card),var(--card-2,#F8F4E8));border:var(--line);border-radius:16rpx;padding:24rpx 28rpx;margin-bottom:24rpx;}
+.nc-label{font-size:22rpx;color:var(--ink-3,#9aa89e);}
+.nc-name{font-size:34rpx;font-weight:600;color:var(--ink);margin:6rpx 0;}
+.nc-sub{font-size:24rpx;color:var(--ink-2,#5a6b5e);}
+.nc-over{color:#c0654f;font-weight:600;}
+.plan-item{display:flex;align-items:center;gap:20rpx;padding:22rpx 4rpx;border-bottom:var(--line);}
+.pi-check{width:40rpx;height:40rpx;border-radius:50%;border:3rpx solid var(--line,#ccc);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26rpx;}
+.pi-check image{width:24rpx;height:24rpx;}
+.plan-item.done .pi-check{background:var(--leaf,#7BA05B);border-color:var(--leaf,#7BA05B);}
+.pi-main{flex:1;min-width:0;}
+.pi-name{font-size:28rpx;color:var(--ink);}
+.plan-item.done .pi-name{color:var(--ink-3,#9aa89e);text-decoration:line-through;}
+.pi-sub{font-size:22rpx;color:var(--ink-3,#9aa89e);margin-top:4rpx;}
+.plan-empty{text-align:center;color:var(--ink-3,#9aa89e);font-size:26rpx;padding:32rpx 0;}
+.plan-tip{font-size:22rpx;color:var(--ink-3,#9aa89e);margin-top:20rpx;line-height:1.7;}
+.acc-head{display:flex;justify-content:space-between;align-items:center;padding:22rpx 4rpx;font-size:27rpx;color:var(--ink);border-bottom:var(--line);}
+.ah-arrow{font-size:30rpx;color:var(--ink-3,#9aa89e);transition:transform .2s;display:inline-block;}
+.ah-arrow.open{transform:rotate(90deg);}

@@ -1,0 +1,102 @@
+<view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
+
+  <view class="topbar" style="padding-top:{{sbH}}px">
+    <view class="sprout"><image src="{{sproutIcon}}" /></view>
+    <view class="topbar-main">
+      <view class="brand-name">花园</view>
+      <view class="brand-sub">见证每一份成长</view>
+    </view>
+  </view>
+
+  <!-- banner -->
+  <view class="banner">
+    <view class="b-ico"><image src="{{gardenIcon}}" /></view>
+    <view>
+      <view class="b-t">宝宝 {{ageDays}} 天啦</view>
+      <view class="b-s">已陪伴 {{totalRecords}} 次照顾</view>
+    </view>
+  </view>
+
+  <!-- 花圃入口 -->
+  <view class="section">
+    <view class="zone-head"><view class="t">花园</view></view>
+    <view class="f-grid">
+      <view class="f-item f-leaf" bindtap="openHistory">
+        <view class="f-ico"><image src="{{historyIcon}}" /></view>
+        <view class="f-name">历史记录</view>
+        <view class="f-stat">查看全部</view>
+      </view>
+      <view class="f-item f-sky" bindtap="openSummary">
+        <view class="f-ico"><image src="{{summaryIcon}}" /></view>
+        <view class="f-name">每日小结</view>
+        <view class="f-stat">本周回顾</view>
+      </view>
+      <view class="f-item f-blossom" bindtap="goAlbum">
+        <view class="f-ico"><image src="{{albumIcon}}" /></view>
+        <view class="f-name">成长相册</view>
+        <view class="f-stat">即将上线</view>
+      </view>
+    </view>
+  </view>
+
+
+<!-- 历史记录 sheet -->
+<view class="sheet-mask {{sheetType==='history' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='history' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">历史记录</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="r-item" wx:for="{{history}}" wx:key="id">
+      <view class="r-ico {{item.type}}"><view class="dot"></view></view>
+      <view class="r-main">
+        <view class="r-title">{{item.title}}</view>
+        <view class="r-sub">{{item.sub}}</view>
+      </view>
+      <view class="r-side">
+        <view class="r-time">{{item.t}}</view>
+        <view class="r-g">{{item.g}}</view>
+      </view>
+    </view>
+    <view wx:if="{{!history.length}}" class="empty"><view>暂无记录</view></view>
+  </view>
+</view>
+
+<!-- 每日小结 sheet -->
+<view class="sheet-mask {{sheetType==='summary' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='summary' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">每日小结</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="summary-grid">
+      <view class="sum-item"><view class="sum-v">{{sumFeed}}</view><view class="sum-k">喂奶次数</view></view>
+      <view class="sum-item"><view class="sum-v">{{sumSleep}}</view><view class="sum-k">睡眠时长</view></view>
+      <view class="sum-item"><view class="sum-v">{{sumDiaper}}</view><view class="sum-k">尿布次数</view></view>
+    </view>
+
+    <!-- 文献解读 -->
+    <view class="daily-interp" wx:if="{{sumInterp}}">
+      <view class="di-head"><view class="di-title">今日解读</view><view class="di-tag">依据权威文献 · 辅助参考</view></view>
+      <view class="di-summary">{{sumInterp.summary}}</view>
+      <view class="di-item" wx:for="{{sumInterp.items}}" wx:key="*this">{{item}}</view>
+      <view class="di-advice">
+        <view class="di-sub">建议</view>
+        <view class="di-advice-item" wx:for="{{sumInterp.advice}}" wx:key="*this">· {{item}}</view>
+      </view>
+      <view class="di-refs">
+        <view class="di-sub">参考文献</view>
+        <view class="di-ref" wx:for="{{sumInterp.refs}}" wx:key="*this">{{item}}</view>
+      </view>
+      <view class="di-disclaimer">⚠️ {{sumInterp.disclaimer}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- toast -->
+<view class="toast {{toastShow ? 'show' : ''}}">{{toastMsg}}</view>
+</view>

@@ -1,0 +1,58 @@
+/* 记录页特有样式 */
+.f-stat{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
+.r-del{width:48rpx;height:48rpx;display:flex;align-items:center;justify-content:center;flex:none;opacity:.5;}
+.r-del image{width:32rpx;height:32rpx;}
+
+/* 打卡项 */
+.check-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:24rpx 28rpx;border-radius:26rpx;background:var(--card-2);
+  border:2rpx solid var(--line);margin-bottom:16rpx;
+}
+.check-item.done{background:var(--leaf-xxl);border-color:var(--leaf-l);}
+.ci-name{font-size:28rpx;font-weight:700;color:var(--ink);flex:1;}
+.ci-btn{
+  width:56rpx;height:56rpx;border-radius:50%;background:var(--card);
+  display:flex;align-items:center;justify-content:center;flex:none;
+  border:2rpx solid var(--line);
+}
+.ci-btn.done{background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));border-color:transparent;}
+.ci-btn image{width:30rpx;height:30rpx;}
+.check-del-list{margin-top:8rpx;}
+.check-del-item{
+  padding:20rpx 28rpx;font-size:26rpx;color:#D4537E;border-bottom:1rpx solid var(--line);
+}
+
+/* 完整录入表单（对齐今天页） */
+.field-row{display:flex;gap:20rpx;}
+.field.half{flex:1;}
+.input-unit{display:flex;align-items:center;gap:12rpx;}
+.input-unit .input{flex:1;}
+.input-unit .unit{font-size:24rpx;color:var(--ink-3);flex:none;font-weight:600;}
+.picker-val{display:flex;align-items:center;color:var(--ink);}
+.time-row{align-items:flex-end;}
+.time-field{flex:1;margin-bottom:0;}
+.now-btn-wrap{flex:none;}
+.now-btn{
+  background:var(--card-2);color:var(--leaf-d);
+  border-radius:24rpx;padding:22rpx 32rpx;font-size:27rpx;font-weight:700;
+  border:1rpx solid var(--line);line-height:1.4;
+}
+.now-btn::after{border:none;}
+.ft-quick{display:flex;gap:16rpx;margin-top:20rpx;}
+.ft-q{
+  flex:1;text-align:center;background:var(--card-2);border:1rpx solid var(--line);
+  border-radius:20rpx;padding:18rpx 0;font-size:26rpx;font-weight:700;color:var(--leaf-d);
+}
+.ft-q:active{background:var(--leaf-xxl);}
+
+/* 喂养方式切换：下方内容滑动过渡 */
+.feed-slide{animation:feedSlide .24s ease both;}
+@keyframes feedSlide{from{transform:translateX(36rpx);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* 删除撤销条 */
+.undo-bar{position:fixed;left:24rpx;right:24rpx;bottom:calc(120rpx + env(safe-area-inset-bottom));background:#2d3e30;color:#fff;border-radius:16rpx;padding:22rpx 24rpx;display:flex;align-items:center;gap:20rpx;box-shadow:0 8rpx 24rpx rgba(0,0,0,.2);z-index:200;animation:undoIn .25s ease;}
+@keyframes undoIn{from{transform:translateY(100%);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.undo-msg{flex:1;font-size:26rpx;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.undo-btn{color:#A9C88C;font-size:26rpx;font-weight:600;}
+.undo-x{color:rgba(255,255,255,.6);font-size:26rpx;padding:0 4rpx;}

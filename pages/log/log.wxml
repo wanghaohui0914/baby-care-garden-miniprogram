@@ -1,0 +1,259 @@
+<view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
+
+  <view class="topbar" style="padding-top:{{sbH}}px">
+    <view class="sprout"><image src="{{sproutIcon}}" /></view>
+    <view class="topbar-main">
+      <view class="brand-name">记录</view>
+      <view class="brand-sub">每一次照顾，都是浇灌</view>
+    </view>
+  </view>
+
+  <!-- 花圃入口 -->
+  <view class="section">
+    <view class="zone-head"><view class="t">花圃</view><view class="link">记录宝宝的一天</view></view>
+    <view class="f-grid">
+      <view class="f-item f-{{item.cls}}" wx:for="{{flowers}}" wx:key="name" data-sheet="{{item.sheet}}" bindtap="onFlower">
+        <view class="f-ico"><image src="{{item.ico}}" /></view>
+        <view class="f-name">{{item.name}}</view>
+        <view class="f-stat">{{item.stat}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 今日记录 -->
+  <view class="section">
+    <view class="zone-head"><view class="t">最近记录</view><view class="link">共 {{recent.length}} 条</view></view>
+    <view class="card">
+      <block wx:if="{{recent.length}}">
+        <view class="r-item" wx:for="{{recent}}" wx:key="id">
+          <view class="r-ico {{item.type}}"><view class="dot"></view></view>
+          <view class="r-main">
+            <view class="r-title">{{item.title}}</view>
+            <view class="r-sub">{{item.sub}}</view>
+          </view>
+          <view class="r-side">
+            <view class="r-time">{{item.t}}</view>
+            <view class="r-g">{{item.g}}</view>
+          </view>
+          <view class="r-del" catchtap="delRecord" data-id="{{item.id}}"><image src="{{trashIcon}}" /></view>
+        </view>
+      </block>
+      <view wx:else class="empty">
+        <view class="e-ico"><image src="{{sproutIcon}}" /></view>
+        <view>还没有记录</view>
+      </view>
+    </view>
+  </view>
+
+
+<!-- 打卡 sheet（护理/补剂） -->
+<view class="sheet-mask {{sheetType==='check' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='check' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">{{checkTitle}}</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="check-item {{item.done ? 'done' : ''}}" wx:for="{{checkItems}}" wx:key="id">
+      <view class="ci-name" bindtap="toggleCheck" data-idx="{{index}}">{{item.name}}</view>
+      <view class="ci-btn {{item.done ? 'done' : ''}}" bindtap="toggleCheck" data-idx="{{index}}">
+        <image src="{{item.done ? checkIcon : ''}}" />
+      </view>
+    </view>
+    <button class="btn btn-ghost btn-block" bindtap="addCheck">+ 新增{{checkTitle}}项目</button>
+    <button class="btn btn-ghost btn-block" wx:if="{{checkManage}}" bindtap="toggleManage">完成管理</button>
+    <button class="btn btn-ghost btn-block" wx:else bindtap="toggleManage">管理（删除）</button>
+    <view class="check-del-list" wx:if="{{checkManage}}">
+      <view class="check-del-item" wx:for="{{checkItems}}" wx:key="id" data-idx="{{index}}" bindtap="delCheck">{{item.name}} ✕</view>
+    </view>
+  </view>
+</view>
+
+<!-- 辅食 sheet -->
+<view class="sheet-mask {{sheetType==='food' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='food' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">记录辅食</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="field">
+      <text class="label">辅食内容</text>
+      <input class="input" placeholder="如：米粉、南瓜泥" value="{{foodName}}" bindinput="onFoodInput" />
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveFood">保存</button>
+  </view>
+</view>
+
+<!-- 喂奶 sheet（完整录入，对齐 H5） -->
+<view class="sheet-mask {{sheetType==='feed' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='feed' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">记录喂奶</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="seg feed-seg">
+      <button wx:for="{{feedKinds}}" wx:key="kind" class="{{feedKind===item.kind ? 'on' : ''}}" data-kind="{{item.kind}}" bindtap="chooseFeedKind">{{item.name}}</button>
+    </view>
+
+    <!-- 亲喂：左右侧时长 -->
+    <block wx:if="{{feedKind==='breast'}}">
+      <view class="field-row feed-slide">
+        <view class="field half">
+          <text class="label">左侧时长</text>
+          <view class="input-unit">
+            <input class="input" type="number" value="{{feedDurL}}" bindinput="onFeedDurL" placeholder="0" />
+            <text class="unit">分钟</text>
+          </view>
+        </view>
+        <view class="field half">
+          <text class="label">右侧时长</text>
+          <view class="input-unit">
+            <input class="input" type="number" value="{{feedDurR}}" bindinput="onFeedDurR" placeholder="0" />
+            <text class="unit">分钟</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 瓶喂/配方：奶量 -->
+    <block wx:elif="{{feedKind==='bottle' || feedKind==='formula'}}">
+      <view class="field feed-slide">
+        <text class="label">奶量</text>
+        <view class="input-unit">
+          <input class="input" type="digit" value="{{feedAmount}}" bindinput="onFeedAmount" placeholder="0" />
+          <text class="unit">ml</text>
+        </view>
+      </view>
+      <view class="ft-quick">
+        <view class="ft-q" wx:for="{{amountQuick}}" wx:key="*this" data-v="{{item}}" bindtap="setFeedAmount">{{item}}</view>
+      </view>
+    </block>
+
+    <!-- 吸奶：时长 + 吸出奶量 -->
+    <block wx:elif="{{feedKind==='pump'}}">
+      <view class="field-row feed-slide">
+        <view class="field half">
+          <text class="label">时长</text>
+          <view class="input-unit">
+            <input class="input" type="number" value="{{feedPumpDur}}" bindinput="onFeedPumpDur" placeholder="0" />
+            <text class="unit">分钟</text>
+          </view>
+        </view>
+        <view class="field half">
+          <text class="label">吸出奶量</text>
+          <view class="input-unit">
+            <input class="input" type="digit" value="{{feedPumpAmount}}" bindinput="onFeedPumpAmount" placeholder="0" />
+            <text class="unit">ml</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 时间 -->
+    <view class="field-row time-row">
+      <view class="field time-field">
+        <text class="label">时间</text>
+        <picker mode="time" value="{{feedTime}}" bindchange="onFeedTime">
+          <view class="input picker-val">{{feedTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <button class="now-btn" bindtap="resetFeedTime">此刻</button>
+      </view>
+    </view>
+
+    <!-- 备注 -->
+    <view class="field">
+      <text class="label">备注（可选）</text>
+      <input class="input feed-note" value="{{feedNote}}" bindinput="onFeedNote" placeholder="备注（可选）" />
+    </view>
+
+    <button class="btn btn-primary btn-block" bindtap="saveFeed">保存记录</button>
+  </view>
+</view>
+
+<!-- 睡眠 sheet（完整录入） -->
+<view class="sheet-mask {{sheetType==='sleep' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='sleep' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">记录睡眠</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="field">
+      <text class="label">睡眠时长</text>
+      <view class="input-unit">
+        <input class="input" type="number" value="{{sleepDur}}" bindinput="onSleepDurInput" placeholder="0" />
+        <text class="unit">分钟</text>
+      </view>
+    </view>
+    <view class="field-row time-row">
+      <view class="field time-field">
+        <text class="label">时间</text>
+        <picker mode="time" value="{{sleepTime}}" bindchange="onSleepTime">
+          <view class="input picker-val">{{sleepTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <button class="now-btn" bindtap="resetSleepTime">此刻</button>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">备注（可选）</text>
+      <input class="input sleep-note" value="{{sleepNote}}" bindinput="onSleepNote" placeholder="备注（可选）" />
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveSleep">保存记录</button>
+  </view>
+</view>
+
+<!-- 尿布 sheet（完整录入） -->
+<view class="sheet-mask {{sheetType==='diaper' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='diaper' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">记录尿布</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="field">
+      <text class="label">尿布情况</text>
+      <view class="seg">
+        <button class="{{diaperPee ? 'on' : ''}}" bindtap="toggleDiaperPee">有尿 {{diaperPee ? '✓' : ''}}</button>
+        <button class="{{diaperPoop ? 'on' : ''}}" bindtap="toggleDiaperPoop">有便 {{diaperPoop ? '✓' : ''}}</button>
+      </view>
+    </view>
+    <view class="field-row time-row">
+      <view class="field time-field">
+        <text class="label">时间</text>
+        <picker mode="time" value="{{diaperTime}}" bindchange="onDiaperTime">
+          <view class="input picker-val">{{diaperTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <button class="now-btn" bindtap="resetDiaperTime">此刻</button>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">备注（可选）</text>
+      <input class="input diaper-note" value="{{diaperNote}}" bindinput="onDiaperNote" placeholder="备注（可选）" />
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveDiaper">保存记录</button>
+  </view>
+</view>
+
+<!-- 删除撤销条 -->
+<view class="undo-bar" wx:if="{{undoShow}}">
+  <view class="undo-msg">{{undoMsg}}</view>
+  <view class="undo-btn" bindtap="undoDelete">撤销</view>
+  <view class="undo-x" bindtap="hideUndo">✕</view>
+</view>
+
+<!-- toast -->
+<view class="toast {{toastShow ? 'show' : ''}}">{{toastMsg}}</view>
+</view>

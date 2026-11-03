@@ -17,6 +17,8 @@
   --glow-1:rgba(242,193,78,.22); --glow-2:rgba(169,207,227,.30); --glow-3:rgba(123,160,91,.18);
   --shadow:0 2px 6px rgba(74,107,58,.06),0 14px 32px rgba(74,107,58,.10);
   --shadow-s:0 1px 3px rgba(74,107,58,.06),0 6px 16px rgba(74,107,58,.08);
+  /* 超时/提醒态（浅色） */
+  --warn:#B4553F; --warn-bg:#FBE7E0; --warn-line:#E8B4A4; --warn-pill:rgba(255,255,255,.7);
 }
 
 /* ---------- 2. 夏日晴空 summer ---------- */
@@ -59,31 +61,38 @@
   --shadow-s:0 1px 3px rgba(106,95,160,.06),0 6px 16px rgba(106,95,160,.08);
 }
 
-/* ---------- 6. 夜色花园（暗色，正交叠加） ---------- */
+/* ---------- 6. 夜色花园（暗色） ---------- */
+/* 明暗三档：跟随系统 / 浅色 / 深色。实际明暗由 utils/store.js 的 getDark() 计算，
+   页面根节点据此挂 .dark 类；不再用 @media，避免"手动选浅色但系统是深色"时被媒体查询覆盖。 */
 .app.dark{
   --bg:#171D14; --card:#222A1D; --card-2:#293425; --card-3:#1E2619;
-  --ink:#EAE6D6; --ink-2:#A9B39C; --ink-3:#707A64;
-  --line:#35402D; --line-2:#2B3425;
+  --ink:#EAE6D6; --ink-2:#A9B39C; --ink-3:#7C8773;
+  --line:#36412E; --line-2:#2C3526;
   --glow-1:rgba(242,193,78,.10); --glow-2:rgba(169,207,227,.10); --glow-3:rgba(123,160,91,.10);
   --shadow:0 2px 8px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45);
   --shadow-s:0 1px 4px rgba(0,0,0,.32),0 8px 20px rgba(0,0,0,.38);
   --leaf-d:#A9C88C; --leaf-l:#7BA05B; --leaf-dk:#27401F;
-  --sky-d:#9CC6DB; --blossom-d:#E0A3B2; --clay-d:#DBA87F; --sun-2:#EBC269; --sun-dk:#B87E14;
+  --sky-d:#9CC6DB; --blossom-d:#E0A3B2; --clay-d:#DBA87F;
+  --sun-2:#EBC269; --sun-dk:#E7BE5E;
   --leaf-xxl:rgba(123,160,91,.16); --sky-l:rgba(169,207,227,.12); --blossom-l:rgba(239,194,204,.12); --sun-l:rgba(242,193,78,.12); --clay-l:rgba(216,164,119,.12);
+  /* 超时/提醒态（深色）：低饱和暖色底 + 亮一档的文字，避免浅粉底和暗红字撞在深色卡片上 */
+  --warn:#FF9E86; --warn-bg:rgba(224,108,84,.16); --warn-line:rgba(224,108,84,.34); --warn-pill:rgba(255,158,134,.12);
 }
 
 /* ---------- 7. 基础 ---------- */
-/* 注意：page 不设背景色。主题 token 定义在 .app（page 的子节点）上，page 解析
-   不到 var(--bg)，写在这里只会得到透明 → 透出窗口底色。窗口底色由
-   theme.js applyChrome 的 wx.setBackgroundColor 随暗色模式动态切换（防切页闪白），
-   page 若设不透明浅色会盖住暗色窗口底色，导致暗色下切页闪浅色。 */
+/* page 背景用静态字面量（不用 var(--bg)，因为主题 token 定义在 .app 子节点上，
+   page 解析不到）。暗色时由 utils/theme.js 的 applyChrome() 调用 wx.setBackgroundColor
+   同步窗口背景，避免手动深色时页面外围仍是浅色。 */
 page{
+  background:#F3EFE4;
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;
   color:var(--ink);
   line-height:1.55;
 }
 .app{
   min-height:100vh;
+  /* 根节点兜底文字色：深色下未单独设色的文本也能继承到浅色字 */
+  color:var(--ink);
   background:
     radial-gradient(640rpx 380rpx at 88% -4%, var(--glow-1), transparent 55%),
     radial-gradient(560rpx 360rpx at -8% 28%, var(--glow-2), transparent 52%),
@@ -107,9 +116,17 @@ page{
 .brand-sub{font-size:24rpx;color:var(--ink-2);margin-top:2rpx;}
 
 /* ---------- 9. 区块 ---------- */
-.section{margin-top:28rpx;}
+.section{margin-top:28rpx;animation:fadeUp .34s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14rpx);}to{opacity:1;transform:translateY(0);}}
 .zone-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20rpx;}
-.zone-head .t{font-size:30rpx;font-weight:800;letter-spacing:.01em;color:var(--leaf-d);}
+.zone-head .t{
+  position:relative;padding-left:20rpx;
+  font-size:30rpx;font-weight:800;letter-spacing:.01em;color:var(--leaf-d);
+}
+.zone-head .t::before{
+  content:'';position:absolute;left:0;top:7rpx;bottom:7rpx;width:6rpx;border-radius:6rpx;
+  background:linear-gradient(180deg,var(--leaf),var(--leaf-l));
+}
 .zone-head .link{font-size:24rpx;color:var(--leaf);font-weight:700;}
 
 /* ---------- 10. 卡片 ---------- */
@@ -117,11 +134,17 @@ page{
   background:var(--card);border:1rpx solid var(--line);border-radius:40rpx;
   box-shadow:var(--shadow-s);padding:32rpx;
 }
+.card-press{transform:scale(.985);opacity:.92;}
 .banner{
   background:linear-gradient(135deg,var(--leaf),var(--leaf-dk));
   border-radius:44rpx;padding:40rpx 36rpx;color:#fff;
   display:flex;align-items:center;gap:28rpx;
   box-shadow:0 20rpx 52rpx var(--glow-3);margin-bottom:32rpx;
+  position:relative;overflow:hidden;
+}
+.banner::after{
+  content:'';position:absolute;right:-40rpx;top:-60rpx;width:220rpx;height:220rpx;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.20),transparent 68%);
 }
 .banner .b-ico{width:96rpx;height:96rpx;border-radius:28rpx;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none;}
 .banner .b-ico image{width:52rpx;height:52rpx;}
@@ -133,9 +156,17 @@ page{
   display:flex;align-items:center;justify-content:center;gap:10rpx;
   border-radius:28rpx;font-size:28rpx;font-weight:700;padding:22rpx 32rpx;
   border:none;line-height:1.4;box-sizing:border-box;
+  transition:transform .12s ease,opacity .12s ease;
 }
 .btn::after{border:none;}
+.btn:active{transform:scale(.985);opacity:.9;}
 .btn-primary{background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));color:#fff;box-shadow:0 12rpx 36rpx var(--glow-3);}
+/* 次要按钮：有明确边界但不上色（card-2 底 + line 描边 + 主题深绿字），和主按钮成组时层次清楚 */
+.btn-secondary{
+  background:var(--card-2);color:var(--leaf-d);
+  border:2rpx solid var(--line);box-shadow:none;
+}
+.btn-secondary:active{background:var(--card-3);}
 .btn-ghost{background:transparent;color:var(--leaf);}
 .btn-block{width:100%;}
 .btn[disabled]{opacity:.5;}
@@ -171,6 +202,8 @@ page{
 .r-ico.feed{background:var(--leaf-xxl);} .r-ico.feed .dot{background:var(--leaf);}
 .r-ico.sleep{background:var(--sky-l);} .r-ico.sleep .dot{background:var(--sky-d);}
 .r-ico.diaper{background:var(--blossom-l);} .r-ico.diaper .dot{background:var(--blossom-d);}
+.r-ico.note{background:var(--sun-l);} .r-ico.note .dot{background:var(--sun-2);}
+.r-ico.food{background:var(--clay-l);} .r-ico.food .dot{background:var(--clay);}
 .dot{width:18rpx;height:18rpx;border-radius:50%;}
 
 /* ---------- 14. 花圃入口网格 ---------- */
@@ -200,10 +233,12 @@ page{
 .field .label{font-size:24rpx;color:var(--ink-2);font-weight:700;margin-bottom:12rpx;display:block;}
 .input{
   width:100%;box-sizing:border-box;background:var(--card-2);
-  border:2rpx solid var(--line);border-radius:24rpx;padding:22rpx 26rpx;
-  font-size:28rpx;color:var(--ink);
+  border:2rpx solid var(--line);border-radius:24rpx;padding:26rpx 28rpx;
+  min-height:96rpx;font-size:30rpx;color:var(--ink);
 }
 .input:focus{border-color:var(--leaf);}
+/* 兜底：弹层表单里直接放在 .field 下的原生输入框一定占满整行（.input-unit 内的不受影响） */
+.s-body .field > .input{display:block;width:100%;}
 .seg{display:flex;background:var(--card-2);border-radius:24rpx;padding:6rpx;gap:6rpx;}
 .seg button{
   flex:1;border:none;background:transparent;border-radius:20rpx;

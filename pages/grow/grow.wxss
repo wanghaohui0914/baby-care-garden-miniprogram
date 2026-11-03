@@ -1,17 +1,27 @@
+@import "../../utils/pull-refresh.wxss";
 /* 生长页特有样式 */
+.banner-press{opacity:.88;}
 .grow-seg{margin-top:28rpx;margin-bottom:24rpx;}
+/* 早产矫正 / 超龄提示 */
+.who-hint{font-size:22rpx;color:var(--ink-3);line-height:1.5;margin:-12rpx 0 18rpx;padding:0 4rpx;}
 .grow-canvas{width:100%;height:400rpx;}
 .f-stat{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
 
-/* 统计卡 */
-.stat-cards{display:flex;gap:20rpx;margin-top:24rpx;}
+/* 统计卡（体重/身高/头围/BMI 四张，两行两列） */
+.stat-cards{display:flex;flex-wrap:wrap;gap:20rpx;margin-top:24rpx;}
 .stat-card{
-  flex:1;background:var(--card);border:1rpx solid var(--line);border-radius:30rpx;
+  flex:1 1 calc((100% - 20rpx) / 2);box-sizing:border-box;
+  background:var(--card);border:1rpx solid var(--line);border-radius:30rpx;
   padding:26rpx;box-shadow:var(--shadow-s);text-align:center;
 }
 .sc-label{font-size:23rpx;color:var(--ink-2);}
 .sc-value{font-size:40rpx;font-weight:800;color:var(--ink);margin:8rpx 0 4rpx;}
 .sc-unit{font-size:22rpx;font-weight:600;color:var(--ink-3);margin-left:4rpx;}
+/* 百分位进度条：位置感比纯文字档位更直观 */
+.sc-bar{position:relative;height:8rpx;border-radius:8rpx;background:var(--card-3);margin:10rpx 0 8rpx;overflow:hidden;}
+.sc-bar-fill{height:8rpx;border-radius:8rpx;background:var(--leaf);transition:width .3s ease;}
+.sc-bar-fill.low{background:var(--sky-d);}
+.sc-bar-fill.warn{background:var(--sun-dk);}
 .sc-band{font-size:22rpx;font-weight:700;padding:4rpx 0;}
 .sc-band.good{color:var(--leaf-d);}
 .sc-band.warn{color:var(--sun-dk);}
@@ -43,12 +53,12 @@
 
 
 /* 成长计划：疫苗 / 运动发育 sheet */
-.next-card{background:linear-gradient(135deg,var(--card),var(--card-2,#F8F4E8));border:var(--line);border-radius:16rpx;padding:24rpx 28rpx;margin-bottom:24rpx;}
+.next-card{background:linear-gradient(135deg,var(--card),var(--card-2,#F8F4E8));border:1rpx solid var(--line,#E6E0CE);border-radius:16rpx;padding:24rpx 28rpx;margin-bottom:24rpx;}
 .nc-label{font-size:22rpx;color:var(--ink-3,#9aa89e);}
 .nc-name{font-size:34rpx;font-weight:600;color:var(--ink);margin:6rpx 0;}
 .nc-sub{font-size:24rpx;color:var(--ink-2,#5a6b5e);}
 .nc-over{color:#c0654f;font-weight:600;}
-.plan-item{display:flex;align-items:center;gap:20rpx;padding:22rpx 4rpx;border-bottom:var(--line);}
+.plan-item{display:flex;align-items:center;gap:20rpx;padding:22rpx 4rpx;border-bottom:1rpx solid var(--line,#E6E0CE);}
 .pi-check{width:40rpx;height:40rpx;border-radius:50%;border:3rpx solid var(--line,#ccc);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26rpx;}
 .pi-check image{width:24rpx;height:24rpx;}
 .plan-item.done .pi-check{background:var(--leaf,#7BA05B);border-color:var(--leaf,#7BA05B);}
@@ -58,6 +68,151 @@
 .pi-sub{font-size:22rpx;color:var(--ink-3,#9aa89e);margin-top:4rpx;}
 .plan-empty{text-align:center;color:var(--ink-3,#9aa89e);font-size:26rpx;padding:32rpx 0;}
 .plan-tip{font-size:22rpx;color:var(--ink-3,#9aa89e);margin-top:20rpx;line-height:1.7;}
-.acc-head{display:flex;justify-content:space-between;align-items:center;padding:22rpx 4rpx;font-size:27rpx;color:var(--ink);border-bottom:var(--line);}
+.acc-head{display:flex;justify-content:space-between;align-items:center;padding:22rpx 4rpx;font-size:27rpx;color:var(--ink);border-bottom:1rpx solid var(--line,#E6E0CE);}
 .ah-arrow{font-size:30rpx;color:var(--ink-3,#9aa89e);transition:transform .2s;display:inline-block;}
 .ah-arrow.open{transform:rotate(90deg);}
+
+/* ---------- 疫苗：三套方案 + 自定义 + 排期 ---------- */
+.vac-due{
+  background:linear-gradient(150deg,var(--sun-l),var(--card));
+  border:1rpx solid var(--sun);border-radius:24rpx;padding:20rpx 24rpx;margin-bottom:22rpx;
+}
+.vd-t{font-size:24rpx;font-weight:800;color:var(--sun-dk);}
+.vd-item{display:block;font-size:26rpx;font-weight:700;color:var(--ink);margin-top:6rpx;}
+.vd-tip{font-size:20rpx;color:var(--ink-3);margin-top:8rpx;}
+
+.vac-schemes{display:flex;flex-wrap:wrap;gap:14rpx;}
+.vac-scheme{
+  box-sizing:border-box;width:calc((100% - 14rpx) / 2);
+  background:var(--card-2);border:2rpx solid var(--line);border-radius:24rpx;padding:20rpx 22rpx;
+  transition:border-color .15s,background .15s;
+}
+.vac-scheme.on{border-color:var(--leaf);background:var(--leaf-xxl);}
+.vs-top{display:flex;align-items:center;justify-content:space-between;gap:10rpx;}
+.vs-name{font-size:27rpx;font-weight:800;color:var(--ink);}
+.vac-scheme.on .vs-name{color:var(--leaf-d);}
+.vs-tag{flex:none;font-size:18rpx;color:var(--ink-3);background:var(--card);border-radius:999rpx;padding:2rpx 10rpx;}
+.vac-scheme.on .vs-tag{color:var(--leaf-d);}
+.vs-meta{font-size:20rpx;color:var(--ink-2);margin-top:6rpx;line-height:1.5;}
+
+.vac-stats{display:flex;margin-top:18rpx;background:var(--card-2);border-radius:22rpx;padding:18rpx 6rpx;}
+.vs-cell{flex:1;text-align:center;}
+.vsc-n{display:block;font-size:28rpx;font-weight:800;color:var(--ink);}
+.vsc-k{font-size:18rpx;color:var(--ink-3);}
+.vac-desc{font-size:21rpx;color:var(--ink-2);line-height:1.6;margin-top:12rpx;}
+
+.vac-pick{display:flex;align-items:center;gap:18rpx;padding:20rpx 4rpx;border-bottom:1rpx dashed var(--line-2);}
+.vp-check{
+  flex:none;width:38rpx;height:38rpx;border-radius:50%;
+  border:2rpx solid var(--line-2);display:flex;align-items:center;justify-content:center;
+  font-size:22rpx;color:#fff;
+}
+.vac-pick.on .vp-check{background:var(--leaf);border-color:var(--leaf);}
+.vp-main{flex:1;min-width:0;}
+.vp-name{font-size:26rpx;color:var(--ink);font-weight:600;}
+.vac-pick.on .vp-name{color:var(--leaf-d);}
+.vp-sub{font-size:20rpx;color:var(--ink-3);margin-top:2rpx;}
+.vp-tag{flex:none;font-size:19rpx;border-radius:999rpx;padding:3rpx 12rpx;}
+.vp-tag.free{color:var(--leaf-d);background:var(--leaf-xxl);}
+.vp-tag.paid{color:var(--sun-dk);background:var(--sun-l);}
+
+.vac-row{display:flex;align-items:center;gap:16rpx;padding:18rpx 4rpx;border-bottom:1rpx dashed var(--line-2);}
+.vac-row.over{background:rgba(192,101,79,.05);border-radius:12rpx;}
+.vac-date{display:flex;flex-direction:column;align-items:flex-start;min-width:136rpx;}
+.vdate{font-size:23rpx;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+.vflag{font-size:17rpx;color:var(--ink-3);margin-top:2rpx;}
+.vflag.today{color:var(--sun-dk);font-weight:800;}
+.vflag.over{color:#c0654f;font-weight:700;}
+.vac-main{flex:1;min-width:0;}
+.vac-name{font-size:26rpx;color:var(--ink);}
+.vac-sub{font-size:20rpx;color:var(--ink-3);margin-top:2rpx;}
+.vac-tag{flex:none;font-size:18rpx;border-radius:999rpx;padding:3rpx 12rpx;}
+.vac-tag.free{color:var(--leaf-d);background:var(--leaf-xxl);}
+.vac-tag.paid{color:var(--sun-dk);background:var(--sun-l);}
+.vac-tag.done{color:var(--ink-3);background:var(--card-2);}
+.vac-check{
+  flex:none;width:40rpx;height:40rpx;border-radius:50%;
+  border:2rpx solid var(--line-2);display:flex;align-items:center;justify-content:center;
+  font-size:22rpx;color:#fff;
+}
+.vac-check.on{background:var(--leaf);border-color:var(--leaf);}
+.vac-row.done .vac-name{color:var(--ink-3);}
+
+/* ---------- 接种完成 · 注意事项 modal ---------- */
+.vac-care{max-height:86vh;display:flex;flex-direction:column;padding:34rpx 32rpx 26rpx;}
+.vc-head{text-align:center;}
+.vc-check{
+  width:88rpx;height:88rpx;border-radius:50%;margin:0 auto 16rpx;
+  background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));color:#fff;
+  font-size:44rpx;font-weight:800;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10rpx 26rpx var(--glow-3);
+}
+.vc-title{font-size:30rpx;font-weight:800;color:var(--ink);}
+.vc-name{font-size:23rpx;color:var(--ink-2);margin-top:6rpx;line-height:1.5;}
+.vc-fever-wrap{text-align:center;margin-top:14rpx;}
+.vc-fever{display:inline-block;font-size:20rpx;font-weight:700;border-radius:999rpx;padding:6rpx 20rpx;}
+.vc-fever.lv-2{background:var(--sun-l);color:var(--sun-dk);}
+.vc-fever.lv-1{background:var(--card-2);color:var(--ink-2);}
+.vc-fever.lv-0{background:var(--card-2);color:var(--ink-2);}
+.vc-body{flex:1;min-height:0;overflow-y:auto;margin-top:20rpx;}
+.vc-item{position:relative;font-size:23rpx;color:var(--ink-2);line-height:1.7;padding-left:24rpx;margin-bottom:10rpx;}
+.vc-item::before{content:'·';position:absolute;left:4rpx;top:0;color:var(--leaf);font-weight:800;}
+.vc-reds{background:rgba(192,101,79,.07);border-radius:18rpx;padding:16rpx 20rpx;margin-top:16rpx;}
+.vc-sub{font-size:22rpx;font-weight:800;color:#c0654f;margin:0 0 8rpx;}
+.vc-red{position:relative;font-size:22rpx;color:var(--ink-2);line-height:1.6;padding-left:24rpx;margin-bottom:6rpx;}
+.vc-red::before{content:'!';position:absolute;left:6rpx;top:0;color:#c0654f;font-weight:800;}
+.vc-btn{margin-top:22rpx;}
+.vc-disc{text-align:center;font-size:18rpx;color:var(--ink-3);line-height:1.5;margin-top:14rpx;}
+.vc-hint{text-align:center;font-size:18rpx;color:var(--ink-3);margin-top:10rpx;}
+
+/* ---------- 疫苗：当前方案（收起态）+ 追加疫苗 ---------- */
+.vac-current{
+  display:flex;align-items:center;gap:16rpx;
+  background:linear-gradient(150deg,var(--leaf-xxl),var(--card));
+  border:1rpx solid var(--leaf-l);border-radius:24rpx;padding:20rpx 24rpx;
+}
+.vc-main{flex:1;min-width:0;}
+.vc-name{font-size:28rpx;font-weight:800;color:var(--leaf-d);}
+.vc-sub{font-size:20rpx;color:var(--ink-2);margin-top:4rpx;line-height:1.5;}
+.vc-tip{font-size:19rpx;color:var(--ink-3);margin-top:8rpx;line-height:1.5;}
+.vac-extra{
+  display:flex;align-items:center;gap:16rpx;margin-top:16rpx;
+  background:var(--card-2);border-radius:22rpx;padding:18rpx 22rpx;
+}
+.ve-main{flex:1;min-width:0;}
+.ve-title{font-size:25rpx;font-weight:700;color:var(--ink);}
+.ve-sub{font-size:20rpx;color:var(--ink-3);margin-top:3rpx;line-height:1.5;}
+.ve-btn{flex:none;font-size:22rpx;font-weight:700;color:var(--sun-dk);}
+.vac-add-tip{
+  font-size:21rpx;color:var(--ink-2);line-height:1.6;
+  background:var(--sun-l);border-radius:16rpx;padding:14rpx 18rpx;margin-bottom:12rpx;
+}
+.vac-add-mask{z-index:60;}
+.vac-add-sheet{z-index:70;}
+
+/* ---------- 运动发育：怎么练 ---------- */
+.pi-how{flex:none;font-size:21rpx;color:var(--leaf);padding:8rpx 0 8rpx 12rpx;}
+.motor-how-mask{z-index:60;}
+.motor-how-sheet{z-index:70;}
+.how-art{background:var(--card);border-radius:24rpx;padding:14rpx;text-align:center;}
+.how-art-img{width:100%;height:320rpx;display:block;}
+.how-meta{font-size:21rpx;color:var(--ink-3);margin:14rpx 0 4rpx;}
+.how-step{display:flex;gap:14rpx;padding:16rpx 0;border-bottom:1rpx dashed var(--line-2);align-items:flex-start;}
+.how-step:last-of-type{border-bottom:none;}
+.how-n{
+  flex:none;width:36rpx;height:36rpx;border-radius:50%;
+  background:var(--leaf);color:#fff;font-size:20rpx;font-weight:800;
+  display:flex;align-items:center;justify-content:center;margin-top:2rpx;
+}
+.how-t{flex:1;font-size:24rpx;color:var(--ink-2);line-height:1.7;}
+.how-tip{
+  margin-top:16rpx;background:var(--sun-l);color:var(--sun-dk);
+  font-size:22rpx;line-height:1.6;border-radius:16rpx;padding:16rpx 20rpx;
+}
+
+
+/* ---------- 接种提醒 ---------- */
+.vac-notes{margin-top:18rpx;background:var(--sun-l);border-radius:18rpx;padding:16rpx 20rpx;}
+.vn-title{font-size:22rpx;font-weight:800;color:var(--sun-dk);margin-bottom:8rpx;}
+.vn-item{font-size:20rpx;color:var(--ink-2);line-height:1.7;}
+.vn-strong{font-weight:700;color:var(--sun-dk);}

@@ -1,3 +1,4 @@
+<wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
 <view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
 
   <view class="topbar" style="padding-top:{{sbH}}px">
@@ -8,43 +9,112 @@
     </view>
   </view>
 
-  <!-- 花圃入口 -->
-  <view class="section">
-    <view class="zone-head"><view class="t">花圃</view><view class="link">记录宝宝的一天</view></view>
-    <view class="f-grid">
-      <view class="f-item f-{{item.cls}}" wx:for="{{flowers}}" wx:key="name" data-sheet="{{item.sheet}}" bindtap="onFlower">
-        <view class="f-ico"><image src="{{item.ico}}" /></view>
-        <view class="f-name">{{item.name}}</view>
-        <view class="f-stat">{{item.stat}}</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 今日记录 -->
-  <view class="section">
-    <view class="zone-head"><view class="t">最近记录</view><view class="link">共 {{recent.length}} 条</view></view>
-    <view class="card">
-      <block wx:if="{{recent.length}}">
-        <view class="r-item" wx:for="{{recent}}" wx:key="id">
-          <view class="r-ico {{item.type}}"><view class="dot"></view></view>
-          <view class="r-main">
-            <view class="r-title">{{item.title}}</view>
-            <view class="r-sub">{{item.sub}}</view>
+  <!-- 内容区：整块包进 scroll-view（顶栏钉在顶部，不再随内容滚走） -->
+  <scroll-view class="pr-scroll" scroll-y enhanced="{{true}}" show-scrollbar="{{false}}" enable-back-to-top="{{true}}"
+    refresher-enabled="{{true}}"
+    refresher-default-style="none"
+    refresher-threshold="60"
+    refresher-triggered="{{pull.triggered}}"
+    bindrefresherpulling="{{prwxs.onPulling}}"
+    bindrefresherrefresh="onPullRefresh"
+    bindrefresherrestore="{{prwxs.onRestore}}"
+    bindrefresherabort="{{prwxs.onRestore}}">
+    <!-- 自绘指示器：★ slot 结点必须常驻，不能加 wx:if（会丢 slot 绑定） -->
+    <view slot="refresher" class="pr-band pr-s-{{pull.state}}">
+      <view class="pr-row">
+        <view class="pr-drop">
+          <view class="pr-sprout">
+            <view class="pr-leaf pr-leaf-l"></view>
+            <view class="pr-leaf pr-leaf-r"></view>
+            <view class="pr-stem"></view>
           </view>
-          <view class="r-side">
-            <view class="r-time">{{item.t}}</view>
-            <view class="r-g">{{item.g}}</view>
-          </view>
-          <view class="r-del" catchtap="delRecord" data-id="{{item.id}}"><image src="{{trashIcon}}" /></view>
+          <image wx:if="{{pull.state==='done'}}" class="pr-check" src="{{checkIcon}}" />
+          <text wx:if="{{pull.state==='fail'}}" class="pr-bang">!</text>
+          <view class="pr-ripple" wx:if="{{pull.state==='done'}}"></view>
         </view>
-      </block>
-      <view wx:else class="empty">
-        <view class="e-ico"><image src="{{sproutIcon}}" /></view>
-        <view>还没有记录</view>
+        <text class="pr-text">{{pull.label}}</text>
+      </view>
+      <view class="pr-vine"><view class="pr-shimmer"></view></view>
+    </view>
+    <view class="pr-body">
+    <!-- 记录入口 -->
+    <view class="section">
+      <view class="zone-head"><view class="t">记一笔</view><view class="link">选一项开始记录</view></view>
+      <view class="f-grid">
+        <view class="f-item f-{{item.cls}}" wx:for="{{flowers}}" wx:key="name" data-sheet="{{item.sheet}}" hover-class="f-press" bindtap="onFlower">
+          <view class="f-ico"><image src="{{item.ico}}" /></view>
+          <view class="f-name">{{item.name}}</view>
+          <view class="f-stat">{{item.stat}}</view>
+        </view>
       </view>
     </view>
-  </view>
 
+    <!-- 今日记录 -->
+    <view class="section">
+      <view class="zone-head"><view class="t">最近记录</view><view class="link">共 {{recentCount}} 条</view></view>
+
+      <!-- 当日汇总 -->
+      <view class="card sum-card">
+        <view class="sum-head">
+          <view class="sum-t">当日汇总 · {{summary.label}}</view>
+          <view class="sum-c">共 {{summary.total}} 条</view>
+        </view>
+        <view class="sum-grid" wx:if="{{summary.rows.length}}">
+          <view class="sum-chip" wx:for="{{summary.rows}}" wx:key="k">
+            <view class="sum-chip-k">{{item.label}}</view>
+            <view class="sum-chip-v">{{item.value}}</view>
+          </view>
+        </view>
+        <view class="sum-empty" wx:else>{{summary.label}}还没有记录</view>
+      </view>
+
+      <!-- 筛选：时间范围 + 类型 -->
+      <view class="rec-filter">
+        <view class="rf-chip {{recRange === item.k ? 'on' : ''}}" wx:for="{{rangeChips}}" wx:key="k"
+              data-k="{{item.k}}" bindtap="setRecRange">{{item.label}}</view>
+      </view>
+      <scroll-view class="rec-chips" scroll-x enable-flex>
+        <view class="rc-chip {{item.on ? 'on' : ''}}" wx:for="{{typeChips}}" wx:key="k"
+              data-k="{{item.k}}" bindtap="toggleRecType">{{item.label}}</view>
+      </scroll-view>
+
+      <!-- 时间轴：限高 + 惯性滚动，记录再多也不把页面撑长 -->
+      <scroll-view class="card tl-card tl-scroll" wx:if="{{timeline.length}}"
+                   scroll-y enhanced bounces show-scrollbar="{{false}}">
+        <view class="tl-inner">
+          <block wx:for="{{timeline}}" wx:key="date" wx:for-item="g">
+            <view class="tl-gap-row" wx:if="{{g.dayGap}}"><text>间隔 {{g.dayGap}}</text></view>
+            <view class="tl-day">
+              <text class="tl-dlabel">{{g.label}}</text>
+              <text class="tl-dcount">{{g.count}} 条</text>
+            </view>
+            <block wx:for="{{g.items}}" wx:for-item="it" wx:key="id">
+            <view class="tl-gap-row" wx:if="{{it.gap}}"><text>间隔 {{it.gap}}</text></view>
+            <view class="tl-item" data-id="{{it.id}}" hover-class="tl-press" bindtap="editRecord">
+              <view class="tl-time">{{it.time}}</view>
+              <view class="tl-rail"><view class="tl-node {{it.type}}"></view></view>
+              <view class="tl-body">
+                <view class="tl-title">{{it.title}}</view>
+                <view class="tl-sub" wx:if="{{it.sub}}">{{it.sub}}</view>
+                <view class="tl-meta"><text class="tl-ago">{{it.ago}}</text></view>
+              </view>
+              <view class="tl-del" catchtap="delRecord" data-id="{{it.id}}"><image src="{{trashIcon}}" /></view>
+            </view>
+            </block>
+          </block>
+        </view>
+      </scroll-view>
+
+      <view class="card" wx:else>
+        <view class="empty">
+          <view class="e-ico"><image src="{{sproutIcon}}" /></view>
+          <view wx:if="{{totalRecords}}">这个筛选下没有记录</view>
+          <view wx:else>还没有记录</view>
+        </view>
+      </view>
+    </view>
+    </view>
+  </scroll-view>
 
 <!-- 打卡 sheet（护理/补剂） -->
 <view class="sheet-mask {{sheetType==='check' ? 'show' : ''}}" bindtap="closeSheet"></view>
@@ -56,15 +126,37 @@
   </view>
   <view class="s-body">
     <view class="check-item {{item.done ? 'done' : ''}}" wx:for="{{checkItems}}" wx:key="id">
-      <view class="ci-name" bindtap="toggleCheck" data-idx="{{index}}">{{item.name}}</view>
+      <view class="ci-main" bindtap="toggleCheck" data-idx="{{index}}">
+        <view class="ci-name">{{item.name}}</view>
+        <view class="ci-sub" wx:if="{{checkKind === 'supp'}}">
+          {{item.freqLabel}}<text wx:if="{{item.doneToday}}"> · 今天已吃</text><text wx:elif="{{item.lastDone}}"> · 上次 {{item.lastDone}}</text><text wx:else> · 还没吃过</text>
+        </view>
+      </view>
       <view class="ci-btn {{item.done ? 'done' : ''}}" bindtap="toggleCheck" data-idx="{{index}}">
         <image src="{{item.done ? checkIcon : ''}}" />
       </view>
     </view>
     <button class="btn btn-ghost btn-block" bindtap="addCheck">+ 新增{{checkTitle}}项目</button>
     <button class="btn btn-ghost btn-block" wx:if="{{checkManage}}" bindtap="toggleManage">完成管理</button>
-    <button class="btn btn-ghost btn-block" wx:else bindtap="toggleManage">管理（删除）</button>
-    <view class="check-del-list" wx:if="{{checkManage}}">
+    <button class="btn btn-ghost btn-block" wx:else bindtap="toggleManage">{{checkKind === 'supp' ? '管理（间隔 / 删除）' : '管理（删除）'}}</button>
+
+    <!-- 补剂：管理间隔 -->
+    <view class="check-mgr" wx:if="{{checkManage && checkKind === 'supp'}}">
+      <view class="cm-row" wx:for="{{checkItems}}" wx:key="id">
+        <view class="cm-name">{{item.name}}</view>
+        <picker range="{{freqRange}}" value="{{item.freqIdx}}" data-idx="{{index}}" bindchange="onFreqChange">
+          <view class="cm-pick">{{item.freqLabel}} ›</view>
+        </picker>
+        <picker mode="date" value="{{item.start}}" data-idx="{{index}}" bindchange="onStartChange">
+          <view class="cm-pick">{{item.startLabel || '开始日期'}} ›</view>
+        </picker>
+        <view class="cm-del" data-idx="{{index}}" bindtap="delCheck">删除</view>
+      </view>
+      <view class="cm-tip">间隔从「开始日期」起算：隔天 = 开始日吃、次日不吃、第三天再吃；改间隔会自动把开始日期设为今天。</view>
+    </view>
+
+    <!-- 护理：删除列表 -->
+    <view class="check-del-list" wx:if="{{checkManage && checkKind !== 'supp'}}">
       <view class="check-del-item" wx:for="{{checkItems}}" wx:key="id" data-idx="{{index}}" bindtap="delCheck">{{item.name}} ✕</view>
     </view>
   </view>
@@ -75,15 +167,84 @@
 <view class="sheet {{sheetType==='food' ? 'show' : ''}}">
   <view class="grab"></view>
   <view class="s-head">
-    <view class="s-title">记录辅食</view>
+    <view class="s-title">{{editing ? '修改辅食记录' : '记录辅食'}}</view>
     <view class="s-close" bindtap="closeSheet">✕</view>
   </view>
   <view class="s-body">
     <view class="field">
       <text class="label">辅食内容</text>
-      <input class="input" placeholder="如：米粉、南瓜泥" value="{{foodName}}" bindinput="onFoodInput" />
+      <input class="input food-input" placeholder="如：米粉、南瓜泥" value="{{foodName}}" bindinput="onFoodInput" confirm-type="done" maxlength="40" />
+      <view class="food-quick">
+        <view class="food-chip" wx:for="{{foodQuick}}" wx:key="*this" data-v="{{item}}" bindtap="pickFood">{{item}}</view>
+      </view>
     </view>
-    <button class="btn btn-primary btn-block" bindtap="saveFood">保存</button>
+    <!-- 日期 + 时间（补录前几天吃的辅食） -->
+    <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{foodDate}}" end="{{dateMax}}" bindchange="onFoodDate">
+          <view class="input picker-val">{{foodDate || '请选择日期'}}</view>
+        </picker>
+      </view>
+      <view class="field time-field">
+        <text class="label">时间</text>
+        <picker mode="time" value="{{foodTime}}" bindchange="onFoodTime">
+          <view class="input picker-val">{{foodTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetFoodTime">此刻</view>
+      </view>
+    </view>
+    <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记录" bind:action="saveFood" />
+  </view>
+</view>
+
+<!-- 随手记 sheet（体温 / 便便 / 情绪 / 观察） -->
+<view class="sheet-mask {{sheetType==='note' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='note' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">随手记</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="field">
+      <text class="label">类型</text>
+      <view class="food-quick">
+        <view class="food-chip {{noteType===item.k ? 'on' : ''}}" wx:for="{{noteKinds}}" wx:key="k" data-k="{{item.k}}" bindtap="pickNoteType">{{item.name}}</view>
+      </view>
+    </view>
+    <view class="field" wx:if="{{noteType==='temp'}}">
+      <text class="label">体温（℃）</text>
+      <input class="input" type="digit" placeholder="36.5" value="{{noteValue}}" bindinput="onNoteValue" maxlength="4" />
+    </view>
+    <view class="field">
+      <text class="label">记点什么</text>
+      <input class="input food-input" placeholder="如：便便偏稀、有点鼻塞" value="{{noteText}}" bindinput="onNoteText" maxlength="120" confirm-type="done" />
+      <view class="food-quick">
+        <view class="food-chip" wx:for="{{noteQuick}}" wx:key="*this" data-v="{{item}}" bindtap="pickNoteQuick">{{item}}</view>
+      </view>
+    </view>
+    <!-- 日期 + 时间（补录前几天的随手记） -->
+    <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{noteDate}}" end="{{dateMax}}" bindchange="onNoteDate">
+          <view class="input picker-val">{{noteDate || '请选择日期'}}</view>
+        </picker>
+      </view>
+      <view class="field time-field">
+        <text class="label">时间</text>
+        <picker mode="time" value="{{noteTime}}" bindchange="onNoteTime">
+          <view class="input picker-val">{{noteTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetNoteTime">此刻</view>
+      </view>
+    </view>
+    <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记下" bind:action="saveNote" />
   </view>
 </view>
 
@@ -102,15 +263,15 @@
 
     <!-- 亲喂：左右侧时长 -->
     <block wx:if="{{feedKind==='breast'}}">
-      <view class="field-row feed-slide">
-        <view class="field half">
+      <view class="feed-slide">
+        <view class="field">
           <text class="label">左侧时长</text>
           <view class="input-unit">
             <input class="input" type="number" value="{{feedDurL}}" bindinput="onFeedDurL" placeholder="0" />
             <text class="unit">分钟</text>
           </view>
         </view>
-        <view class="field half">
+        <view class="field">
           <text class="label">右侧时长</text>
           <view class="input-unit">
             <input class="input" type="number" value="{{feedDurR}}" bindinput="onFeedDurR" placeholder="0" />
@@ -134,28 +295,14 @@
       </view>
     </block>
 
-    <!-- 吸奶：时长 + 吸出奶量 -->
-    <block wx:elif="{{feedKind==='pump'}}">
-      <view class="field-row feed-slide">
-        <view class="field half">
-          <text class="label">时长</text>
-          <view class="input-unit">
-            <input class="input" type="number" value="{{feedPumpDur}}" bindinput="onFeedPumpDur" placeholder="0" />
-            <text class="unit">分钟</text>
-          </view>
-        </view>
-        <view class="field half">
-          <text class="label">吸出奶量</text>
-          <view class="input-unit">
-            <input class="input" type="digit" value="{{feedPumpAmount}}" bindinput="onFeedPumpAmount" placeholder="0" />
-            <text class="unit">ml</text>
-          </view>
-        </view>
-      </view>
-    </block>
-
-    <!-- 时间 -->
+    <!-- 日期 + 时间（两段式：补录前几天的喂奶） -->
     <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{feedDate}}" end="{{dateMax}}" bindchange="onFeedDate">
+          <view class="input picker-val">{{feedDate || '请选择日期'}}</view>
+        </picker>
+      </view>
       <view class="field time-field">
         <text class="label">时间</text>
         <picker mode="time" value="{{feedTime}}" bindchange="onFeedTime">
@@ -163,7 +310,7 @@
         </picker>
       </view>
       <view class="now-btn-wrap">
-        <button class="now-btn" bindtap="resetFeedTime">此刻</button>
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetFeedTime">此刻</view>
       </view>
     </view>
 
@@ -173,7 +320,109 @@
       <input class="input feed-note" value="{{feedNote}}" bindinput="onFeedNote" placeholder="备注（可选）" />
     </view>
 
-    <button class="btn btn-primary btn-block" bindtap="saveFeed">保存记录</button>
+    <save-feedback
+      state="{{saveState}}"
+      label="保存"
+      success-label="已记录"
+      bind:action="saveFeed"
+    />
+  </view>
+</view>
+
+<!-- 吸奶 sheet（独立入口；保存仍是 type:'feed' kind:'pump'，跨端数据结构不变） -->
+<view class="sheet-mask {{sheetType==='pump' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='pump' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">{{editing ? '修改吸奶记录' : '记录吸奶'}}</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="feed-slide">
+      <view class="field">
+        <text class="label">吸奶时长</text>
+        <view class="input-unit">
+          <input class="input" type="number" value="{{feedPumpDur}}" bindinput="onFeedPumpDur" placeholder="0" />
+          <text class="unit">分钟</text>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">吸出奶量</text>
+        <view class="input-unit">
+          <input class="input" type="digit" value="{{feedPumpAmount}}" bindinput="onFeedPumpAmount" placeholder="0" />
+          <text class="unit">ml</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 日期 + 时间（两段式：补录前几天的吸奶） -->
+    <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{feedDate}}" end="{{dateMax}}" bindchange="onFeedDate">
+          <view class="input picker-val">{{feedDate || '请选择日期'}}</view>
+        </picker>
+      </view>
+      <view class="field time-field">
+        <text class="label">时间</text>
+        <picker mode="time" value="{{feedTime}}" bindchange="onFeedTime">
+          <view class="input picker-val">{{feedTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetFeedTime">此刻</view>
+      </view>
+    </view>
+
+    <!-- 备注 -->
+    <view class="field">
+      <text class="label">备注（可选）</text>
+      <input class="input feed-note" value="{{feedNote}}" bindinput="onFeedNote" placeholder="备注（可选）" />
+    </view>
+
+    <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记录" bind:action="savePump" />
+  </view>
+</view>
+
+<!-- 外出 sheet -->
+<view class="sheet-mask {{sheetType==='out' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='out' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">记录外出</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="field">
+      <text class="label">外出时长</text>
+      <view class="input-unit">
+        <input class="input" type="number" value="{{outDur}}" bindinput="onOutDurInput" placeholder="0" />
+        <text class="unit">分钟</text>
+      </view>
+    </view>
+    <!-- 日期 + 开始时间（补录前几天的外出） -->
+    <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{outDate}}" end="{{dateMax}}" bindchange="onOutDate">
+          <view class="input picker-val">{{outDate || '请选择日期'}}</view>
+        </picker>
+      </view>
+      <view class="field time-field">
+        <text class="label">开始时间</text>
+        <picker mode="time" value="{{outTime}}" bindchange="onOutTime">
+          <view class="input picker-val">{{outTime || '请选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="now-btn-wrap">
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetOutTime">此刻</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">备注（可选）</text>
+      <input class="input" value="{{outNote}}" bindinput="onOutNote" placeholder="如：小区遛弯、晒太阳" />
+    </view>
+    <save-feedback state="{{saveState}}" label="保存" success-label="已记录" bind:action="saveOut" />
   </view>
 </view>
 
@@ -193,22 +442,29 @@
         <text class="unit">分钟</text>
       </view>
     </view>
+    <!-- 日期 + 时间（补录前几天的睡眠） -->
     <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{sleepDate}}" end="{{dateMax}}" bindchange="onSleepDate">
+          <view class="input picker-val">{{sleepDate || '请选择日期'}}</view>
+        </picker>
+      </view>
       <view class="field time-field">
-        <text class="label">时间</text>
+        <text class="label">入睡时间</text>
         <picker mode="time" value="{{sleepTime}}" bindchange="onSleepTime">
           <view class="input picker-val">{{sleepTime || '请选择时间'}}</view>
         </picker>
       </view>
       <view class="now-btn-wrap">
-        <button class="now-btn" bindtap="resetSleepTime">此刻</button>
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetSleepTime">此刻</view>
       </view>
     </view>
     <view class="field">
       <text class="label">备注（可选）</text>
       <input class="input sleep-note" value="{{sleepNote}}" bindinput="onSleepNote" placeholder="备注（可选）" />
     </view>
-    <button class="btn btn-primary btn-block" bindtap="saveSleep">保存记录</button>
+    <save-feedback state="{{saveState}}" label="保存" success-label="已记录" bind:action="saveSleep" />
   </view>
 </view>
 
@@ -228,7 +484,27 @@
         <button class="{{diaperPoop ? 'on' : ''}}" bindtap="toggleDiaperPoop">有便 {{diaperPoop ? '✓' : ''}}</button>
       </view>
     </view>
+    <!-- 便便性状 / 颜色：可选补充，不选也能直接保存 -->
+    <view class="field poop-extra" wx:if="{{diaperPoop}}">
+      <text class="label">便便性状（可选）</text>
+      <view class="food-quick">
+        <view class="food-chip poop-chip {{diaperTexture===item.k ? 'on' : ''}}" wx:for="{{poopTextures}}" wx:key="k"
+              data-k="{{item.k}}" bindtap="pickDiaperTexture">{{item.name}}</view>
+      </view>
+      <text class="label poop-label2">颜色（可选）</text>
+      <view class="food-quick">
+        <view class="food-chip poop-chip {{diaperColor===item.k ? 'on' : ''}}" wx:for="{{poopColors}}" wx:key="k"
+              data-k="{{item.k}}" bindtap="pickDiaperColor">{{item.name}}</view>
+      </view>
+    </view>
+    <!-- 日期 + 时间（补录前几天的尿布） -->
     <view class="field-row time-row">
+      <view class="field date-field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{diaperDate}}" end="{{dateMax}}" bindchange="onDiaperDate">
+          <view class="input picker-val">{{diaperDate || '请选择日期'}}</view>
+        </picker>
+      </view>
       <view class="field time-field">
         <text class="label">时间</text>
         <picker mode="time" value="{{diaperTime}}" bindchange="onDiaperTime">
@@ -236,22 +512,21 @@
         </picker>
       </view>
       <view class="now-btn-wrap">
-        <button class="now-btn" bindtap="resetDiaperTime">此刻</button>
+        <view class="now-btn" hover-class="now-btn-press" bindtap="resetDiaperTime">此刻</view>
       </view>
     </view>
     <view class="field">
       <text class="label">备注（可选）</text>
       <input class="input diaper-note" value="{{diaperNote}}" bindinput="onDiaperNote" placeholder="备注（可选）" />
     </view>
-    <button class="btn btn-primary btn-block" bindtap="saveDiaper">保存记录</button>
+    <save-feedback state="{{saveState}}" label="保存" success-label="已记录" bind:action="saveDiaper" />
   </view>
 </view>
 
-<!-- 删除撤销条 -->
-<view class="undo-bar" wx:if="{{undoShow}}">
-  <view class="undo-msg">{{undoMsg}}</view>
-  <view class="undo-btn" bindtap="undoDelete">撤销</view>
-  <view class="undo-x" bindtap="hideUndo">✕</view>
+<!-- 删除撤销条（误删兜底：5 秒内可撤销，不用二次确认弹窗） -->
+<view class="undo" wx:if="{{undoShow}}">
+  <text class="u-t">{{undoText}}</text>
+  <view class="u-btn" hover-class="u-btn-press" bindtap="undoDelete">撤销</view>
 </view>
 
 <!-- toast -->

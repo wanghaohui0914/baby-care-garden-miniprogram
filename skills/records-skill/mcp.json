@@ -2,14 +2,45 @@
   "apis": [
     {
       "name": "getTodaySummary",
-      "description": "查询宝宝今天的喂养/睡眠/尿布汇总。当用户问『今天喂了几次/喝了多少奶/睡得怎么样/今天换了几片尿布』等当日概况问题时调用，无需任何参数。",
-      "_meta": { "ui": { "componentPath": "components/records-card/index" } },
-      "inputSchema": { "type": "object", "properties": {} }
+      "description": "查询宝宝今天的喂养、睡眠、尿布汇总（次数、奶量、亲喂时长、睡眠总时长、尿布尿便次数），并给出上一次喂养是什么、过去多久。当用户问『今天喂了几次』『今天喝了多少奶』『今天睡得怎么样』『今天换了几片尿布』『上次喂奶是什么时候』等当日概况问题时调用，无需任何参数。只读，不修改任何数据。",
+      "_meta": {
+        "ui": {
+          "componentPath": "components/summary-card/index",
+          "pagePath": "/pages/home/home"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string" },
+          "feedCount": { "type": "number" },
+          "milkMl": { "type": "number" },
+          "breastMin": { "type": "number" },
+          "pumpMin": { "type": "number" },
+          "sleepCount": { "type": "number" },
+          "sleepMin": { "type": "number" },
+          "diaperCount": { "type": "number" },
+          "peeCount": { "type": "number" },
+          "poopCount": { "type": "number" },
+          "lastFeedAt": { "type": "number" },
+          "lastFeedTitle": { "type": "string" },
+          "lastFeedAgo": { "type": "string" }
+        }
+      }
     },
     {
-      "name": "listRecentFeeds",
-      "description": "查询最近的喂养记录明细（母乳/瓶喂/配方奶/吸奶/外出，含睡眠与尿布记录可选）。当用户问『最近一次喂奶是什么时候/上一顿吃了什么/最近的记录』时调用。",
-      "_meta": { "ui": { "componentPath": "components/records-card/index" } },
+      "name": "listRecentRecords",
+      "description": "查询最近的照护记录明细（喂养、睡眠、尿布、辅食统一按时间倒序）。当用户问『最近一次喂奶是什么时候』『上一顿吃了什么』『最近的记录』『这两天都记了什么』时调用。默认返回 5 条，用户明确说要几条时才填写 limit。只读，不修改任何数据。",
+      "_meta": {
+        "ui": {
+          "componentPath": "components/records-card/index",
+          "pagePath": "/pages/log/log"
+        }
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -18,10 +49,77 @@
             "description": "返回条数，1-20 的整数，默认 5。用户未指定时禁止填写。"
           }
         }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "ts": { "type": "number" },
+                "time": { "type": "string" },
+                "date": { "type": "string" },
+                "title": { "type": "string" },
+                "sub": { "type": "string" },
+                "note": { "type": "string" }
+              }
+            }
+          },
+          "total": { "type": "number" }
+        }
+      }
+    },
+    {
+      "name": "getDailySummary",
+      "description": "查询某一天的每日小结：喂奶次数、睡眠时长、尿布次数，并依据权威喂养/睡眠参考区间给出逐条解读、建议与参考文献。当用户问『今天带得怎么样』『帮我看看今天的小结』『昨天喂得够不够』『睡眠够不够』时调用。date 不填默认今天。只读，不修改任何数据。",
+      "_meta": {
+        "ui": {
+          "componentPath": "components/daily-card/index",
+          "pagePath": "/pages/garden/garden"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "要查看小结的日期，格式 YYYY-MM-DD。用户说『今天』或不指定时不要填；说『昨天』时按当天日期换算后传入。"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string" },
+          "ageDays": { "type": "number" },
+          "feedCount": { "type": "number" },
+          "sleepMinutes": { "type": "number" },
+          "sleepText": { "type": "string" },
+          "diaperCount": { "type": "number" },
+          "summary": { "type": "string" },
+          "checks": { "type": "array", "items": { "type": "string" } },
+          "advice": { "type": "array", "items": { "type": "string" } },
+          "refs": { "type": "array", "items": { "type": "string" } },
+          "disclaimer": { "type": "string" }
+        }
       }
     }
   ],
   "components": [
-    { "path": "components/records-card/index", "relatedPage": "/pages/home/home" }
+    {
+      "path": "components/summary-card/index",
+      "relatedPage": "/pages/home/home"
+    },
+    {
+      "path": "components/records-card/index",
+      "relatedPage": "/pages/log/log"
+    },
+    {
+      "path": "components/daily-card/index",
+      "relatedPage": "/pages/garden/garden"
+    }
   ]
 }

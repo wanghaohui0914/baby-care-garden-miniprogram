@@ -1,0 +1,23 @@
+<view class="card">
+  <view class="head">
+    <text class="title">生长解读</text>
+    <text class="note">WHO 标准</text>
+  </view>
+
+  <text class="summary">{{summaryText}}</text>
+
+  <view wx:for="{{metricLines}}" wx:key="*this" class="line">
+    <text class="line-text">{{item}}</text>
+  </view>
+
+  <view wx:if="{{adviceText}}" class="advice">
+    <text class="advice-label">建议</text>
+    <text class="advice-text">{{adviceText}}</text>
+  </view>
+
+  <view class="actions">
+    <view class="btn" hover-class="pressed" bindtap="onTapOverview">
+      <text class="btn-text">回生长概览</text>
+    </view>
+  </view>
+</view>

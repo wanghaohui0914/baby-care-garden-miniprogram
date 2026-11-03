@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "生长花园",
-  "usingComponents": {}
+  "usingComponents": {
+    "save-feedback": "/components/save-feedback/index"
+  }
 }

@@ -5,26 +5,30 @@
 //   POST /api/sync2/ops  body {code, ops:[{key,id,op,data}]}  提交增删改
 //
 // 家庭码（code）即多端同步的"房间号"，与 H5 版同一套机制。
+// 服务器地址/接口前缀/超时统一来自 utils/config.js（唯一真源，勿在此硬编码域名）。
 
-// 正式接口地址（HTTPS 已配置，Let's Encrypt 证书）
-var BASE = 'https://www.wanghaohui.top';
+var config = require('./config.js');
+var cloudsync = require('./cloudsync.js');
+var BASE = config.BASE_URL;
+var API = config.API_PREFIX;
+var TIMEOUT = config.REQUEST_TIMEOUT;
 
 // 家庭码：多端同步的"房间号"，与 H5 版同一套机制。
-// 持久化在本地 storage（bbg_family）：
-//   老用户（升级前已有数据）自动迁移为 WANGHH，保持与 H5 同房间；
-//   新用户首次启动自动生成独立随机码，避免多人共用同一数据房间。
+// 持久化在本地 storage（bbg_family）：首次启动自动生成独立随机码，避免多人共用同一数据房间。
+// 代码里不再有历史默认家庭码：老用户升级前已把家庭码写入本机缓存，只有重装/换机
+// 才需要手动输入原家庭码（入口：我的 → 家庭码）。
 var FAMILY_KEY = 'bbg_family';
 // 测试隔离用：自动化测试设置该 key 后，所有同步请求强制走独立房间，
-// 避免污染真实家庭（如 WANGHH）的云端数据。
+// 避免污染真实家庭的云端数据。
 var TEST_FAMILY_KEY = 'bbg_test_family';
-var LEGACY_FAMILY = 'WANGHH';
 var FAMILY = '';
 
 function _randCode() {
-  // 8 位大写字母数字（去掉易混淆的 0/O/1/I），碰撞空间足够家庭场景使用
+  // 大写字母数字（去掉易混淆的 0/O/1/I），长度见 config.FAMILY_CODE_LENGTH
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var len = config.FAMILY_CODE_LENGTH || 8;
   var s = '';
-  for (var i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  for (var i = 0; i < len; i++) s += chars[Math.floor(Math.random() * chars.length)];
   return s;
 }
 
@@ -40,9 +44,8 @@ function _loadFamily() {
     FAMILY = saved.trim().toUpperCase();
     return FAMILY;
   }
-  // 首次初始化：升级前已有本地数据的老用户沿用 WANGHH；全新用户生成独立码
-  var isLegacy = (wx.getStorageSync('bbg_sync_ver') || wx.getStorageSync('bbg_records') || '').toString() !== '';
-  FAMILY = isLegacy ? LEGACY_FAMILY : _randCode();
+  // 首次初始化：本机没有任何家庭码 → 统一生成独立随机码
+  FAMILY = _randCode();
   wx.setStorageSync(FAMILY_KEY, FAMILY);
   return FAMILY;
 }
@@ -58,6 +61,10 @@ function validateFamily(code) {
 function setFamily(code) {
   var c = validateFamily(code);
   if (!c) return '';
+  // 用户显式切换家庭码时，清掉自动化测试用的覆盖键：
+  // 否则 bbg_test_family 会一直优先于 bbg_family，切换后仍读测试房间（表现为“切了家庭却没数据”）。
+  try { wx.removeStorageSync(TEST_FAMILY_KEY); } catch (e) {}
+  _lastError = '';
   FAMILY = c;
   wx.setStorageSync(FAMILY_KEY, c);
   // 换家庭码时游标失效，需重新走全量快照
@@ -68,25 +75,43 @@ function setFamily(code) {
 function newFamilyCode() { return _randCode(); }
 
 var VER_KEY = 'bbg_sync_ver'; // 本地版本游标
+var _lastError = '';          // 最近一次请求失败原因（供「我的-数据备份」展示）
+
+// 云同步是否启用（SYNC_MODE='off' 时纯本地运行）
+function enabled() { return config.SYNC_MODE !== 'off'; }
 
 function req(method, path, body) {
   return new Promise(function (resolve, reject) {
+    if (!enabled()) {
+      _lastError = '本地模式（未开通云同步）';
+      reject(new Error(_lastError));
+      return;
+    }
+    if (config.SYNC_MODE === 'cloud') {
+      _lastError = '云开发模式不应走 HTTP 请求';
+      reject(new Error(_lastError));
+      return;
+    }
     wx.request({
       url: BASE + path,
       method: method,
       data: body || undefined,
       header: { 'Content-Type': 'application/json' },
-      timeout: 15000,
+      timeout: TIMEOUT,
       success: function (res) {
         if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok) {
+          _lastError = '';
           resolve(res.data);
         } else {
           var msg = (res.data && res.data.error) || ('HTTP ' + res.statusCode);
+          _lastError = msg;
           reject(new Error(msg));
         }
       },
       fail: function (e) {
-        reject(new Error(e.errMsg || '网络错误'));
+        var m = (e && e.errMsg) || '网络错误';
+        _lastError = m;
+        reject(new Error(m));
       }
     });
   });
@@ -94,18 +119,21 @@ function req(method, path, body) {
 
 // 全量快照：{ok, ver, full, data:{key: ...}, serverTime}
 function snapshot() {
-  return req('GET', '/api/sync2/snapshot?code=' + encodeURIComponent(_loadFamily()));
+  if (config.SYNC_MODE === 'cloud') return cloudsync.snapshot(_loadFamily());
+  return req('GET', API + '/snapshot?code=' + encodeURIComponent(_loadFamily()));
 }
 
 // 增量变更：{ok, ver, cursor, more, changes:[{key,id,op,data,ver}]}
 function changes(since) {
-  return req('GET', '/api/sync2/changes?code=' + encodeURIComponent(_loadFamily()) + '&since=' + (since || 0));
+  if (config.SYNC_MODE === 'cloud') return cloudsync.changes(_loadFamily(), since);
+  return req('GET', API + '/changes?code=' + encodeURIComponent(_loadFamily()) + '&since=' + (since || 0));
 }
 
 // 提交变更：ops = [{key, id, op('upsert'|'set'|'delete'), data}]
 // 返回 {ok, ver, applied}
 function pushOps(ops) {
-  return req('POST', '/api/sync2/ops', { code: _loadFamily(), ops: ops });
+  if (config.SYNC_MODE === 'cloud') return cloudsync.pushOps(_loadFamily(), ops);
+  return req('POST', API + '/ops', { code: _loadFamily(), ops: ops });
 }
 
 // 本地版本游标
@@ -126,6 +154,7 @@ async function pullAll() {
 
 module.exports = {
   BASE: BASE,
+  enabled: enabled,
   getFamily: getFamily,
   setFamily: setFamily,
   validateFamily: validateFamily,
@@ -135,5 +164,6 @@ module.exports = {
   pushOps: pushOps,
   pullAll: pullAll,
   getVer: getVer,
-  setVer: setVer
+  setVer: setVer,
+  lastError: function () { return _lastError; }
 };

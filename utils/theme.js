@@ -1,20 +1,26 @@
-// 主题色 JS 映射（canvas 绘制用，因为 canvas 不能引用 CSS 变量）
+// 主题色 JS 映射（canvas 绘制 + SVG 图标用，canvas 不能引用 CSS 变量）
+// 亮色：图标/描边用色已按「卡片底 #FDFBF3 / 浅色图标底」校准，对比度 ≥3.5，避免发灰发白；
+// 暗色：每个主题一套提亮后的同色系，保证在 #222A1D 卡片上 ≥4.4，不会糊成一团黑。
 var LIGHT = {
-  spring:   { leaf:'#7BA05B', leafD:'#4A6B3A', sky:'#A9CFE3', skyD:'#5E8BA6', blossomD:'#CF8493', sun:'#F2C14E', sun2:'#E8B13A', line:'#E6E0CE', card2:'#F8F4E8' },
-  summer:   { leaf:'#4E8FBF', leafD:'#2E5F83', sky:'#8FCFE8', skyD:'#3E7A9E', blossomD:'#C97A8D', sun:'#F7C948', sun2:'#E0A93A', line:'#E6E0CE', card2:'#F8F4E8' },
-  autumn:   { leaf:'#C98A4B', leafD:'#8F5E2E', sky:'#C9A96A', skyD:'#8F7A45', blossomD:'#B0775A', sun:'#E8A13A', sun2:'#D08C2A', line:'#E6E0CE', card2:'#F8F4E8' },
-  sakura:   { leaf:'#E29AA8', leafD:'#B06777', sky:'#D9B8CE', skyD:'#A87A99', blossomD:'#C97A90', sun:'#F3C4A0', sun2:'#E0A87E', line:'#E6E0CE', card2:'#F8F4E8' },
-  lavender: { leaf:'#9B8FD0', leafD:'#6A5FA0', sky:'#A9B8D8', skyD:'#6E7FA8', blossomD:'#9A76B0', sun:'#E8C77A', sun2:'#D0AC5E', line:'#E6E0CE', card2:'#F8F4E8' }
+  spring:   { leaf:'#7BA05B', leafD:'#46632F', sky:'#A9CFE3', skyD:'#4C7A96', blossom:'#EFC2CC', blossomD:'#B25E72', clay:'#D8A477', clayD:'#9A6440', sun:'#F2C14E', sun2:'#A8760F', line:'#E6E0CE', card2:'#F8F4E8', ink3:'#74806B' },
+  summer:   { leaf:'#4E8FBF', leafD:'#2C5C80', sky:'#8FCFE8', skyD:'#2F6E93', blossom:'#EFB7C4', blossomD:'#B85F74', clay:'#D8A477', clayD:'#9A6440', sun:'#F7C948', sun2:'#A87509', line:'#E6E0CE', card2:'#F8F4E8', ink3:'#74806B' },
+  autumn:   { leaf:'#C98A4B', leafD:'#7E4F22', sky:'#C9A96A', skyD:'#7A6234', blossom:'#D89B7A', blossomD:'#A05E3E', clay:'#B9805A', clayD:'#8A5730', sun:'#E8A13A', sun2:'#A66A0E', line:'#E6E0CE', card2:'#F8F4E8', ink3:'#74806B' },
+  sakura:   { leaf:'#E29AA8', leafD:'#A35162', sky:'#D9B8CE', skyD:'#8C5C78', blossom:'#F0B8C6', blossomD:'#B25A72', clay:'#DE9E9E', clayD:'#A8635F', sun:'#F3C4A0', sun2:'#A9692F', line:'#E6E0CE', card2:'#F8F4E8', ink3:'#74806B' },
+  lavender: { leaf:'#9B8FD0', leafD:'#5B4F92', sky:'#A9B8D8', skyD:'#5F6F9B', blossom:'#C9A8D8', blossomD:'#85559E', clay:'#B89AC0', clayD:'#7E5A8E', sun:'#E8C77A', sun2:'#98711C', line:'#E6E0CE', card2:'#F8F4E8', ink3:'#74806B' }
 };
 
 var DARK = {
-  leaf:'#7BA05B', leafD:'#A9C88C', sky:'#A9CFE3', skyD:'#9CC6DB', blossomD:'#E0A3B2', sun:'#F2C14E', sun2:'#EBC269', line:'#35402D', card2:'#293425'
+  spring:   { leaf:'#7BA05B', leafD:'#B7D49B', sky:'#A9CFE3', skyD:'#A8CDE2', blossom:'#EFC2CC', blossomD:'#EDAEC0', clay:'#D8A477', clayD:'#E3B48C', sun:'#F2C14E', sun2:'#F0C86A', line:'#35402D', card2:'#293425', ink3:'#8E9A84' },
+  summer:   { leaf:'#4E8FBF', leafD:'#A6CDEB', sky:'#8FCFE8', skyD:'#A9D3EC', blossom:'#EFB7C4', blossomD:'#F0B3C2', clay:'#D8A477', clayD:'#D9B394', sun:'#F7C948', sun2:'#F2CE73', line:'#35402D', card2:'#293425', ink3:'#8E9A84' },
+  autumn:   { leaf:'#C98A4B', leafD:'#E7B981', sky:'#C9A96A', skyD:'#D7C08A', blossom:'#D89B7A', blossomD:'#E5A98A', clay:'#B9805A', clayD:'#D6A476', sun:'#E8A13A', sun2:'#EFC070', line:'#35402D', card2:'#293425', ink3:'#8E9A84' },
+  sakura:   { leaf:'#E29AA8', leafD:'#F3B7C3', sky:'#D9B8CE', skyD:'#DDBFD2', blossom:'#F0B8C6', blossomD:'#F0AFC0', clay:'#DE9E9E', clayD:'#E7B6B0', sun:'#F3C4A0', sun2:'#F0C79E', line:'#35402D', card2:'#293425', ink3:'#8E9A84' },
+  lavender: { leaf:'#9B8FD0', leafD:'#C4B9EC', sky:'#A9B8D8', skyD:'#BBC6E4', blossom:'#C9A8D8', blossomD:'#D6B6E8', clay:'#B89AC0', clayD:'#D3B4DF', sun:'#E8C77A', sun2:'#E6CB88', line:'#35402D', card2:'#293425', ink3:'#8E9A84' }
 };
 
-// 返回 canvas 绘制所需颜色
+// 返回 canvas 绘制 / 图标所需颜色
 function canvasColors(theme, dark){
-  var base = dark ? DARK : (LIGHT[theme] || LIGHT.spring);
-  return base;
+  var set = dark ? DARK : LIGHT;
+  return set[theme] || set.spring;
 }
 
 // 主题显示名
@@ -23,36 +29,42 @@ var THEME_NAMES = { spring:'春日新绿', summer:'夏日晴空', autumn:'秋日
 // 主题 swatch 圆点色
 var THEME_DOTS = { spring:'#7BA05B', summer:'#4E8FBF', autumn:'#C98A4B', sakura:'#E29AA8', lavender:'#9B8FD0' };
 
-/* ============ 页面"外壳"随暗色模式联动 ============ */
+/* ============ 页面"外壳"随明暗模式联动 ============ */
 var TAB_ICONS = ['home', 'log', 'grow', 'garden', 'me'];
 var WIN_BG = { light: '#F3EFE4', dark: '#171D14' }; // 与 app.wxss --bg 保持一致
 
-// tab 栏配色 + 图标亮/暗两套切换 + 窗口背景色（消除切页闪白）
-// 说明：page 元素拿不到 .dark 类，page{background:var(--bg)} 解析不到会透出
-// app.json 里写死的浅色窗口背景 → 暗色下切页闪白；用 setBackgroundColor 动态补齐。
+// 窗口背景色（亮/暗）：供各页面 data.pageBg 引用
+function winBg(dark) { return dark ? WIN_BG.dark : WIN_BG.light; }
+
+// tab 栏配色/图标 + 窗口背景色：三档模式（跟随系统/浅色/深色）下都要和当前实际明暗一致，
+// 否则手动切浅色时原生 tabBar 会跟着系统深色，出现"页面浅、tab 深"的割裂。
+// theme.json 只能覆盖系统深色场景，因此这里统一用 JS 同步一次（每次页面显示都会调用）。
 function applyChrome(dark) {
   try {
+    wx.setBackgroundColor({
+      backgroundColor: winBg(dark),
+      backgroundColorTop: winBg(dark),
+      backgroundColorBottom: winBg(dark)
+    });
+  } catch (e) {}
+  try {
     wx.setTabBarStyle({
-      backgroundColor: dark ? '#232B21' : '#ffffff',
-      color: dark ? '#6B7566' : '#AAB39F',
+      color: dark ? '#7E8A76' : '#8B9782',
       selectedColor: dark ? '#A9C88C' : '#4A6B3A',
+      backgroundColor: dark ? '#232B21' : '#FDFBF3',
       borderStyle: dark ? 'black' : 'white'
     });
   } catch (e) {}
-  var dir = dark ? 'images/tab-dark/' : 'images/tab/';
-  TAB_ICONS.forEach(function (n, i) {
-    try {
+  try {
+    var dir = dark ? 'images/tab-dark/' : 'images/tab/';
+    TAB_ICONS.forEach(function (name, i) {
       wx.setTabBarItem({
         index: i,
-        iconPath: dir + n + '.png',
-        selectedIconPath: dir + n + '_on.png'
+        iconPath: dir + name + '.png',
+        selectedIconPath: dir + name + '_on.png'
       });
-    } catch (e) {}
-  });
-  var bg = dark ? WIN_BG.dark : WIN_BG.light;
-  try {
-    wx.setBackgroundColor({ backgroundColor: bg, backgroundColorTop: bg, backgroundColorBottom: bg });
+    });
   } catch (e) {}
 }
 
-module.exports = { canvasColors: canvasColors, THEME_NAMES: THEME_NAMES, THEME_DOTS: THEME_DOTS, applyChrome: applyChrome };
+module.exports = { canvasColors: canvasColors, THEME_NAMES: THEME_NAMES, THEME_DOTS: THEME_DOTS, applyChrome: applyChrome, winBg: winBg };

@@ -1,0 +1,90 @@
+{
+  "apis": [
+    {
+      "name": "getGrowthOverview",
+      "description": "查询宝宝体重、身高、头围的最新测量值，并按 WHO 儿童生长标准换算同月龄百分位与档位（偏小/偏低/正常/偏高/偏大）。当用户问『宝宝多重了』『身高多少』『头围正常吗』『生长曲线怎么样』『在百分之几』时调用，无需参数。只读。",
+      "_meta": {
+        "ui": {
+          "componentPath": "components/growth-card/index",
+          "pagePath": "/pages/grow/grow"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ageDays": { "type": "number" },
+          "lastDate": { "type": "string" },
+          "stats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "label": { "type": "string" },
+                "value": { "type": "number" },
+                "unit": { "type": "string" },
+                "band": { "type": "string" },
+                "pctText": { "type": "string" },
+                "cls": { "type": "string" }
+              }
+            }
+          },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "interpretGrowth",
+      "description": "生成 WHO 生长标准解读：逐指标说明百分位含义、与上次测量相比的趋势、喂养与监测建议，并附参考文献与免责声明。当用户问『生长情况好不好』『偏小要不要紧』『需要加强喂养吗』『帮我看下生长解读』时调用，无需参数。只读，不构成医疗建议。",
+      "_meta": {
+        "ui": {
+          "componentPath": "components/growth-advice-card/index",
+          "pagePath": "/pages/grow/grow"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "summary": { "type": "string" },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "label": { "type": "string" },
+                "value": { "type": "number" },
+                "unit": { "type": "string" },
+                "pct": { "type": "number" },
+                "band": { "type": "string" },
+                "text": { "type": "string" },
+                "trend": { "type": "string" }
+              }
+            }
+          },
+          "advice": { "type": "array", "items": { "type": "string" } },
+          "refs": { "type": "array", "items": { "type": "string" } },
+          "disclaimer": { "type": "string" }
+        }
+      }
+    }
+  ],
+  "components": [
+    {
+      "path": "components/growth-card/index",
+      "relatedPage": "/pages/grow/grow"
+    },
+    {
+      "path": "components/growth-advice-card/index",
+      "relatedPage": "/pages/grow/grow"
+    }
+  ]
+}

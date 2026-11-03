@@ -103,7 +103,7 @@ async function main() {
   try { await mp.callWxMethod('removeStorageSync', 'bbg_sleepState') } catch (e) {}
   try { await mp.callWxMethod('removeStorageSync', 'bbg_feedTimer') } catch (e) {}
 
-  // ---- 测试数据隔离：切换到随机测试家庭码，绝不触碰真实家庭(WANGHH)云端数据 ----
+  // ---- 测试数据隔离：切换到随机测试家庭码，绝不触碰真实家庭的云端数据 ----
   log('  测试数据隔离 ...')
   try {
     // 备份本地记录缓存与版本游标，测试后恢复

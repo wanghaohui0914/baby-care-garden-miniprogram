@@ -1,0 +1,178 @@
+{
+  "command": "render",
+  "timestamp": "2026-10-25T11:38:46.333Z",
+  "status": "ok",
+  "hostAppId": "wxdd4c7c1fdfdd418e",
+  "sectionId": "call_1792928323888_y83i535v",
+  "params": {
+    "hostAppId": "wxdd4c7c1fdfdd418e",
+    "name": "listRecentRecords",
+    "arguments": {
+      "items": [
+        {
+          "id": "mvnpyx308fza1",
+          "ts": 1792926204156,
+          "time": "19:03",
+          "date": "2026-10-25",
+          "title": "母乳 · 右侧",
+          "sub": "17 分钟",
+          "note": ""
+        },
+        {
+          "id": "mvnkzc8tlinej",
+          "ts": 1792917825724,
+          "time": "16:43",
+          "date": "2026-10-25",
+          "title": "母乳 · 左侧",
+          "sub": "11 分钟",
+          "note": ""
+        },
+        {
+          "id": "mvnekald3jc8h",
+          "ts": 1792907046048,
+          "time": "13:44",
+          "date": "2026-10-25",
+          "title": "母乳 · 双侧",
+          "sub": "21 分钟",
+          "note": ""
+        },
+        {
+          "id": "mvn5hc1hby5g2",
+          "ts": 1792891200000,
+          "time": "09:20",
+          "date": "2026-10-25",
+          "title": "母乳瓶喂",
+          "sub": "120 ml",
+          "note": ""
+        },
+        {
+          "id": "mvn1ubeok1vbp",
+          "ts": 1792885620000,
+          "time": "07:47",
+          "date": "2026-10-25",
+          "title": "吸奶",
+          "sub": "22 分钟 · 390 ml",
+          "note": ""
+        },
+        {
+          "id": "mvmman2f2f6i2",
+          "ts": 1792859520000,
+          "time": "00:32",
+          "date": "2026-10-25",
+          "title": "母乳瓶喂",
+          "sub": "170 ml",
+          "note": ""
+        },
+        {
+          "id": "mvmksn242fquj",
+          "ts": 1792857000000,
+          "time": "23:50",
+          "date": "2026-10-24",
+          "title": "吸奶",
+          "sub": "20 分钟 · 330 ml",
+          "note": ""
+        },
+        {
+          "id": "mvma5d7hzv35x",
+          "ts": 1792838400000,
+          "time": "18:40",
+          "date": "2026-10-24",
+          "title": "母乳 · 双侧",
+          "sub": "25 分钟",
+          "note": ""
+        }
+      ],
+      "total": 626
+    },
+    "toolCallId": "call_1792928323888_y83i535v",
+    "envVersion": "develop",
+    "subpackage": "skills",
+    "skillPath": "skills/records-skill",
+    "componentPath": "components/records-card/index",
+    "componentTitle": "",
+    "appVersion": 0,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "sessionId": "session_1792928323888_cptd5hx6"
+  },
+  "consoleMessages": {
+    "snapshotCard": [
+      {
+        "level": "INFO",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[Agent]",
+          "19:38:43",
+          "Rendering card: listRecentRecords"
+        ],
+        "timestamp": 1792928323901
+      },
+      {
+        "level": "INFO",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[Agent]",
+          "19:38:43",
+          "Rendering card: listRecentRecords"
+        ],
+        "timestamp": 1792928324088
+      },
+      {
+        "level": "ERROR",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[AgentRuntime:Base:Containers]",
+          "19:38:43",
+          "frameInfo not found",
+          {
+            "frameId": 0
+          }
+        ],
+        "timestamp": 1792928324088
+      },
+      {
+        "level": "ERROR",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[AgentRuntime:Main:ToolRoute]",
+          "19:38:43",
+          "[Recycle:FrameSet] FrameSet removal failed",
+          {
+            "name": "agent_card_wxdd4c7c1fdfdd418e_0_1",
+            "error": "removeMagicBrushFrameSet:fail 开发者工具暂时不支持此 API 调试，请使用真机进行开发"
+          }
+        ],
+        "timestamp": 1792928324088
+      }
+    ]
+  },
+  "snapshotCard": {
+    "containerId": 2,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "envVersion": "develop",
+    "subpackage": "skills"
+  },
+  "snapshotBase64": null,
+  "elementTree": "<page:skills/records-skill/components/records-card/index>\n  <(virtual):shadow>\n    <view:view class=\"card\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n      <(virtual):shadow>\n        <(virtual):slot (slot) name=\"\">\n          <view:view class=\"head\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <text:default-component class=\"title\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      最近记录\n                <text:default-component class=\"count\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      共 626 条\n          <(virtual):wx:for>\n          <(virtual):wx:for-item>\n          <view:view class=\"item\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"item-main\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"item-title\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            母乳 · 右侧\n                      <text:default-component class=\"item-sub\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            17 分钟\n                <text:default-component class=\"item-time\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      19:03\n          <(virtual):wx:for-item>\n          <view:view class=\"item\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"item-main\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"item-title\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            母乳 · 左侧\n                      <text:default-component class=\"item-sub\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            11 分钟\n                <text:default-component class=\"item-time\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      16:43\n          <(virtual):wx:for-item>\n          <view:view class=\"item\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"item-main\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"item-title\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            母乳 · 双侧\n                      <text:default-component class=\"item-sub\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            21 分钟\n                <text:default-component class=\"item-time\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      13:44\n          <(virtual):wx:for-item>\n          <view:view class=\"item\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"item-main\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"item-title\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            母乳瓶喂\n                      <text:default-component class=\"item-sub\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            120 ml\n                <text:default-component class=\"item-time\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      09:20\n          <(virtual):wx:if>\n          <view:view class=\"more\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                还有 622 条未展示\n          <view:view class=\"actions\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"btn\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"btn-text\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            看今日汇总",
+  "snapshot": {
+    "mime": "image/png",
+    "file": "render-result.listRecentRecords.snapshot.png",
+    "absolutePath": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram\\cli-agent-run\\render-result.listRecentRecords.snapshot.png",
+    "source": "cli-snapshot-file"
+  },
+  "_meta": {
+    "name": "listRecentRecords",
+    "snapshotPng": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram\\cli-agent-run\\render-result.listRecentRecords.snapshot.png",
+    "verify": {
+      "passed": true,
+      "checks": {
+        "statusOk": true,
+        "commandIsRender": true,
+        "hasSnapshot": true,
+        "noInvokeError": true,
+        "invokeResultOk": true
+      }
+    },
+    "cliStderr": "- initialize\n\n(node:19124) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)\n√ IDE server has started, listening on http://127.0.0.1:37645\n- Executing agent render\n√ Executing agent render\n",
+    "cliExitCode": 0
+  }
+}

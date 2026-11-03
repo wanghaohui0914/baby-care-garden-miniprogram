@@ -1,0 +1,135 @@
+{
+  "command": "execute",
+  "timestamp": "2026-10-25T15:07:17.341Z",
+  "status": "ok",
+  "params": {
+    "hostAppId": "wxdd4c7c1fdfdd418e",
+    "name": "getTodaySummary",
+    "arguments": {},
+    "toolCallId": "tool_call_1792940834235_wqkdkwne",
+    "envVersion": "develop",
+    "subpackage": "skills",
+    "skillPath": "skills/records-skill",
+    "componentPath": "components/summary-card/index",
+    "componentTitle": "",
+    "appVersion": 0,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "sessionId": "session_1792940834235_nky0go5y"
+  },
+  "invokeResult": {
+    "toolCallId": "tool_call_1792940834235_wqkdkwne",
+    "isError": false,
+    "content": [
+      {
+        "type": "text",
+        "text": "今天喂养 7 次、奶量 290 ml、亲喂 49 分钟；睡眠 0 段共 0 分钟；尿布 0 次（尿 0 / 便 0）。上次喂养是 吸奶，7 分钟前。请展示今日概览卡片。"
+      }
+    ],
+    "structuredContent": {
+      "date": "2026-10-25",
+      "feedCount": 7,
+      "milkMl": 290,
+      "breastMin": 49,
+      "pumpMin": 47,
+      "sleepCount": 0,
+      "sleepMin": 0,
+      "diaperCount": 0,
+      "peeCount": 0,
+      "poopCount": 0,
+      "lastFeedAt": 1792940400000,
+      "lastFeedTitle": "吸奶",
+      "lastFeedAgo": "7 分钟前"
+    }
+  },
+  "consoleMessages": [
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[Agent]",
+        "23:07:14",
+        "Received atomic API call: getTodaySummary"
+      ],
+      "timestamp": 1792940834370
+    },
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[Agent]",
+        "23:07:15",
+        "Skill code loaded: skills/records-skill"
+      ],
+      "timestamp": 1792940835513
+    },
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[Agent]",
+        "23:07:15",
+        "Executing atomic API: getTodaySummary"
+      ],
+      "timestamp": 1792940836115
+    },
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[ai-mode] getTodaySummary 入口"
+      ],
+      "timestamp": 1792940836115
+    },
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[ai-mode] getTodaySummary 出口 feed=7 sleep=0 diaper=0"
+      ],
+      "timestamp": 1792940836133
+    },
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[Agent]",
+        "23:07:16",
+        "Atomic API completed: getTodaySummary",
+        {
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "今天喂养 7 次、奶量 290 ml、亲喂 49 分钟；睡眠 0 段共 0 分钟；尿布 0 次（尿 0 / 便 0）。上次喂养是 吸奶，7 分钟前。请展示今日概览卡片。"
+            }
+          ]
+        }
+      ],
+      "timestamp": 1792940836415
+    },
+    {
+      "level": "INFO",
+      "sourceTag": "[agent]",
+      "messageList": [
+        "[Agent]",
+        "23:07:16",
+        "Atomic API result sent",
+        {
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "今天喂养 7 次、奶量 290 ml、亲喂 49 分钟；睡眠 0 段共 0 分钟；尿布 0 次（尿 0 / 便 0）。上次喂养是 吸奶，7 分钟前。请展示今日概览卡片。"
+            }
+          ]
+        }
+      ],
+      "timestamp": 1792940836415
+    }
+  ],
+  "_meta": {
+    "project": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram",
+    "cliStderr": "- initialize\n\n(node:28028) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)\n√ IDE server has started, listening on http://127.0.0.1:37645\n- Executing agent atomic tool\n√ Executing agent atomic tool\n",
+    "cliExitCode": 0
+  }
+}

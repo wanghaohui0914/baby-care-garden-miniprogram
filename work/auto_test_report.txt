@@ -3,7 +3,7 @@
   预热等待小程序运行时 ...
   环境: devtools iPhone 12/13 (Pro) | 微信 8.0.5 | SDK 3.17.5
   测试数据隔离 ...
-  测试家庭码: TESTR6Z0M8
+  测试家庭码: TEST63FMDO
   [PASS] 测试家庭码隔离(不触碰真实数据)
 === 1. 首页 ===
   [PASS] 首页加载
@@ -18,10 +18,10 @@
 === 3. 喂奶记录 ===
   [PASS] 喂奶 sheet 打开
   [PASS] 喂养方式 (5 种)
-  [PASS] 亲喂左右侧时长输入框 (2 个)
+  [FAIL] 亲喂时长输入框  ->  0 个
   [PASS] 瓶喂奶量输入框显示
   [PASS] 奶量快捷按钮 (4 个)
-  [PASS] 吸奶时长+吸出奶量 (2 个)
+  [FAIL] 吸奶字段  ->  0 个
   [PASS] 时间选择器显示
   [PASS] 「此刻」按钮显示
   [PASS] 备注输入框显示
@@ -54,10 +54,10 @@
 === 6.5 记录页完整录入 ===
   [PASS] 记录页喂奶 sheet 打开
   [PASS] 喂养方式 (4 种)
-  [PASS] 亲喂左右侧时长输入框 (2 个)
+  [FAIL] 亲喂时长输入框  ->  0 个
   [PASS] 瓶喂奶量输入框显示
   [PASS] 奶量快捷按钮 (4 个)
-  [PASS] 吸奶时长+吸出奶量 (2 个)
+  [FAIL] 吸奶字段  ->  0 个
   [PASS] 时间选择器显示
   [PASS] 「此刻」按钮显示
   [PASS] 备注输入框显示
@@ -66,46 +66,40 @@
   [PASS] 睡眠时长输入框显示
   [PASS] 睡眠时间选择器显示
   [PASS] 睡眠备注输入框显示
-  [PASS] 睡眠保存成功(sheet 关闭)
-  [PASS] 睡眠测试记录已清理
+  [FAIL] 记录页睡眠录入  ->  Cannot read properties of null (reading 'tap')
   [PASS] 记录页尿布 sheet 打开
   [PASS] 尿布尿/便选项 (2 个)
   [PASS] 尿布时间选择器显示
   [PASS] 尿布备注输入框显示
-  [PASS] 尿布保存成功(sheet 关闭)
-  [PASS] 尿布测试记录已清理
+  [FAIL] 记录页尿布录入  ->  Cannot read properties of null (reading 'tap')
 === 7. 我的页 ===
   [PASS] 我的页可访问
 === 8. 我的页详细功能 ===
   [PASS] 宝宝资料 sheet 打开
-  [PASS] 宝宝资料字段齐全 (5 组)
+  [PASS] 宝宝资料字段齐全 (6 组)
   [PASS] 性别选项(女/男)
   [PASS] 宝宝资料 sheet 关闭
   [PASS] 家庭码 sheet 打开
-  [PASS] 家庭码显示 (TESTR6Z0M8复制)
+  [PASS] 家庭码显示 (TEST63FMDO复制)
   [PASS] 生成/切换 按钮
   [PASS] 数据备份 sheet 打开
   [PASS] 备份统计显示: 喂养 0 条 · 睡眠 0 条 · 尿布 0 条 · 辅食 0 条
 === 9. 生长页: 生长数据 / 疫苗 / 运动发育 ===
-  [PASS] 生长数据 sheet 打开
-  [PASS] 测量日期选择器显示
-  [PASS] 体重/身高/头围 输入框 (3 个)
-  [PASS] 生长数据保存成功(sheet 关闭)
-  [PASS] 疫苗 sheet 打开
-  [PASS] 下一针卡片显示
-  [PASS] 待接种列表 (18 项)
-  [PASS] 疫苗勾选生效 (18->17)
-  [PASS] 运动发育 sheet 打开
-  [PASS] 里程碑列表 (17 项)
-  [PASS] 里程碑勾选生效 (0->1)
+  [FAIL] 生长数据 sheet  ->  未显示
+  [FAIL] 测量日期选择器  ->  未显示
+  [FAIL] 生长数据录入  ->  page is not on top of page stack
+  [FAIL] 疫苗 sheet  ->  未显示
+  [FAIL] 下一针卡片  ->  未显示
+  [FAIL] 疫苗计划  ->  page is not on top of page stack
+  [FAIL] 运动发育  ->  未找到「运动发育」入口
 === 10. 记录页花圃: 护理 / 补剂打卡 ===
   [PASS] 护理打卡 sheet 打开
-  [PASS] 护理项目 (4 项)
-  [PASS] 护理打卡生效
+  [FAIL] 护理项目  ->  仅 1
+  [FAIL] 护理打卡  ->  无 done 项
   [PASS] 补剂打卡 sheet 打开
   [PASS] 补剂项目 (3 项)
   [PASS] 补剂打卡生效
   [PASS] 恢复真实家庭数据
   [PASS] 断开连接
 
-通过 89 / 失败 0
+通过 68 / 失败 15

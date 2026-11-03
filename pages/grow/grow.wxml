@@ -1,3 +1,4 @@
+<wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
 <view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
 
   <view class="topbar" style="padding-top:{{sbH}}px">
@@ -8,84 +9,116 @@
     </view>
   </view>
 
-  <!-- 成长记录：录入/打卡按钮（放在上面） -->
-  <view class="section">
-    <view class="zone-head"><view class="t">成长记录</view></view>
-    <view class="f-grid">
-      <view class="f-item f-leaf" bindtap="openGrowth">
-        <view class="f-ico"><image src="{{growthEntryIcon}}" /></view>
-        <view class="f-name">生长数据</view>
-        <view class="f-stat">{{growthStat}}</view>
-      </view>
-      <view class="f-item f-sky" bindtap="openVaccine">
-        <view class="f-ico"><image src="{{vaccineIcon}}" /></view>
-        <view class="f-name">疫苗</view>
-        <view class="f-stat">{{vacStat}}</view>
-      </view>
-      <view class="f-item f-sun" bindtap="openMotor">
-        <view class="f-ico"><image src="{{motorIcon}}" /></view>
-        <view class="f-name">运动发育</view>
-        <view class="f-stat">{{motorStat}}</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 指标切换（体重/身高/头围） -->
-  <view class="seg grow-seg">
-    <button wx:for="{{growSegs}}" wx:key="k" class="{{curGrow===item.k ? 'on' : ''}}" data-k="{{item.k}}" bindtap="switchGrow">{{item.label}}</button>
-  </view>
-
-  <!-- 结论 banner -->
-  <view class="banner">
-    <view class="b-ico"><image src="{{growthIcon}}" /></view>
-    <view>
-      <view class="b-t">{{bannerT}}</view>
-      <view class="b-s">{{bannerS}}</view>
-    </view>
-  </view>
-
-  <!-- 生长曲线 -->
-  <view class="chart-box">
-    <canvas type="2d" id="growCanvas" class="grow-canvas"></canvas>
-  </view>
-
-  <!-- 三指标统计卡 -->
-  <view class="stat-cards">
-    <view class="stat-card" wx:for="{{growStats}}" wx:key="label">
-      <view class="sc-label">{{item.label}}</view>
-      <view class="sc-value">{{item.value}}<text class="sc-unit">{{item.unit}}</text></view>
-      <view class="sc-band {{item.cls}}">{{item.band}}</view>
-    </view>
-  </view>
-
-  <!-- 生长解读 -->
-  <view class="section" wx:if="{{interp}}">
-    <view class="zone-head"><view class="t">生长解读</view><view class="link">仅供辅助参考</view></view>
-    <view class="interp-card">
-      <view class="interp-summary">{{interp.summary}}</view>
-
-      <view class="interp-item" wx:for="{{interp.items}}" wx:key="key">
-        <view class="interp-item-head">
-          <view class="interp-item-label">{{item.label}}</view>
-          <view class="interp-item-band">{{item.band}}</view>
+  <!-- 内容区：整块包进 scroll-view（顶栏钉在顶部，不再随内容滚走） -->
+  <scroll-view class="pr-scroll" scroll-y enhanced="{{true}}" show-scrollbar="{{false}}" enable-back-to-top="{{true}}"
+    refresher-enabled="{{true}}"
+    refresher-default-style="none"
+    refresher-threshold="60"
+    refresher-triggered="{{pull.triggered}}"
+    bindrefresherpulling="{{prwxs.onPulling}}"
+    bindrefresherrefresh="onPullRefresh"
+    bindrefresherrestore="{{prwxs.onRestore}}"
+    bindrefresherabort="{{prwxs.onRestore}}">
+    <!-- 自绘指示器：★ slot 结点必须常驻，不能加 wx:if（会丢 slot 绑定） -->
+    <view slot="refresher" class="pr-band pr-s-{{pull.state}}">
+      <view class="pr-row">
+        <view class="pr-drop">
+          <view class="pr-sprout">
+            <view class="pr-leaf pr-leaf-l"></view>
+            <view class="pr-leaf pr-leaf-r"></view>
+            <view class="pr-stem"></view>
+          </view>
+          <image wx:if="{{pull.state==='done'}}" class="pr-check" src="{{checkIcon}}" />
+          <text wx:if="{{pull.state==='fail'}}" class="pr-bang">!</text>
+          <view class="pr-ripple" wx:if="{{pull.state==='done'}}"></view>
         </view>
-        <view class="interp-item-text">{{item.text}}</view>
-        <view class="interp-item-trend" wx:if="{{item.trend}}">{{item.trend}}</view>
+        <text class="pr-text">{{pull.label}}</text>
       </view>
-
-      <view class="interp-advice">
-        <view class="interp-sub-title">喂养与监测建议</view>
-        <view class="interp-advice-item" wx:for="{{interp.advice}}" wx:key="*this">· {{item}}</view>
-      </view>
-
-      <view class="interp-refs">
-        <view class="interp-sub-title">参考文献</view>
-        <view class="interp-ref" wx:for="{{interp.refs}}" wx:key="*this">{{item}}</view>
-      </view>
-
-      <view class="interp-disclaimer">⚠️ {{interp.disclaimer}}</view>
+      <view class="pr-vine"><view class="pr-shimmer"></view></view>
     </view>
-  </view>
+    <view class="pr-body">
+    <!-- 记录与计划：生长数据 / 疫苗 / 运动发育（最上面） -->
+    <view class="section">
+      <view class="zone-head"><view class="t">记录与计划</view><view class="link">点一下录入或查看</view></view>
+      <view class="f-grid">
+        <view class="f-item f-leaf" bindtap="openGrowth">
+          <view class="f-ico"><image src="{{growthEntryIcon}}" /></view>
+          <view class="f-name">生长数据</view>
+          <view class="f-stat">{{growthStat}}</view>
+        </view>
+        <view class="f-item f-sky" bindtap="openVaccine">
+          <view class="f-ico"><image src="{{vaccineIcon}}" /></view>
+          <view class="f-name">疫苗</view>
+          <view class="f-stat">{{vacStat}}</view>
+        </view>
+        <view class="f-item f-sun" bindtap="openMotor">
+          <view class="f-ico"><image src="{{motorIcon}}" /></view>
+          <view class="f-name">运动发育</view>
+          <view class="f-stat">{{motorStat}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 指标切换（体重/身高/头围/BMI）：与下方提示、结论、曲线联动，这几块必须连在一起 -->
+    <view class="seg grow-seg">
+      <button wx:for="{{growSegs}}" wx:key="k" class="{{curGrow===item.k ? 'on' : ''}}" data-k="{{item.k}}" bindtap="switchGrow">{{item.label}}</button>
+    </view>
+    <view class="who-hint" wx:if="{{whoHint}}">{{whoHint}}</view>
+
+    <!-- 结论 banner（未录入资料时点击进入录入） -->
+    <view class="banner" hover-class="banner-press" bindtap="openGrowth">
+      <view class="b-ico"><image src="{{growthIcon}}" /></view>
+      <view>
+        <view class="b-t">{{bannerT}}</view>
+        <view class="b-s">{{bannerS}}</view>
+      </view>
+    </view>
+
+    <!-- 生长曲线 -->
+    <view class="chart-box">
+      <canvas type="2d" id="growCanvas" class="grow-canvas"></canvas>
+    </view>
+
+    <!-- 三指标统计卡 -->
+    <view class="stat-cards">
+      <view class="stat-card" wx:for="{{growStats}}" wx:key="label">
+        <view class="sc-label">{{item.label}}</view>
+        <view class="sc-value">{{item.value}}<text class="sc-unit">{{item.unit}}</text></view>
+        <view class="sc-bar"><view class="sc-bar-fill {{item.cls}}" style="width:{{item.pct}}%"></view></view>
+        <view class="sc-band {{item.cls}}">{{item.band}}</view>
+      </view>
+    </view>
+
+    <!-- 生长解读 -->
+    <view class="section" wx:if="{{interp}}">
+      <view class="zone-head"><view class="t">生长解读</view><view class="link">仅供辅助参考</view></view>
+      <view class="interp-card">
+        <view class="interp-summary">{{interp.summary}}</view>
+
+        <view class="interp-item" wx:for="{{interp.items}}" wx:key="key">
+          <view class="interp-item-head">
+            <view class="interp-item-label">{{item.label}}</view>
+            <view class="interp-item-band">{{item.band}}</view>
+          </view>
+          <view class="interp-item-text">{{item.text}}</view>
+          <view class="interp-item-trend" wx:if="{{item.trend}}">{{item.trend}}</view>
+        </view>
+
+        <view class="interp-advice">
+          <view class="interp-sub-title">喂养与监测建议</view>
+          <view class="interp-advice-item" wx:for="{{interp.advice}}" wx:key="*this">· {{item}}</view>
+        </view>
+
+        <view class="interp-refs">
+          <view class="interp-sub-title">参考文献</view>
+          <view class="interp-ref" wx:for="{{interp.refs}}" wx:key="*this">{{item}}</view>
+        </view>
+
+        <view class="interp-disclaimer">⚠️ {{interp.disclaimer}}</view>
+      </view>
+    </view>
+    </view>
+  </scroll-view>
 
   <!-- 疫苗 sheet -->
 <view class="sheet-mask {{sheetType==='vaccine' ? 'show' : ''}}" bindtap="closeSheet"></view>
@@ -96,34 +129,134 @@
     <view class="s-close" bindtap="closeSheet">✕</view>
   </view>
   <view class="s-body">
-    <view class="next-card" wx:if="{{vacNext}}">
-      <view class="nc-label">下一针</view>
-      <view class="nc-name">{{vacNext.name}}</view>
-      <view class="nc-sub">{{vacNext.desc}} · 建议 {{vacNext.expectedDate}}<text wx:if="{{vacNext.overdue}}" class="nc-over"> · 已到期</text></view>
+
+    <!-- 今天该打 -->
+    <view class="vac-due" wx:if="{{vacDueToday.length}}">
+      <view class="vd-t">今天该打</view>
+      <view class="vd-list">
+        <text class="vd-item" wx:for="{{vacDueToday}}" wx:key="key">{{item.name}} · {{item.label}}</text>
+      </view>
+      <view class="vd-tip">记得带接种证；具体以接种门诊安排为准</view>
     </view>
-    <view class="zone-head"><view class="t">待接种（{{vacPending.length}}）</view></view>
-    <view class="plan-item" wx:for="{{vacPending}}" wx:key="key">
-      <view class="pi-check" data-k="{{item.key}}" bindtap="toggleVacDone"></view>
-      <view class="pi-main">
-        <view class="pi-name">{{item.name}}</view>
-        <view class="pi-sub">{{item.desc}} · 建议 {{item.expectedDate}}<text wx:if="{{item.overdue}}" class="nc-over"> · 已到期</text></view>
+
+    <!-- 当前方案（整块可点，点开切换） -->
+    <view class="vac-current" bindtap="toggleVacScheme">
+      <view class="vc-main">
+        <view class="vc-name">{{vacSchemeName}}</view>
+        <view class="vc-sub" wx:if="{{vacStats}}">{{vacStats.injects}} 针<text wx:if="{{vacStats.orals}}"> + {{vacStats.orals}} 口服</text> · 防 {{vacStats.diseases}} 种病 · 自费 {{vacStats.paid}} 剂</view>
+        <view class="vc-tip">{{vacSchemeOpen ? '点此收起方案' : '点此可切换方案（免费 / 少打针 / 全覆盖 / 自定义）'}}</view>
       </view>
     </view>
-    <view class="plan-empty" wx:if="{{!vacPending.length}}">全部疫苗都已接种 🎉</view>
 
-    <view class="acc-head" bindtap="toggleVacOpen" wx:if="{{vacDone.length}}">
-      <view class="ah-l">已接种（{{vacDone.length}}）</view>
-      <view class="ah-arrow {{vacDoneOpen ? 'open' : ''}}">›</view>
-    </view>
-    <block wx:if="{{vacDoneOpen}}">
-      <view class="plan-item done" wx:for="{{vacDone}}" wx:key="key">
-        <view class="pi-check" data-k="{{item.key}}" bindtap="toggleVacDone"><image src="{{checkIcon}}" /></view>
-        <view class="pi-main">
-          <view class="pi-name">{{item.name}}</view>
-          <view class="pi-sub">{{item.desc}}<text wx:if="{{item.date}}"> · {{item.date}}</text></view>
+    <!-- 方案选择（点「切换方案」才展开） -->
+    <block wx:if="{{vacSchemeOpen}}">
+      <view class="vac-schemes">
+        <view class="vac-scheme {{vacScheme === item.id ? 'on' : ''}}" wx:for="{{vacSummaries}}" wx:key="id"
+              data-id="{{item.id}}" bindtap="chooseVacScheme">
+          <view class="vs-top"><text class="vs-name">{{item.name}}</text><text class="vs-tag">{{item.tag}}</text></view>
+          <view class="vs-meta">{{item.injects}} 针<text wx:if="{{item.orals}}"> + {{item.orals}} 口服</text></view>
+          <view class="vs-meta">防 {{item.diseases}} 种病 · 自费 {{item.paid}} 剂</view>
+        </view>
+        <view class="vac-scheme {{vacScheme === 'custom' ? 'on' : ''}}" data-id="custom" bindtap="chooseVacScheme">
+          <view class="vs-top"><text class="vs-name">自定义</text><text class="vs-tag">自选</text></view>
+          <view class="vs-meta">{{vacCustomCount}} 种疫苗</view>
+          <view class="vs-meta">只打自己选的</view>
         </view>
       </view>
     </block>
+
+    <!-- 追加疫苗：任何方案都能加 -->
+    <view class="vac-extra" bindtap="openVacAdd">
+      <view class="ve-main">
+        <view class="ve-title">追加疫苗</view>
+        <view class="ve-sub" wx:if="{{vacCustomCount}}">已追加 {{vacCustomCount}} 种：{{vacExtraText}}</view>
+        <view class="ve-sub" wx:else>在方案之外再加几支，比如水痘、手足口</view>
+      </view>
+      <view class="ve-btn">{{vacCustomCount ? '管理' : '添加'}} ›</view>
+    </view>
+
+    <!-- 方案摘要 -->
+    <view class="vac-stats" wx:if="{{vacStats}}">
+      <view class="vs-cell"><text class="vsc-n">{{vacStats.doses}}</text><text class="vsc-k">总剂量</text></view>
+      <view class="vs-cell"><text class="vsc-n">{{vacStats.injects}}</text><text class="vsc-k">注射</text></view>
+      <view class="vs-cell"><text class="vsc-n">{{vacStats.orals}}</text><text class="vsc-k">口服</text></view>
+      <view class="vs-cell"><text class="vsc-n">{{vacStats.free}}</text><text class="vsc-k">免费</text></view>
+      <view class="vs-cell"><text class="vsc-n">{{vacStats.paid}}</text><text class="vsc-k">自费</text></view>
+      <view class="vs-cell"><text class="vsc-n">{{vacStats.diseases}}</text><text class="vsc-k">防病种</text></view>
+    </view>
+
+    <!-- 排期 -->
+    <view class="zone-head"><view class="t">待接种（{{vacItems.length}}）</view><view class="link">点日期可改</view></view>
+    <view class="vac-row {{item.overdue ? 'over' : ''}}" wx:for="{{vacItems}}" wx:key="key">
+      <picker mode="date" value="{{item.dueDate}}" start="2020-01-01" end="2035-12-31"
+              data-k="{{item.key}}" bindchange="onVacDate">
+        <view class="vac-date">
+          <text class="vdate">{{item.dueDate}}</text>
+          <text class="vflag today" wx:if="{{item.isToday}}">今天</text>
+          <text class="vflag over" wx:elif="{{item.overdue}}">已过期</text>
+        </view>
+      </picker>
+      <view class="vac-main">
+        <view class="vac-name">{{item.name}}</view>
+        <view class="vac-sub">{{item.label}} · 约 {{item.month}} 月龄</view>
+      </view>
+      <view class="vac-tag {{item.free ? 'free' : 'paid'}}">{{item.free ? '免费' : '自费'}}</view>
+      <view class="vac-check" data-k="{{item.key}}" bindtap="toggleVacDone"></view>
+    </view>
+    <view class="plan-empty" wx:if="{{!vacItems.length}}">{{vacScheme === 'custom' && !vacCustomCount ? '还没选疫苗，勾选上面的疫苗加入方案' : '这个方案里的疫苗都记录完成了 🎉'}}</view>
+
+    <!-- 已接种 -->
+    <view class="acc-head" bindtap="toggleVacOpen" wx:if="{{vacDoneList.length}}">
+      <view class="ah-l">已接种（{{vacDoneList.length}}）</view>
+      <view class="ah-arrow {{vacDoneOpen ? 'open' : ''}}">›</view>
+    </view>
+    <block wx:if="{{vacDoneOpen}}">
+      <view class="vac-row done" wx:for="{{vacDoneList}}" wx:key="key">
+        <picker mode="date" value="{{item.doneDate}}" start="2020-01-01" end="2035-12-31"
+                data-k="{{item.key}}" bindchange="onVacDate">
+          <view class="vac-date"><text class="vdate">{{item.doneDate}}</text></view>
+        </picker>
+        <view class="vac-main">
+          <view class="vac-name">{{item.name}}</view>
+          <view class="vac-sub">{{item.label}}</view>
+        </view>
+        <view class="vac-tag done">已接种</view>
+        <view class="vac-check on" data-k="{{item.key}}" bindtap="toggleVacDone">✓</view>
+      </view>
+    </block>
+
+    <view class="vac-notes">
+      <view class="vn-title">接种提醒</view>
+      <view class="vn-item">· 必带<text class="vn-strong">接种证</text>；入托、入学、出国都要用，请妥善保管</view>
+      <view class="vn-item">· 带 ★ 的免疫规划疫苗可用自费疫苗替代；自费疫苗<text class="vn-strong">自愿自费</text>接种</view>
+      <view class="vn-item">· 宝宝联系方式变更请及时在门诊更新，避免漏种通知</view>
+      <view class="vn-item">· 价格与剂次以接种门诊公示为准，本页只做排期参考</view>
+    </view>
+
+    <view class="plan-tip">排期依据《国家免疫规划疫苗儿童免疫程序及说明（2021 年版）》与常见疫苗说明书整理，仅作计划与提醒；上一针推迟时，后续针次按最小间隔自动顺延。具体以接种门诊安排为准，点日期可随时修改。</view>
+  </view>
+</view>
+
+<!-- 追加疫苗 sheet（任何方案都能加） -->
+<view class="sheet-mask vac-add-mask {{showVacAdd ? 'show' : ''}}" bindtap="closeVacAdd"></view>
+<view class="sheet vac-add-sheet {{showVacAdd ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">追加疫苗</view>
+    <view class="s-close" bindtap="closeVacAdd">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="vac-add-tip">只显示当前方案里没有的疫苗；选中后会追加到「{{vacSchemeName}}」之上，排期和提醒一起更新，不改动已登记的接种日期。</view>
+    <view class="vac-pick {{item.checked ? 'on' : ''}}" wx:for="{{vacCustomAll}}" wx:key="id"
+          data-id="{{item.id}}" bindtap="toggleCustomProduct">
+      <view class="vp-check">{{item.checked ? '✓' : ''}}</view>
+      <view class="vp-main">
+        <view class="vp-name">{{item.name}}</view>
+        <view class="vp-sub">{{item.doses}} 剂 · 防 {{item.diseases.length}} 种病</view>
+      </view>
+      <view class="vp-tag {{item.free ? 'free' : 'paid'}}">{{item.free ? '免费' : '自费'}}</view>
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="closeVacAdd">完成（已追加 {{vacCustomCount}} 种）</button>
   </view>
 </view>
 
@@ -144,9 +277,31 @@
           <view class="pi-name">{{item.name}}</view>
           <view class="pi-sub">参考月龄：{{item.month}}个月<text wx:if="{{item.overdue}}" class="nc-over"> · 已到期</text><text wx:if="{{item.date}}"> · {{item.date}}</text></view>
         </view>
+        <view class="pi-how" data-k="{{item.key}}" catchtap="openMotorHow">怎么练 ›</view>
       </view>
     </block>
-    <view class="plan-tip">参考月龄为群体均值，个体差异属正常；如有疑虑请咨询儿保医生。</view>
+    <view class="plan-tip">参考月龄为群体均值，个体差异属正常；如有疑虑请咨询儿保医生。点「怎么练」看具体玩法和示意图。</view>
+  </view>
+</view>
+
+<!-- 运动发育：怎么练 -->
+<view class="sheet-mask motor-how-mask {{showMotorHow ? 'show' : ''}}" bindtap="closeMotorHow"></view>
+<view class="sheet motor-how-sheet {{showMotorHow ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">{{motorHow.name}} · 怎么练</view>
+    <view class="s-close" bindtap="closeMotorHow">✕</view>
+  </view>
+  <view class="s-body" wx:if="{{motorHow}}">
+    <view class="how-art">
+      <image class="how-art-img" src="{{motorHow.art}}" mode="aspectFit" />
+    </view>
+    <view class="how-meta">参考月龄：{{motorHow.month}} 个月 · 每次 1-3 分钟，一天做几次就够</view>
+    <view class="how-step" wx:for="{{motorHow.steps}}" wx:key="*this">
+      <text class="how-n">{{index + 1}}</text>
+      <text class="how-t">{{item}}</text>
+    </view>
+    <view class="how-tip">注意：{{motorHow.tip}}</view>
   </view>
 </view>
 
@@ -166,21 +321,46 @@
         <view class="input picker-val">{{growthForm.date || '请选择测量日期'}}</view>
       </picker>
     </view>
-    <view class="field-row">
-      <view class="field half">
-        <text class="label">体重(kg)</text>
-        <input class="input" type="digit" value="{{growthForm.weight}}" bindinput="onGrowthW" placeholder="如 6.5" />
-      </view>
-      <view class="field half">
-        <text class="label">身高(cm)</text>
-        <input class="input" type="digit" value="{{growthForm.height}}" bindinput="onGrowthH" placeholder="如 65" />
-      </view>
+    <view class="field">
+      <text class="label">体重(kg)</text>
+      <input class="input" type="digit" value="{{growthForm.weight}}" bindinput="onGrowthW" placeholder="如 6.5" />
+    </view>
+    <view class="field">
+      <text class="label">身高(cm)</text>
+      <input class="input" type="digit" value="{{growthForm.height}}" bindinput="onGrowthH" placeholder="如 65" />
     </view>
     <view class="field">
       <text class="label">头围(cm)</text>
       <input class="input" type="digit" value="{{growthForm.head}}" bindinput="onGrowthHead" placeholder="如 40" />
     </view>
     <button class="btn btn-primary btn-block" bindtap="saveGrowth">保存</button>
+  </view>
+</view>
+
+<!-- 接种完成 · 注意事项 -->
+<view class="modal-mask {{showVacCare ? 'show' : ''}}" bindtap="closeVacCare">
+  <view class="modal vac-care" wx:if="{{vacCare}}" catchtap="noop">
+    <view class="vc-head">
+      <view class="vc-check">✓</view>
+      <view class="vc-title">接种完成</view>
+      <view class="vc-name">{{vacCare.vaccine}}{{vacCare.dose ? ' · ' + vacCare.dose : ''}}</view>
+    </view>
+
+    <view class="vc-fever-wrap">
+      <view class="vc-fever lv-{{vacCare.level}}">发热可能性：{{vacCare.fever}}</view>
+    </view>
+
+    <view class="vc-body">
+      <view class="vc-item" wx:for="{{vacCare.items}}" wx:key="*this">{{item}}</view>
+      <view class="vc-reds">
+        <view class="vc-sub">出现以下情况请及时就医</view>
+        <view class="vc-red" wx:for="{{vacCare.redFlags}}" wx:key="*this">{{item}}</view>
+      </view>
+    </view>
+
+    <view class="vc-hint">内容较多时可上下滑动</view>
+    <button class="btn btn-primary btn-block vc-btn" bindtap="closeVacCare">知道了</button>
+    <view class="vc-disc">{{vacCare.disclaimer}}</view>
   </view>
 </view>
 

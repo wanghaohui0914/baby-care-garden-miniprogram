@@ -1,0 +1,135 @@
+{
+  "command": "render",
+  "timestamp": "2026-10-25T11:38:51.924Z",
+  "status": "ok",
+  "hostAppId": "wxdd4c7c1fdfdd418e",
+  "sectionId": "call_1792928329481_mm6hjnb3",
+  "params": {
+    "hostAppId": "wxdd4c7c1fdfdd418e",
+    "name": "getGrowthOverview",
+    "arguments": {
+      "ageDays": 72,
+      "lastDate": "2026-10-21",
+      "stats": [
+        {
+          "key": "weight",
+          "label": "体重",
+          "value": 6.4,
+          "unit": "kg",
+          "band": "P93 · 偏高",
+          "pctText": "P93",
+          "cls": "warn"
+        },
+        {
+          "key": "height",
+          "label": "身高",
+          "value": 64.5,
+          "unit": "cm",
+          "band": ">P99 · 偏大",
+          "pctText": ">P99",
+          "cls": "warn"
+        },
+        {
+          "key": "head",
+          "label": "头围",
+          "value": 40.2,
+          "unit": "cm",
+          "band": "P91 · 偏高",
+          "pctText": "P91",
+          "cls": "warn"
+        }
+      ],
+      "summary": "P93 · 偏高"
+    },
+    "toolCallId": "call_1792928329481_mm6hjnb3",
+    "envVersion": "develop",
+    "subpackage": "skills",
+    "skillPath": "skills/growth-skill",
+    "componentPath": "components/growth-card/index",
+    "componentTitle": "",
+    "appVersion": 0,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "sessionId": "session_1792928329481_ixgrae9c"
+  },
+  "consoleMessages": {
+    "snapshotCard": [
+      {
+        "level": "INFO",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[Agent]",
+          "19:38:49",
+          "Rendering card: getGrowthOverview"
+        ],
+        "timestamp": 1792928329494
+      },
+      {
+        "level": "INFO",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[Agent]",
+          "19:38:49",
+          "Rendering card: getGrowthOverview"
+        ],
+        "timestamp": 1792928329684
+      },
+      {
+        "level": "ERROR",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[AgentRuntime:Base:Containers]",
+          "19:38:49",
+          "frameInfo not found",
+          {
+            "frameId": 0
+          }
+        ],
+        "timestamp": 1792928329684
+      },
+      {
+        "level": "ERROR",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[AgentRuntime:Main:ToolRoute]",
+          "19:38:49",
+          "[Recycle:FrameSet] FrameSet removal failed",
+          {
+            "name": "agent_card_wxdd4c7c1fdfdd418e_0_5",
+            "error": "removeMagicBrushFrameSet:fail 开发者工具暂时不支持此 API 调试，请使用真机进行开发"
+          }
+        ],
+        "timestamp": 1792928329684
+      }
+    ]
+  },
+  "snapshotCard": {
+    "containerId": 4,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "envVersion": "develop",
+    "subpackage": "skills"
+  },
+  "snapshotBase64": null,
+  "elementTree": "<page:skills/growth-skill/components/growth-card/index>\n  <(virtual):shadow>\n    <view:view class=\"card\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n      <(virtual):shadow>\n        <(virtual):slot (slot) name=\"\">\n          <view:view class=\"head\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <text:default-component class=\"title\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      生长概览\n                <text:default-component class=\"date\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      最近测量 10-21\n          <text:default-component class=\"age\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                宝宝 72 天\n          <(virtual):wx:for>\n          <(virtual):wx:for-item>\n          <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <text:default-component class=\"k\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      体重\n                <view:view class=\"right\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            6.4kg\n                      <text:default-component class=\"band\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            P93 · 偏高\n          <(virtual):wx:for-item>\n          <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <text:default-component class=\"k\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      身高\n                <view:view class=\"right\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            64.5cm\n                      <text:default-component class=\"band\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            >P99 · 偏大\n          <(virtual):wx:for-item>\n          <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <text:default-component class=\"k\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      头围\n                <view:view class=\"right\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            40.2cm\n                      <text:default-component class=\"band\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            P91 · 偏高\n          <text:default-component class=\"summary\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                体重百分位 P93 · 偏高\n          <view:view class=\"actions\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"btn\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"btn-text\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            看生长解读",
+  "snapshot": {
+    "mime": "image/png",
+    "file": "render-result.getGrowthOverview.snapshot.png",
+    "absolutePath": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram\\cli-agent-run\\render-result.getGrowthOverview.snapshot.png",
+    "source": "cli-snapshot-file"
+  },
+  "_meta": {
+    "name": "getGrowthOverview",
+    "snapshotPng": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram\\cli-agent-run\\render-result.getGrowthOverview.snapshot.png",
+    "verify": {
+      "passed": true,
+      "checks": {
+        "statusOk": true,
+        "commandIsRender": true,
+        "hasSnapshot": true,
+        "noInvokeError": true,
+        "invokeResultOk": true
+      }
+    },
+    "cliStderr": "- initialize\n\n(node:37620) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)\n√ IDE server has started, listening on http://127.0.0.1:37645\n- Executing agent render\n√ Executing agent render\n",
+    "cliExitCode": 0
+  }
+}

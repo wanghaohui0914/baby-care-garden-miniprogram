@@ -1,19 +1,22 @@
 <view class="card">
-  <view class="card-title">🍼 宝宝记录</view>
+  <view class="head">
+    <text class="title">最近记录</text>
+    <text class="count">{{totalText}}</text>
+  </view>
 
-  <block wx:if="{{result && result.feedCount !== undefined}}">
-    <view class="row"><text class="k">喂养</text><text class="v">{{result.feedCount}} 次<block wx:if="{{result.milkMl > 0}}"> · {{result.milkMl}} ml</block><block wx:if="{{result.breastMin > 0}}"> · 亲喂 {{result.breastMin}} 分钟</block></text></view>
-    <view class="row"><text class="k">睡眠</text><text class="v">{{result.sleepCount}} 段 · 共 {{result.sleepMin}} 分钟</text></view>
-    <view class="row"><text class="k">尿布</text><text class="v">{{result.diaperCount}} 次（尿 {{result.peeCount}} / 便 {{result.poopCount}}）</text></view>
-    <view class="row" wx:if="{{result.lastFeedAt}}"><text class="k">上次喂养</text><text class="v">{{result.lastFeedTitle}}</text></view>
-  </block>
-
-  <block wx:if="{{result && result.items}}">
-    <view class="row" wx:for="{{result.items}}" wx:key="id">
-      <text class="k">{{item.title}}</text>
-      <text class="v">{{item.sub}}（{{item.date}}）</text>
+  <view wx:for="{{visibleItems}}" wx:key="id" class="item" hover-class="pressed" bindtap="onTapItem" data-date="{{item.date}}">
+    <view class="item-main">
+      <text class="item-title">{{item.title}}</text>
+      <text class="item-sub">{{item.sub}}</text>
     </view>
-  </block>
+    <text class="item-time">{{item.time}}</text>
+  </view>
 
-  <view class="empty" wx:if="{{!result}}">暂无数据</view>
+  <view wx:if="{{omittedText}}" class="more">{{omittedText}}</view>
+
+  <view class="actions">
+    <view class="btn" hover-class="pressed" bindtap="onTapSummary">
+      <text class="btn-text">看今日汇总</text>
+    </view>
+  </view>
 </view>

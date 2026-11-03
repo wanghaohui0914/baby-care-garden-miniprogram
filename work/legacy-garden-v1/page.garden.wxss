@@ -1,0 +1,292 @@
+/* ============================================================
+   花园页：小树成长 · 纪念日 · 亲子时光 · 本周节奏 · 徽章 · 第一次 · 相册
+   ============================================================ */
+
+/* ---------- 新家庭引导（与首页同款） ---------- */
+.baby-prompt{
+  display:flex;align-items:center;gap:20rpx;margin-top:12rpx;
+  background:linear-gradient(135deg,var(--sun-l),var(--card));
+  border:1rpx solid var(--line);border-radius:32rpx;padding:26rpx 28rpx;
+  box-shadow:var(--shadow-s);animation:fadeUp .3s ease both;
+}
+.baby-prompt-press{opacity:.8;}
+.bp-main{flex:1;min-width:0;}
+.bp-t{font-size:28rpx;font-weight:800;color:var(--ink);}
+.bp-s{font-size:22rpx;color:var(--ink-2);margin-top:6rpx;line-height:1.5;}
+.bp-btn{
+  flex:none;font-size:24rpx;font-weight:800;color:#fff;
+  background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));
+  border-radius:999rpx;padding:12rpx 24rpx;
+}
+
+/* ---------- 小树成长卡 ---------- */
+.tree-card{padding:0;overflow:hidden;margin-top:8rpx;}
+.tree-scene{
+  position:relative;height:300rpx;overflow:hidden;
+  background:linear-gradient(180deg,var(--sky-l) 0%,var(--leaf-xxl) 100%);
+}
+.ts-sun{
+  position:absolute;right:44rpx;top:32rpx;width:72rpx;height:72rpx;border-radius:50%;
+  background:radial-gradient(circle at 34% 32%,#FFF7DC,var(--sun));
+  box-shadow:0 0 44rpx var(--glow-1);
+}
+.ts-hill{position:absolute;bottom:-70rpx;left:-12%;width:124%;height:170rpx;border-radius:50%;background:var(--leaf-l);opacity:.45;}
+.ts-hill.h2{bottom:-104rpx;left:-26%;width:152%;height:200rpx;background:var(--leaf);opacity:.22;}
+
+.ts-plant{position:absolute;left:50%;bottom:92rpx;width:260rpx;height:190rpx;transform:translateX(-50%);}
+
+.tp-stem{
+  position:absolute;left:50%;bottom:0;width:12rpx;height:0;margin-left:-6rpx;
+  background:linear-gradient(180deg,var(--leaf-l),var(--leaf));
+  border-radius:8rpx;transition:height .45s ease;
+}
+.tp-leaf{
+  position:absolute;width:58rpx;height:32rpx;border-radius:50%;
+  background:linear-gradient(135deg,var(--leaf-l),var(--leaf));
+  opacity:0;transition:opacity .45s ease;
+}
+.tp-leaf.l1{bottom:36rpx;left:calc(50% - 62rpx);transform:rotate(-12deg);}
+.tp-leaf.l2{bottom:50rpx;left:calc(50% + 2rpx);transform:rotate(12deg);}
+.tp-leaf.l3{bottom:78rpx;left:calc(50% - 58rpx);transform:rotate(-18deg);}
+.tp-leaf.l4{bottom:90rpx;left:calc(50% + 0rpx);transform:rotate(18deg);}
+.tp-leaf.l5{bottom:116rpx;left:calc(50% - 50rpx);transform:rotate(-24deg);}
+.tp-leaf.l6{bottom:126rpx;left:calc(50% - 4rpx);transform:rotate(24deg);}
+
+.tp-bloom{
+  position:absolute;width:24rpx;height:24rpx;border-radius:50%;opacity:0;
+  background:radial-gradient(circle at 35% 32%,#fff,var(--blossom));
+  border:2rpx solid var(--blossom-d);
+  transition:opacity .45s ease;
+}
+.tp-bloom.b1{bottom:146rpx;left:calc(50% - 12rpx);}
+.tp-bloom.b2{bottom:112rpx;left:calc(50% + 40rpx);width:20rpx;height:20rpx;}
+.tp-bloom.b3{bottom:96rpx;left:calc(50% - 60rpx);width:20rpx;height:20rpx;}
+
+.tp-fruit{
+  position:absolute;width:22rpx;height:22rpx;border-radius:50%;opacity:0;
+  background:radial-gradient(circle at 34% 30%,var(--sun-l),var(--sun-2));
+  box-shadow:0 2rpx 6rpx var(--glow-1);transition:opacity .45s ease;
+}
+.tp-fruit.f1{bottom:132rpx;left:calc(50% - 11rpx);}
+.tp-fruit.f2{bottom:104rpx;left:calc(50% + 34rpx);width:18rpx;height:18rpx;}
+
+.tp-seed{
+  position:absolute;left:50%;bottom:-4rpx;width:30rpx;height:22rpx;margin-left:-15rpx;
+  border-radius:50%;background:var(--clay);
+  box-shadow:0 0 0 10rpx rgba(216,164,119,.18);opacity:0;transition:opacity .45s ease;
+}
+
+/* 阶段：高度 + 元素显隐 */
+.st-seed .tp-seed{opacity:1;}
+.st-sprout .tp-stem{height:48rpx;}
+.st-sprout .l1,.st-sprout .l2{opacity:1;}
+.st-leaf .tp-stem{height:84rpx;}
+.st-leaf .l1,.st-leaf .l2,.st-leaf .l3,.st-leaf .l4{opacity:1;}
+.st-branch .tp-stem{height:118rpx;}
+.st-branch .tp-leaf{opacity:1;}
+.st-bloom .tp-stem{height:142rpx;}
+.st-bloom .tp-leaf{opacity:1;}
+.st-bloom .tp-bloom{opacity:1;}
+.st-fruit .tp-stem{height:146rpx;}
+.st-fruit .tp-leaf,.st-fruit .tp-bloom,.st-fruit .tp-fruit{opacity:1;}
+
+.ts-stage{
+  position:absolute;left:24rpx;top:24rpx;padding:8rpx 22rpx;border-radius:999rpx;
+  background:var(--card);color:var(--leaf-d);font-size:22rpx;font-weight:800;
+  box-shadow:var(--shadow-s);
+}
+
+.tree-info{padding:26rpx 32rpx 30rpx;}
+.ti-top{display:flex;align-items:center;justify-content:space-between;gap:16rpx;}
+.ti-title{font-size:32rpx;font-weight:800;color:var(--ink);}
+.ti-streak{
+  flex:none;font-size:21rpx;font-weight:700;color:var(--leaf-d);
+  background:var(--leaf-xxl);border-radius:999rpx;padding:6rpx 18rpx;
+}
+.ti-streak-n{font-size:28rpx;font-weight:800;}
+.ti-sub{font-size:22rpx;color:var(--ink-2);margin-top:6rpx;}
+.ti-bar{height:12rpx;border-radius:999rpx;background:var(--card-3);margin-top:18rpx;overflow:hidden;}
+.ti-fill{
+  height:100%;border-radius:999rpx;
+  background:linear-gradient(90deg,var(--leaf-l),var(--leaf));
+  transition:width .5s ease;
+}
+.ti-next{font-size:21rpx;color:var(--ink-3);margin-top:12rpx;}
+
+/* ---------- 纪念日 ---------- */
+.anni-card{display:flex;align-items:stretch;margin-top:24rpx;padding:26rpx 8rpx;}
+.anni-cell{flex:1;text-align:center;position:relative;}
+.anni-cell + .anni-cell::before{
+  content:'';position:absolute;left:0;top:8rpx;bottom:8rpx;width:1rpx;background:var(--line);
+}
+.ac-v{font-size:40rpx;font-weight:800;color:var(--leaf-d);line-height:1.1;}
+.ac-u{font-size:22rpx;font-weight:700;margin-left:4rpx;color:var(--ink-2);}
+.ac-k{font-size:21rpx;color:var(--ink-2);margin-top:8rpx;}
+
+/* ---------- 今日亲子时光 ---------- */
+.task-card{padding:8rpx 30rpx 18rpx;}
+.task{
+  display:flex;align-items:center;gap:22rpx;padding:24rpx 0;
+  border-bottom:1rpx dashed var(--line);
+}
+.task:last-of-type{border-bottom:none;}
+.task-press{opacity:.75;}
+.tk-check{
+  flex:none;width:44rpx;height:44rpx;border-radius:50%;
+  border:2rpx solid var(--line-2);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:26rpx;font-weight:800;transition:.2s;
+}
+.task.done .tk-check{background:var(--leaf);border-color:var(--leaf);}
+.tk-text{flex:1;font-size:27rpx;color:var(--ink);line-height:1.5;}
+.task.done .tk-text{color:var(--ink-3);text-decoration:line-through;}
+.task-tip{font-size:20rpx;color:var(--ink-3);padding:16rpx 0 6rpx;}
+
+/* ---------- 本周节奏 ---------- */
+.week-card{padding:26rpx 24rpx 22rpx;}
+.bars{display:flex;align-items:flex-end;gap:14rpx;height:210rpx;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+.bar-track{width:100%;height:130rpx;display:flex;align-items:flex-end;justify-content:center;}
+.bar-fill{
+  width:36rpx;border-radius:12rpx 12rpx 6rpx 6rpx;
+  background:linear-gradient(180deg,var(--leaf-l),var(--leaf));
+  min-height:6rpx;transition:height .3s ease;
+}
+.bar-n{font-size:20rpx;font-weight:700;color:var(--ink-2);margin-top:8rpx;}
+.bar-w{font-size:20rpx;color:var(--ink-3);margin-top:2rpx;}
+
+.dist-bar{display:flex;height:18rpx;border-radius:999rpx;overflow:hidden;background:var(--card-3);margin-top:28rpx;}
+.dist-seg{height:100%;transition:width .3s ease;}
+.dist-legend{display:flex;flex-wrap:wrap;gap:8rpx 26rpx;margin-top:16rpx;}
+.dl{display:flex;align-items:center;gap:8rpx;}
+.dl-dot{width:14rpx;height:14rpx;border-radius:50%;}
+.dl-k{font-size:22rpx;color:var(--ink-2);}
+.dl-n{font-size:22rpx;font-weight:800;color:var(--ink);}
+.dl-p{font-size:20rpx;color:var(--ink-3);}
+.week-empty{font-size:22rpx;color:var(--ink-3);text-align:center;padding:8rpx 0 4rpx;}
+
+/* ---------- 成就徽章 ---------- */
+.badge-grid{display:flex;flex-wrap:wrap;gap:16rpx;}
+.badge{
+  box-sizing:border-box;width:calc((100% - 48rpx) / 4);
+  background:var(--card);border:1rpx solid var(--line);border-radius:28rpx;
+  padding:22rpx 6rpx 18rpx;display:flex;flex-direction:column;align-items:center;gap:8rpx;
+  box-shadow:var(--shadow-s);opacity:.62;transition:transform .15s ease,opacity .2s;
+}
+.badge.on{opacity:1;border-color:var(--leaf-l);background:linear-gradient(180deg,var(--leaf-xxl),var(--card));}
+.badge-press{transform:scale(.96);}
+.bd-ico{width:64rpx;height:64rpx;border-radius:50%;background:var(--card-2);display:flex;align-items:center;justify-content:center;}
+.bd-ico image{width:34rpx;height:34rpx;}
+.bd-ico.tone-leaf{background:var(--leaf-xxl);}
+.bd-ico.tone-sky{background:var(--sky-l);}
+.bd-ico.tone-sun{background:var(--sun-l);}
+.bd-ico.tone-blossom{background:var(--blossom-l);}
+.bd-ico.tone-clay{background:var(--clay-l);}
+.bd-name{font-size:21rpx;font-weight:700;color:var(--ink);text-align:center;line-height:1.3;}
+.bd-p{font-size:19rpx;color:var(--ink-3);}
+.badge.on .bd-p{color:var(--leaf-d);font-weight:700;}
+
+/* ---------- 第一次 ---------- */
+.first-card{padding:6rpx 30rpx 16rpx;}
+.first-item{
+  display:flex;align-items:center;gap:20rpx;padding:24rpx 0;
+  border-bottom:1rpx dashed var(--line);
+}
+.first-item:last-of-type{border-bottom:none;}
+.first-press{opacity:.75;}
+.fi-ico{
+  flex:none;width:68rpx;height:68rpx;border-radius:22rpx;background:var(--card-2);
+  display:flex;align-items:center;justify-content:center;
+}
+.fi-ico.done{background:var(--leaf-xxl);}
+.fi-ico image{width:34rpx;height:34rpx;}
+.fi-main{flex:1;min-width:0;}
+.fi-name{font-size:27rpx;font-weight:700;color:var(--ink);}
+.fi-sub{font-size:22rpx;color:var(--ink-2);margin-top:2rpx;}
+.fi-act{
+  flex:none;font-size:22rpx;font-weight:800;color:var(--leaf-d);
+  background:var(--leaf-xxl);border-radius:999rpx;padding:8rpx 20rpx;
+}
+.fi-act.on{background:transparent;color:var(--ink-3);font-weight:700;}
+.first-tip{font-size:20rpx;color:var(--ink-3);padding:16rpx 0 6rpx;line-height:1.6;}
+
+/* ---------- 成长相册 ---------- */
+.album-grid{display:flex;flex-wrap:wrap;gap:12rpx;}
+.album-item,.album-add{
+  box-sizing:border-box;width:calc((100% - 24rpx) / 3);height:200rpx;
+  border-radius:24rpx;overflow:hidden;background:var(--card-2);
+}
+.album-item image{width:100%;height:100%;display:block;}
+.album-add{
+  border:2rpx dashed var(--line-2);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8rpx;color:var(--ink-3);
+}
+.album-press{opacity:.7;}
+.aa-plus{font-size:48rpx;line-height:1;font-weight:300;}
+.aa-t{font-size:20rpx;}
+.album-tip{font-size:20rpx;color:var(--ink-3);margin-top:14rpx;}
+
+/* ---------- 花圃入口 ---------- */
+.f-stat{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
+
+/* ---------- 今日小结 sheet ---------- */
+.summary-grid{display:flex;gap:20rpx;}
+.sum-item{flex:1;background:var(--card-2);border-radius:26rpx;padding:30rpx 0;text-align:center;}
+.sum-v{font-size:40rpx;font-weight:800;color:var(--leaf-d);}
+.sum-k{font-size:22rpx;color:var(--ink-2);margin-top:6rpx;}
+
+.daily-interp{margin-top:30rpx;padding-top:26rpx;border-top:1rpx dashed var(--line-2);}
+.di-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14rpx;}
+.di-title{font-size:28rpx;font-weight:800;color:var(--ink);}
+.di-tag{font-size:20rpx;color:var(--ink-3);}
+.di-summary{font-size:26rpx;font-weight:700;color:var(--ink);line-height:1.7;padding:16rpx 20rpx;background:var(--card-2);border-radius:18rpx;margin-bottom:16rpx;}
+.di-item{font-size:24rpx;color:var(--ink-2);line-height:1.7;margin-bottom:10rpx;}
+.di-advice{padding:14rpx 0;border-top:1rpx dashed var(--line-2);}
+.di-sub{font-size:24rpx;font-weight:800;color:var(--ink);margin-bottom:8rpx;}
+.di-advice-item{font-size:23rpx;color:var(--ink-2);line-height:1.7;}
+.di-refs{padding-top:14rpx;border-top:1rpx dashed var(--line-2);}
+.di-ref{font-size:20rpx;color:var(--ink-3);line-height:1.6;margin-bottom:4rpx;word-break:break-all;}
+.di-disclaimer{margin-top:18rpx;padding:16rpx 20rpx;background:var(--sun-l);border-radius:16rpx;font-size:20rpx;color:var(--sun-dk);line-height:1.6;}
+
+/* ---------- 花园月报 sheet ---------- */
+.rp-hero{text-align:center;padding:8rpx 0 26rpx;}
+.rp-n{font-size:76rpx;font-weight:800;color:var(--leaf-d);line-height:1.1;}
+.rp-k{font-size:22rpx;color:var(--ink-2);margin-top:6rpx;}
+.rp-grid{display:flex;gap:14rpx;}
+.rp-cell{flex:1;background:var(--card-2);border-radius:24rpx;padding:22rpx 8rpx;text-align:center;}
+.rc-v{font-size:30rpx;font-weight:800;color:var(--ink);}
+.rc-k{font-size:20rpx;color:var(--ink-2);margin-top:6rpx;}
+.rp-busiest{
+  margin-top:20rpx;font-size:23rpx;color:var(--sun-dk);
+  background:var(--sun-l);border-radius:16rpx;padding:16rpx 22rpx;
+}
+.rp-sub{font-size:24rpx;font-weight:800;color:var(--ink);margin:26rpx 0 4rpx;}
+.rp-dist{margin-top:14rpx;}
+.report-tip{font-size:20rpx;color:var(--ink-3);line-height:1.6;margin-top:22rpx;}
+
+/* ---------- 徽章详情 modal ---------- */
+.bd-detail-ico{
+  width:120rpx;height:120rpx;border-radius:50%;margin:4rpx auto 20rpx;
+  display:flex;align-items:center;justify-content:center;background:var(--leaf-xxl);
+}
+.bd-detail-ico image{width:60rpx;height:60rpx;}
+.bd-detail-ico.tone-sky{background:var(--sky-l);}
+.bd-detail-ico.tone-sun{background:var(--sun-l);}
+.bd-detail-ico.tone-blossom{background:var(--blossom-l);}
+.bd-detail-ico.tone-clay{background:var(--clay-l);}
+.bd-bar{height:12rpx;border-radius:999rpx;background:var(--card-3);overflow:hidden;margin:6rpx 10rpx 10rpx;}
+.bd-fill{height:100%;border-radius:999rpx;background:linear-gradient(90deg,var(--leaf-l),var(--leaf));}
+.bd-prog{text-align:center;font-size:22rpx;color:var(--ink-2);margin-bottom:26rpx;}
+
+/* ---------- 第一次：记录日期 ---------- */
+.fe-tip{font-size:24rpx;color:var(--ink-2);line-height:1.7;margin-bottom:22rpx;}
+.fe-clear{text-align:center;font-size:24rpx;color:var(--ink-3);padding:26rpx 0 8rpx;}
+
+/* ---------- 暗色：小树场景压低草地饱和度，避免整块荧光绿 ---------- */
+@media (prefers-color-scheme: dark){
+  .ts-hill{opacity:.28;}
+  .ts-hill.h2{opacity:.14;}
+  .ts-sun{box-shadow:0 0 60rpx rgba(242,193,78,.22);}
+  .tree-scene{background:linear-gradient(180deg,rgba(169,207,227,.10) 0%,rgba(123,160,91,.10) 100%);}
+}
+

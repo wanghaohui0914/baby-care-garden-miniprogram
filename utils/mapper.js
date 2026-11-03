@@ -5,9 +5,19 @@
 //   foodRecs —— 辅食，字段 name/reaction
 // （careLogs/suppLogs/growth/baby 走 store 的独立偏好，后续接入）
 var util = require('./util');
+var poop = require('./poop.js');
 
 // 小程序 type -> babysync 键
-var TYPE_KEY = { feed: 'feeds', sleep: 'feeds', diaper: 'feeds', food: 'foodRecs' };
+var TYPE_KEY = { feed: 'feeds', sleep: 'feeds', diaper: 'feeds', food: 'foodRecs', note: 'notes' };
+
+// 随手记的类型（存 noteType，展示用）
+var NOTE_KINDS = {
+  temp: { name: '体温', unit: '℃' },
+  poop: { name: '便便', unit: '' },
+  mood: { name: '情绪', unit: '' },
+  observe: { name: '观察', unit: '' },
+  other: { name: '记录', unit: '' }
+};
 
 // feeds 的 babysync type -> 小程序 {type, kind}
 function feedKind(ftype) {
@@ -35,11 +45,21 @@ function buildTitleSub(rec) {
   }
   if (rec.type === 'sleep') return { title: '睡眠', sub: withNote((rec.dur || 0) + ' 分钟') };
   if (rec.type === 'diaper') {
-    var pee = rec.pee, poop = rec.poop;
-    var s = (pee && poop) ? '尿 + 便' : (poop ? '便' : '尿');
+    var pee = rec.pee, hasPoop = rec.poop;
+    var s = (pee && hasPoop) ? '尿 + 便' : (hasPoop ? '便' : '尿');
+    // 便便性状 / 颜色：记了就一起展示（列表与小结共用同一份文案）
+    var pt = hasPoop ? poop.textOf(rec) : '';
+    if (pt) s += ' · ' + pt;
     return { title: '尿布', sub: withNote(s) };
   }
   if (rec.type === 'food') return { title: '辅食 · ' + (rec.name || ''), sub: '已添加' };
+  if (rec.type === 'care') return { title: '护理 · ' + (rec.name || ''), sub: '已打卡' };
+  if (rec.type === 'supp') return { title: '补剂' + (rec.name ? ' · ' + rec.name : '打卡'), sub: '已服用' };
+  if (rec.type === 'note') {
+    var nk = NOTE_KINDS[rec.noteType] || NOTE_KINDS.observe;
+    var head = nk.name + (rec.value ? ' ' + rec.value + nk.unit : '');
+    return { title: '随手记 · ' + head, sub: rec.text || '' };
+  }
   return { title: rec.title || '', sub: rec.sub || '' };
 }
 
@@ -67,14 +87,26 @@ function toSync(rec) {
     if (rec.note) out.note = rec.note;
   } else if (rec.type === 'diaper') {
     out.type = 'diaper'; out.pee = rec.pee ? 1 : 0; out.poop = rec.poop ? 1 : 0;
+    if (rec.poopTexture) out.poopTexture = rec.poopTexture;
+    if (rec.poopColor) out.poopColor = rec.poopColor;
     if (rec.note) out.note = rec.note;
   } else if (rec.type === 'food') {
     key = 'foodRecs'; out.name = rec.name || ''; out.reaction = rec.reaction || '';
+  } else if (rec.type === 'note') {
+    key = 'notes';
+    out = { id: rec.id, ts: t, date: date, type: rec.noteType || 'observe',
+            text: rec.text || '', value: rec.value || '' };
   }
   return { key: key, rec: out };
 }
 
 // babysync 记录 -> 小程序记录（含 title/sub）
+function isMidnight(ts) {
+  if (!ts) return true;
+  var d = new Date(ts);
+  return d.getHours() === 0 && d.getMinutes() === 0;
+}
+
 function fromSync(key, srec) {
   var rec;
   if (key === 'feeds') {
@@ -82,12 +114,32 @@ function fromSync(key, srec) {
     rec = {
       id: srec.id, t: srec.ts, date: srec.date, type: m.type, kind: m.kind,
       dur: srec.dur || 0, durL: srec.durL || 0, durR: srec.durR || 0,
-      amount: srec.amount || 0, pee: srec.pee || 0, poop: srec.poop || 0, note: srec.note || ''
+      amount: srec.amount || 0, pee: srec.pee || 0, poop: srec.poop || 0,
+      poopTexture: srec.poopTexture || '', poopColor: srec.poopColor || '',
+      note: srec.note || ''
     };
   } else if (key === 'foodRecs') {
     rec = {
       id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
       date: srec.date, type: 'food', name: srec.name || '', reaction: srec.reaction || ''
+    };
+  } else if (key === 'careLogs') {
+    rec = {
+      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
+      date: srec.date, type: 'care', careId: srec.careId || '', name: srec.name || '',
+      allDay: isMidnight(srec.ts)
+    };
+  } else if (key === 'suppLogs') {
+    rec = {
+      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
+      date: srec.date, type: 'supp', suppId: srec.suppId || '', name: srec.name || '',
+      allDay: isMidnight(srec.ts)
+    };
+  } else if (key === 'notes') {
+    rec = {
+      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
+      date: srec.date, type: 'note', noteType: srec.type || 'observe',
+      text: srec.text || '', value: srec.value || ''
     };
   } else {
     return null; // 非 records 键
@@ -97,4 +149,4 @@ function fromSync(key, srec) {
   return rec;
 }
 
-module.exports = { toSync: toSync, fromSync: fromSync, buildTitleSub: buildTitleSub };
+module.exports = { toSync: toSync, fromSync: fromSync, buildTitleSub: buildTitleSub, NOTE_KINDS: NOTE_KINDS };

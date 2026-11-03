@@ -19,11 +19,47 @@
   "projectname": "baby-care-garden-miniprogram",
   "condition": {},
   "packOptions": {
-    "ignore": [],
-    "include": []
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "cli-agent-run"
+      },
+      {
+        "type": "folder",
+        "value": "work"
+      },
+      {
+        "type": "folder",
+        "value": "scripts"
+      },
+      {
+        "type": "folder",
+        "value": "docs"
+      },
+      {
+        "type": "folder",
+        "value": "node_modules"
+      }
+    ],
+    "include": [
+      {
+        "type": "folder",
+        "value": "skills"
+      }
+    ]
   },
   "editorSetting": {
     "tabIndent": "insertSpaces",
     "tabSize": 2
-  }
+  },
+  "watchOptions": {
+    "ignore": [
+      "cli-agent-run/**/*",
+      "work/**/*",
+      "scripts/**/*",
+      "docs/**/*",
+      "node_modules/**/*"
+    ]
+  },
+  "simulatorPluginLibVersion": {}
 }

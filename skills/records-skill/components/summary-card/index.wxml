@@ -1,0 +1,33 @@
+<view class="card">
+  <view class="head">
+    <text class="title">今日概览</text>
+    <text class="date">{{dateText}}</text>
+  </view>
+
+  <view wx:if="{{hasData}}">
+    <view class="row">
+      <text class="k">喂养</text>
+      <text class="v">{{feedText}}</text>
+    </view>
+    <view class="row">
+      <text class="k">睡眠</text>
+      <text class="v">{{sleepText}}</text>
+    </view>
+    <view class="row">
+      <text class="k">尿布</text>
+      <text class="v">{{diaperText}}</text>
+    </view>
+    <view class="row">
+      <text class="k">上次喂养</text>
+      <text class="v">{{lastFeedText}}</text>
+    </view>
+  </view>
+
+  <view wx:else class="empty">今天还没有记录</view>
+
+  <view class="actions">
+    <view class="btn" hover-class="pressed" bindtap="onTapRecent">
+      <text class="btn-text">看最近记录</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,40 @@
+{
+  "light": {
+    "navTxtStyle": "black",
+    "bgColor": "#F3EFE4",
+    "bgTxtStyle": "dark",
+    "tabColor": "#AAB39F",
+    "tabSelectedColor": "#4A6B3A",
+    "tabBgColor": "#ffffff",
+    "tabBorderStyle": "white",
+    "iconHome": "images/tab/home.png",
+    "iconHomeOn": "images/tab/home_on.png",
+    "iconLog": "images/tab/log.png",
+    "iconLogOn": "images/tab/log_on.png",
+    "iconGrow": "images/tab/grow.png",
+    "iconGrowOn": "images/tab/grow_on.png",
+    "iconGarden": "images/tab/garden.png",
+    "iconGardenOn": "images/tab/garden_on.png",
+    "iconMe": "images/tab/me.png",
+    "iconMeOn": "images/tab/me_on.png"
+  },
+  "dark": {
+    "navTxtStyle": "white",
+    "bgColor": "#171D14",
+    "bgTxtStyle": "light",
+    "tabColor": "#6B7566",
+    "tabSelectedColor": "#A9C88C",
+    "tabBgColor": "#232B21",
+    "tabBorderStyle": "black",
+    "iconHome": "images/tab-dark/home.png",
+    "iconHomeOn": "images/tab-dark/home_on.png",
+    "iconLog": "images/tab-dark/log.png",
+    "iconLogOn": "images/tab-dark/log_on.png",
+    "iconGrow": "images/tab-dark/grow.png",
+    "iconGrowOn": "images/tab-dark/grow_on.png",
+    "iconGarden": "images/tab-dark/garden.png",
+    "iconGardenOn": "images/tab-dark/garden_on.png",
+    "iconMe": "images/tab-dark/me.png",
+    "iconMeOn": "images/tab-dark/me_on.png"
+  }
+}

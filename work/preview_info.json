@@ -1,18 +1,18 @@
 {
   "size": {
-    "total": 1230718,
+    "total": 934457,
     "packages": [
       {
         "name": "TOTAL",
-        "size": 1230718
+        "size": 934457
       },
       {
         "name": "main",
-        "size": 1222236
+        "size": 853346
       },
       {
-        "name": "/skills/records-skill/",
-        "size": 8482
+        "name": "/skills/",
+        "size": 81111
       }
     ]
   }

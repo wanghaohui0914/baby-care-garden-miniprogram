@@ -1,11 +1,24 @@
+@import "../../utils/pull-refresh.wxss";
 /* 我的页特有样式 */
+.banner-press{opacity:.9;}
+.banner-main{flex:1;min-width:0;}
+.b-tags{display:flex;gap:12rpx;margin-top:12rpx;}
+.b-tag{font-size:20rpx;background:rgba(255,255,255,.20);border-radius:999rpx;padding:4rpx 16rpx;}
 .set-list{padding:8rpx 32rpx;}
 .set-item{
   display:flex;align-items:center;gap:24rpx;padding:30rpx 0;
   border-bottom:1rpx solid var(--line);
+  transition:opacity .12s ease;
 }
+.set-press{opacity:.62;}
 .set-item:last-child{border-bottom:none;}
 .si-ico{width:72rpx;height:72rpx;border-radius:22rpx;background:var(--card-2);display:flex;align-items:center;justify-content:center;flex:none;}
+.si-ico.i-leaf{background:var(--leaf-xxl);}
+.si-ico.i-sky{background:var(--sky-l);}
+.si-ico.i-blossom{background:var(--blossom-l);}
+.si-ico.i-clay{background:var(--clay-l);}
+.si-ico.i-sun{background:var(--sun-l);}
+.si-tag{font-size:20rpx;color:var(--ink-3);background:var(--card-2);border-radius:999rpx;padding:6rpx 16rpx;flex:none;}
 .si-ico image{width:36rpx;height:36rpx;}
 .si-main{flex:1;min-width:0;}
 .si-name{font-size:29rpx;font-weight:700;color:var(--ink);}
@@ -23,6 +36,8 @@
 .tr-name{font-size:28rpx;font-weight:700;color:var(--ink);flex:1;}
 .tr-check{width:44rpx;height:44rpx;border-radius:50%;background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));display:flex;align-items:center;justify-content:center;}
 .tr-check image{width:26rpx;height:26rpx;}
+.tr-main{flex:1;min-width:0;}
+.tr-sub{font-size:22rpx;color:var(--ink-3);margin-top:4rpx;}
 
 /* 关于 */
 .about-box{text-align:center;padding:30rpx 0;}
@@ -48,6 +63,7 @@
   padding:8rpx 22rpx;border-radius:999rpx;
 }
 .fam-tip{font-size:23rpx;color:var(--ink-3);line-height:1.7;margin-top:16rpx;}
+.fam-key{color:var(--clay-d,#B9805A);font-weight:600;}
 .fam-input{
   margin-top:14rpx;padding:22rpx 28rpx;border-radius:22rpx;
   background:var(--card-2);border:2rpx solid var(--line);
@@ -64,10 +80,24 @@
 .fam-warn{font-size:22rpx;color:var(--ink-3);line-height:1.7;margin-top:22rpx;}
 
 /* 宝宝资料 / 备份 sheet */
+.backup-cloud{font-size:24rpx;color:var(--ink-2);margin-bottom:10rpx;line-height:1.5;word-break:break-all;}
+.diag-row{display:flex;gap:16rpx;margin:16rpx 0 4rpx;}
+.diag-row .btn{flex:1;font-size:25rpx;padding:16rpx 0;}
 .picker-val{display:flex;align-items:center;color:var(--ink);}
 .field-row{display:flex;gap:20rpx;}
 .field.half{flex:1;}
 .month-age{font-size:24rpx;color:var(--ink-3);margin:-6rpx 0 20rpx;}
 .backup-stats{font-size:26rpx;color:var(--ink);background:var(--card-2);border-radius:14rpx;padding:20rpx 24rpx;margin-bottom:16rpx;line-height:1.6;}
-.btn-danger{background:#c0654f;color:#fff;margin-top:16rpx;}
+/* 导出(主) / 导入(次) 并排一组：与整行 .btn 同高（22rpx 上下 + 28rpx 字 = 83rpx），不再一大一小 */
+.bk-actions{display:flex;gap:16rpx;margin-top:16rpx;}
+.bk-actions .btn{flex:1;padding:22rpx 0;}
+/* flex-basis:0 时浏览器会把 border 叠加在分配到的宽度之外，次要按钮多 2rpx 描边 → 两颗差 4rpx。
+   给主要按钮补同宽透明描边，两颗宽度才真的相等（不影响外观，只补宽度） */
+.bk-actions .btn-primary{border:2rpx solid transparent;}
+/* 清空＝危险操作，和上面这组拉开距离，避免误触 */
+.btn-danger{background:#c0654f;color:#fff;margin-top:34rpx;}
 .btn-danger::after{border:none;}
+
+/* 分组标题 */
+.group-title{font-size:22rpx;color:var(--ink-3);font-weight:700;margin:26rpx 0 12rpx 10rpx;letter-spacing:.02em;}
+.group-title:first-of-type{margin-top:10rpx;}

@@ -1,0 +1,105 @@
+{
+  "command": "render",
+  "timestamp": "2026-10-25T15:07:28.271Z",
+  "status": "ok",
+  "hostAppId": "wxdd4c7c1fdfdd418e",
+  "sectionId": "call_1792940845620_wt2npz1k",
+  "params": {
+    "hostAppId": "wxdd4c7c1fdfdd418e",
+    "name": "getTodaySummary",
+    "arguments": {
+      "date": "2026-10-25",
+      "feedCount": 7,
+      "milkMl": 290,
+      "breastMin": 49,
+      "pumpMin": 47,
+      "sleepCount": 0,
+      "sleepMin": 0,
+      "diaperCount": 0,
+      "peeCount": 0,
+      "poopCount": 0,
+      "lastFeedAt": 1792940400000,
+      "lastFeedTitle": "吸奶",
+      "lastFeedAgo": "7 分钟前"
+    },
+    "toolCallId": "call_1792940845620_wt2npz1k",
+    "envVersion": "develop",
+    "subpackage": "skills",
+    "skillPath": "skills/records-skill",
+    "componentPath": "components/summary-card/index",
+    "componentTitle": "",
+    "appVersion": 0,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "sessionId": "session_1792940845620_piuo5qht"
+  },
+  "consoleMessages": {
+    "snapshotCard": [
+      {
+        "level": "INFO",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[Agent]",
+          "23:07:25",
+          "Rendering card: getTodaySummary"
+        ],
+        "timestamp": 1792940845640
+      },
+      {
+        "level": "INFO",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[Agent]",
+          "23:07:25",
+          "Rendering card: getTodaySummary"
+        ],
+        "timestamp": 1792940845742
+      },
+      {
+        "level": "ERROR",
+        "sourceTag": "[agent]",
+        "messageList": [
+          "[AgentRuntime:Main:CardNotify]",
+          "23:07:26",
+          "notifyCardRender failed",
+          {
+            "containerId": 0,
+            "error": {
+              "errMsg": "notifyCardRender:fail container not found for containerId=0"
+            }
+          }
+        ],
+        "timestamp": 1792940846013
+      }
+    ]
+  },
+  "snapshotCard": {
+    "containerId": 1,
+    "appId": "wxdd4c7c1fdfdd418e",
+    "envVersion": "develop",
+    "subpackage": "skills"
+  },
+  "snapshotBase64": null,
+  "elementTree": "<page:skills/records-skill/components/summary-card/index>\n  <(virtual):shadow>\n    <view:view class=\"card\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n      <(virtual):shadow>\n        <(virtual):slot (slot) name=\"\">\n          <view:view class=\"head\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <text:default-component class=\"title\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      今日概览\n                <text:default-component class=\"date\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      10-25\n          <(virtual):wx:if>\n          <view:view hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"k\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            喂养\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            7 次 · 290 ml · 亲喂 49 分\n                <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"k\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            睡眠\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            0 段 · 0 分钟\n                <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"k\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            尿布\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            0 次（尿 0 / 便 0）\n                <view:view class=\"row\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"k\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            上次喂养\n                      <text:default-component class=\"v\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            吸奶 · 7 分钟前\n          <view:view class=\"actions\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"\" hoverStopPropagation=\"false\">\n            <(virtual):shadow>\n              <(virtual):slot (slot) name=\"\">\n                <view:view class=\"btn\" hidden=\"false\" hoverStartTime=\"50\" hoverStayTime=\"400\" hoverClass=\"pressed\" hoverStopPropagation=\"false\">\n                  <(virtual):shadow>\n                    <(virtual):slot (slot) name=\"\">\n                      <text:default-component class=\"btn-text\">\n                        <(virtual):shadow>\n                          <(virtual):slot (slot) name=\"\">\n                            看最近记录",
+  "snapshot": {
+    "mime": "image/png",
+    "file": "render-result.getTodaySummary.snapshot.png",
+    "absolutePath": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram\\cli-agent-run\\render-result.getTodaySummary.snapshot.png",
+    "source": "cli-snapshot-file"
+  },
+  "_meta": {
+    "name": "getTodaySummary",
+    "snapshotPng": "D:\\workbuddy\\Claw\\baby-care-garden-miniprogram\\cli-agent-run\\render-result.getTodaySummary.snapshot.png",
+    "verify": {
+      "passed": true,
+      "checks": {
+        "statusOk": true,
+        "commandIsRender": true,
+        "hasSnapshot": true,
+        "noInvokeError": true,
+        "invokeResultOk": true
+      }
+    },
+    "cliStderr": "- initialize\n\n(node:14556) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)\n√ IDE server has started, listening on http://127.0.0.1:37645\n- Executing agent render\n√ Executing agent render\n",
+    "cliExitCode": 0
+  }
+}

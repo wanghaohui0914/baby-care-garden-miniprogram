@@ -1,0 +1,126 @@
+/**
+ * 自绘下拉刷新 · 手势跟随（WXS，5 个页面共用）
+ *
+ * 只有「下拉中（pulling）」这一态走这里：逐帧 setStyle 不过逻辑层，60fps 不掉帧。
+ * ②/③/④/⑤ 都在 JS 里切 class，两套机制不混用。
+ *
+ * ⚠️ 官方没有在属性表里写 bindrefresherpulling 的 detail 结构（只有 Skyline 的
+ *    refresherstatuschange 写了 {status, dy}），所以这里做了两件事：
+ *    1) TRIGGER 用 px，与 refresher-threshold="60" 对齐（属性表给的类型是 number，不是 number/string）
+ *    2) 拿不到 dy 时自动降级：不跟随手势，只保留五态切换（页面仍可用）
+ *
+ * ⚠️ 降级分支里也要报 armed：拿不到 dy 时用户看不到「松手刷新」，会一直以为还没拉够。
+ *    官方没保证 refresherpulling 的 detail 一定有 dy（只有 Skyline 的 refresherstatuschange 写了
+ *    {status, dy}），所以别赌它存在——第 2 帧起无条件 armed，至少让 ② 出现。
+ */
+var TRIGGER = 60;      // px，= refresher-threshold
+var DEBUG = false;     // ★ 首次真机联调时改成 true：打一次 e.detail.dy，确认单位是不是 px
+
+var started = false;   // 本次手势是否已通知过 JS
+var armed = false;     // 本次手势是否已报过「达阈值」
+var frames = 0;        // 本次手势已收到几帧 pulling（降级时靠它错开 begin/armed）
+var logged = false;
+
+function clamp(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+// 6 个结点全是常驻结点（WXS 拿不到 wx:if 为 false 的结点）
+function parts(owner) {
+  return {
+    band: owner.selectComponent('.pr-band'),
+    drop: owner.selectComponent('.pr-drop'),
+    stem: owner.selectComponent('.pr-stem'),
+    ll: owner.selectComponent('.pr-leaf-l'),
+    lr: owner.selectComponent('.pr-leaf-r'),
+    vine: owner.selectComponent('.pr-vine')
+  };
+}
+
+// 降级：拿不到 dy 时把指示器直接摆成「已长成」，只靠 setData 切五态
+function applyStatic(p) {
+  if (p.drop) p.drop.setStyle({ transform: 'scale(1)', opacity: '1' });
+  if (p.stem) p.stem.setStyle({ transform: 'scaleY(1)', opacity: '1' });
+  if (p.ll) p.ll.setStyle({ transform: 'rotate(0deg) scale(1)', opacity: '1' });
+  if (p.lr) p.lr.setStyle({ transform: 'rotate(0deg) scale(1)', opacity: '1' });
+  if (p.vine) p.vine.setStyle({ width: '120px', opacity: '1' });   // 240rpx @375pt
+}
+
+// 收起时清一遍内联样式：内联优先级高于类，不清会和 ③ 的 animation 打架
+function applyReset(p) {
+  if (p.band) p.band.setStyle({ height: '' });
+  if (p.drop) p.drop.setStyle({ transform: '', opacity: '' });
+  if (p.stem) p.stem.setStyle({ transform: '', opacity: '' });
+  if (p.ll) p.ll.setStyle({ transform: '', opacity: '' });
+  if (p.lr) p.lr.setStyle({ transform: '', opacity: '' });
+  if (p.vine) p.vine.setStyle({ width: '', opacity: '' });
+}
+
+function onPulling(e, owner) {
+  var d = e.detail || {};
+  var hasDy = (d.dy !== undefined && d.dy !== null);
+  var dy = hasDy ? d.dy : 0;
+  var p = parts(owner);
+
+  if (!started) {
+    started = true;
+    owner.callMethod('onPullBegin');   // 指示器从隐藏切到「下拉中」
+  }
+  if (DEBUG && !logged) {
+    logged = true;
+    console.log('[pull-refresh] dy=' + dy + ' threshold=' + TRIGGER);
+  }
+
+  frames++;
+
+  // ★ 降级必须排在 armed 判定之前，否则拿不到 dy 时用户永远看不到「松手刷新」
+  if (!hasDy) {
+    // 第 2 帧才报：callMethod 是异步的，同一帧连发 begin+armed 有被合并的风险，
+    // 一旦 armed 先落地就会被状态机的 `st !== 'pulling'` 拦掉，等于没报。
+    if (frames >= 2 && !armed) {
+      armed = true;
+      owner.callMethod('onPullArmed');     // 降级也让用户知道「可以松手了」
+    }
+    applyStatic(p); return;
+  }
+
+  var v = clamp(dy / TRIGGER);
+  if (p.band) p.band.setStyle({ height: (dy > 0 ? dy : 0) + 'px' });
+  if (p.drop) p.drop.setStyle({
+    transform: 'scale(' + (0.5 + 0.5 * v) + ')',
+    opacity: '' + clamp(v / 0.5)
+  });
+  if (p.stem) p.stem.setStyle({
+    transform: 'scaleY(' + v + ')',
+    opacity: '' + clamp(v / 0.35)
+  });
+  var lop = clamp((v - 0.55) / 0.45);
+  var lsc = 0.6 + 0.4 * v;
+  var deg = 26 - 26 * v;
+  if (p.ll) p.ll.setStyle({
+    opacity: '' + lop,
+    transform: 'rotate(' + (-deg) + 'deg) scale(' + lsc + ')'
+  });
+  if (p.lr) p.lr.setStyle({
+    opacity: '' + lop,
+    transform: 'rotate(' + deg + 'deg) scale(' + lsc + ')'
+  });
+  if (p.vine) p.vine.setStyle({ width: (120 * v) + 'px', opacity: '' + v });
+
+  if (dy >= TRIGGER && !armed) {
+    armed = true;
+    owner.callMethod('onPullArmed');     // 只报一次：切 ② + 轻震动
+  } else if (dy < TRIGGER && armed) {
+    armed = false;
+    owner.callMethod('onPullDisarmed');  // 手指往回拉：退回 ①
+  }
+}
+
+// 收回 / 中止：清内联样式 + 复位手势标记 + 通知 JS 回 idle
+function onRestore(e, owner) {
+  applyReset(parts(owner));
+  started = false;
+  armed = false;
+  frames = 0;
+  owner.callMethod('onPullRestore');
+}
+
+module.exports = { onPulling: onPulling, onRestore: onRestore };

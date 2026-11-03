@@ -1,0 +1,87 @@
+[
+  {
+    "skill": "skills/records-skill",
+    "api": "getTodaySummary",
+    "attempt": 1,
+    "argumentsUsed": {},
+    "argumentsSource": "empty",
+    "executeStatus": "ok",
+    "executeError": null,
+    "renderChecks": { "rendered": true, "fieldsComplete": true, "overflow": false, "style": true, "ellipsis": true },
+    "renderFailReason": null,
+    "recovery": null,
+    "evidence": {
+      "execute": "cli-agent-run/execute-result.getTodaySummary.json",
+      "render": "cli-agent-run/render-result.getTodaySummary.json",
+      "snapshot": "cli-agent-run/render-result.getTodaySummary.snapshot.png"
+    }
+  },
+  {
+    "skill": "skills/records-skill",
+    "api": "listRecentRecords",
+    "attempt": 1,
+    "argumentsUsed": { "limit": 8 },
+    "argumentsSource": "user",
+    "executeStatus": "ok",
+    "executeError": null,
+    "renderChecks": { "rendered": true, "fieldsComplete": true, "overflow": false, "style": true, "ellipsis": true },
+    "renderFailReason": null,
+    "recovery": null,
+    "evidence": {
+      "execute": "cli-agent-run/execute-result.listRecentRecords.json",
+      "render": "cli-agent-run/render-result.listRecentRecords.json",
+      "snapshot": "cli-agent-run/render-result.listRecentRecords.snapshot.png"
+    }
+  },
+  {
+    "skill": "skills/records-skill",
+    "api": "getDailySummary",
+    "attempt": 1,
+    "argumentsUsed": { "date": "2026-10-25" },
+    "argumentsSource": "user",
+    "executeStatus": "ok",
+    "executeError": null,
+    "renderChecks": { "rendered": true, "fieldsComplete": true, "overflow": false, "style": true, "ellipsis": true },
+    "renderFailReason": null,
+    "recovery": "首轮渲染发现 .stat/.summary 文本未分行（display:block 缺失），修复 wxss 后重渲染通过",
+    "evidence": {
+      "execute": "cli-agent-run/execute-result.getDailySummary.json",
+      "render": "cli-agent-run/render-result.getDailySummary.json",
+      "snapshot": "cli-agent-run/render-result.getDailySummary.snapshot.png"
+    }
+  },
+  {
+    "skill": "skills/growth-skill",
+    "api": "getGrowthOverview",
+    "attempt": 1,
+    "argumentsUsed": {},
+    "argumentsSource": "empty",
+    "executeStatus": "ok",
+    "executeError": null,
+    "renderChecks": { "rendered": true, "fieldsComplete": true, "overflow": false, "style": true, "ellipsis": true },
+    "renderFailReason": null,
+    "recovery": null,
+    "evidence": {
+      "execute": "cli-agent-run/execute-result.getGrowthOverview.json",
+      "render": "cli-agent-run/render-result.getGrowthOverview.json",
+      "snapshot": "cli-agent-run/render-result.getGrowthOverview.snapshot.png"
+    }
+  },
+  {
+    "skill": "skills/growth-skill",
+    "api": "interpretGrowth",
+    "attempt": 1,
+    "argumentsUsed": {},
+    "argumentsSource": "empty",
+    "executeStatus": "ok",
+    "executeError": null,
+    "renderChecks": { "rendered": true, "fieldsComplete": true, "overflow": false, "style": true, "ellipsis": true },
+    "renderFailReason": null,
+    "recovery": null,
+    "evidence": {
+      "execute": "cli-agent-run/execute-result.interpretGrowth.json",
+      "render": "cli-agent-run/render-result.interpretGrowth.json",
+      "snapshot": "cli-agent-run/render-result.interpretGrowth.snapshot.png"
+    }
+  }
+]

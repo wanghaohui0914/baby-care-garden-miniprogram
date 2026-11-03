@@ -1,0 +1,349 @@
+<view class="app theme-{{theme}}">
+
+  <view class="topbar" style="padding-top:{{sbH}}px">
+    <view class="sprout"><image src="{{sproutIcon}}" /></view>
+    <view class="topbar-main">
+      <view class="brand-name">花园</view>
+      <view class="brand-sub">{{hasBaby ? (ageMonths + ' 个月 · 第 ' + ageDays + ' 天') : '见证每一份成长'}}</view>
+    </view>
+  </view>
+
+  <!-- 小树成长卡 -->
+  <view class="card tree-card">
+    <view class="tree-scene st-{{tree.key}}">
+      <view class="ts-sun"></view>
+      <view class="ts-hill h1"></view>
+      <view class="ts-hill h2"></view>
+      <view class="ts-plant">
+        <view class="tp-stem"></view>
+        <view class="tp-leaf l1"></view>
+        <view class="tp-leaf l2"></view>
+        <view class="tp-leaf l3"></view>
+        <view class="tp-leaf l4"></view>
+        <view class="tp-leaf l5"></view>
+        <view class="tp-leaf l6"></view>
+        <view class="tp-bloom b1"></view>
+        <view class="tp-bloom b2"></view>
+        <view class="tp-bloom b3"></view>
+        <view class="tp-fruit f1"></view>
+        <view class="tp-fruit f2"></view>
+        <view class="tp-seed"></view>
+      </view>
+      <view class="ts-stage">{{tree.name}}</view>
+    </view>
+
+    <view class="tree-info">
+      <view class="ti-top">
+        <view class="ti-title">{{tree.title}}</view>
+        <view class="ti-streak" wx:if="{{streak > 0}}">
+          <text class="ti-streak-n">{{streak}}</text> 天连续
+        </view>
+      </view>
+      <view class="ti-sub">累计 {{totalRecords}} 次照顾 · 本周 {{weekTotal}} 次</view>
+      <view class="ti-bar"><view class="ti-fill" style="width:{{tree.pct}}%"></view></view>
+      <view class="ti-next">{{tree.tip}}</view>
+    </view>
+  </view>
+
+  <!-- 新家庭引导 -->
+  <view class="baby-prompt" wx:if="{{!hasBaby}}" bindtap="goMe">
+    <view class="bp-main">
+      <view class="bp-t">花园里还没有小主人</view>
+      <view class="bp-s">录入宝宝出生日期，小树才会按月龄长大</view>
+    </view>
+    <view class="bp-btn">去录入 ›</view>
+  </view>
+
+  <!-- 纪念日 -->
+  <view class="card anni-card" wx:if="{{anni}}">
+    <view class="anni-cell" wx:for="{{anniCells}}" wx:key="k">
+      <view class="ac-v">{{item.v}}<text class="ac-u">{{item.u}}</text></view>
+      <view class="ac-k">{{item.k}}</view>
+    </view>
+  </view>
+
+  <!-- 今日亲子时光 -->
+  <view class="section" wx:if="{{hasBaby}}">
+    <view class="zone-head">
+      <view class="t">今日亲子时光</view>
+      <view class="link">{{taskDone}}/{{tasks.length}} 已完成</view>
+    </view>
+    <view class="card task-card">
+      <view class="task {{item.done ? 'done' : ''}}" wx:for="{{tasks}}" wx:key="t"
+            data-t="{{item.t}}" hover-class="task-press" bindtap="toggleTask">
+        <view class="tk-check">{{item.done ? '✓' : ''}}</view>
+        <view class="tk-text">{{item.t}}</view>
+      </view>
+      <view class="task-tip">按月龄推荐 · 每天换一组小任务，点一下即打卡</view>
+    </view>
+  </view>
+
+  <!-- 本周节奏 -->
+  <view class="section">
+    <view class="zone-head">
+      <view class="t">本周节奏</view>
+      <view class="link">共 {{weekTotal}} 条 · 日均 {{avgDay}}</view>
+    </view>
+    <view class="card week-card">
+      <view class="bars">
+        <view class="bar-col" wx:for="{{weekBars}}" wx:key="d">
+          <view class="bar-track"><view class="bar-fill" style="height:{{item.h}}%"></view></view>
+          <text class="bar-n">{{item.n}}</text>
+          <text class="bar-w">{{item.w}}</text>
+        </view>
+      </view>
+
+      <block wx:if="{{distTotal}}">
+        <view class="dist-bar">
+          <view class="dist-seg" wx:for="{{dist}}" wx:key="k"
+                style="width:{{item.pct}}%;background:var(--{{item.c}})"></view>
+        </view>
+        <view class="dist-legend">
+          <view class="dl" wx:for="{{dist}}" wx:key="k">
+            <view class="dl-dot" style="background:var(--{{item.c}})"></view>
+            <text class="dl-k">{{item.name}}</text>
+            <text class="dl-n">{{item.n}}</text>
+            <text class="dl-p">{{item.pct}}%</text>
+          </view>
+        </view>
+      </block>
+      <view class="week-empty" wx:else>近 7 天还没有记录，从一次喂奶开始吧</view>
+    </view>
+  </view>
+
+  <!-- 成就徽章 -->
+  <view class="section">
+    <view class="zone-head">
+      <view class="t">成就徽章</view>
+      <view class="link">{{badgeOn}}/{{badges.length}} 已点亮</view>
+    </view>
+    <view class="badge-grid">
+      <view class="badge {{item.on ? 'on' : ''}}" wx:for="{{badges}}" wx:key="key"
+            data-k="{{item.key}}" hover-class="badge-press" bindtap="openBadge">
+        <view class="bd-ico tone-{{item.tone}}"><image src="{{item.icon}}" /></view>
+        <view class="bd-name">{{item.name}}</view>
+        <view class="bd-p">{{item.on ? '已点亮' : item.prog}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 第一次 -->
+  <view class="section">
+    <view class="zone-head">
+      <view class="t">第一次</view>
+      <view class="link" bindtap="openFirsts">{{firstsDone}}/{{firsts.length}} 已记录 ›</view>
+    </view>
+    <view class="card first-card">
+      <view class="first-item" wx:for="{{firstsPreview}}" wx:key="key"
+            data-k="{{item.key}}" hover-class="first-press" bindtap="pickFirst">
+        <view class="fi-ico {{item.done ? 'done' : ''}}"><image src="{{item.icon}}" /></view>
+        <view class="fi-main">
+          <view class="fi-name">{{item.name}}</view>
+          <view class="fi-sub">{{item.sub}}</view>
+        </view>
+        <view class="fi-act {{item.done ? 'on' : ''}}">{{item.done ? '已记下' : '记下'}}</view>
+      </view>
+      <view class="first-tip">第一次翻身、第一颗小牙……记下日期，就不会忘。</view>
+    </view>
+  </view>
+
+  <!-- 成长相册 -->
+  <view class="section">
+    <view class="zone-head">
+      <view class="t">成长相册</view>
+      <view class="link" bindtap="addPhoto">＋ 添加</view>
+    </view>
+    <view class="album-grid">
+      <view class="album-item" wx:for="{{album}}" wx:key="id"
+            data-id="{{item.id}}" bindtap="viewPhoto" bindlongpress="delPhoto">
+        <image src="{{item.path}}" mode="aspectFill" />
+      </view>
+      <view class="album-add" wx:if="{{albumCount < 9}}" hover-class="album-press" bindtap="addPhoto">
+        <view class="aa-plus">＋</view>
+        <view class="aa-t">拍照 / 选图</view>
+      </view>
+    </view>
+    <view class="album-tip" wx:if="{{albumCount}}">
+      本机共 {{albumCount}} 张 · 长按照片可删除
+    </view>
+    <view class="album-tip" wx:else>把宝宝的小手小脚、第一次笑，都留在这里</view>
+  </view>
+
+  <!-- 花圃入口 -->
+  <view class="section">
+    <view class="zone-head"><view class="t">花圃入口</view></view>
+    <view class="f-grid">
+      <view class="f-item f-leaf" bindtap="openHistory">
+        <view class="f-ico"><image src="{{historyIcon}}" /></view>
+        <view class="f-name">历史记录</view>
+        <view class="f-stat">全部 {{totalRecords}} 条</view>
+      </view>
+      <view class="f-item f-sky" bindtap="openSummary">
+        <view class="f-ico"><image src="{{summaryIcon}}" /></view>
+        <view class="f-name">今日小结</view>
+        <view class="f-stat">喂养 · 睡眠 · 尿布</view>
+      </view>
+      <view class="f-item f-sun" bindtap="openReport">
+        <view class="f-ico"><image src="{{reportIcon}}" /></view>
+        <view class="f-name">花园月报</view>
+        <view class="f-stat">近 30 天回顾</view>
+      </view>
+    </view>
+  </view>
+
+<!-- 历史记录 sheet -->
+<view class="sheet-mask {{sheetType==='history' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='history' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">历史记录</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="r-item" wx:for="{{history}}" wx:key="id">
+      <view class="r-ico {{item.type}}"><view class="dot"></view></view>
+      <view class="r-main">
+        <view class="r-title">{{item.title}}</view>
+        <view class="r-sub">{{item.sub}}</view>
+      </view>
+      <view class="r-side">
+        <view class="r-time">{{item.t}}</view>
+        <view class="r-g">{{item.g}}</view>
+      </view>
+    </view>
+    <view wx:if="{{!history.length}}" class="empty"><view>暂无记录</view></view>
+  </view>
+</view>
+
+<!-- 每日小结 sheet -->
+<view class="sheet-mask {{sheetType==='summary' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='summary' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">今日小结</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="summary-grid">
+      <view class="sum-item"><view class="sum-v">{{sumFeed}}</view><view class="sum-k">喂奶次数</view></view>
+      <view class="sum-item"><view class="sum-v">{{sumSleep}}</view><view class="sum-k">睡眠时长</view></view>
+      <view class="sum-item"><view class="sum-v">{{sumDiaper}}</view><view class="sum-k">尿布次数</view></view>
+    </view>
+
+    <!-- 文献解读 -->
+    <view class="daily-interp" wx:if="{{sumInterp}}">
+      <view class="di-head"><view class="di-title">今日解读</view><view class="di-tag">依据权威文献 · 辅助参考</view></view>
+      <view class="di-summary">{{sumInterp.summary}}</view>
+      <view class="di-item" wx:for="{{sumInterp.items}}" wx:key="*this">{{item}}</view>
+      <view class="di-advice">
+        <view class="di-sub">建议</view>
+        <view class="di-advice-item" wx:for="{{sumInterp.advice}}" wx:key="*this">· {{item}}</view>
+      </view>
+      <view class="di-refs">
+        <view class="di-sub">参考文献</view>
+        <view class="di-ref" wx:for="{{sumInterp.refs}}" wx:key="*this">{{item}}</view>
+      </view>
+      <view class="di-disclaimer">⚠️ {{sumInterp.disclaimer}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- 花园月报 sheet -->
+<view class="sheet-mask {{sheetType==='report' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='report' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">花园月报 · 近 30 天</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body" wx:if="{{report}}">
+    <view class="rp-hero">
+      <view class="rp-n">{{report.total}}</view>
+      <view class="rp-k">次照顾 · 覆盖 {{report.activeDays}} 天</view>
+    </view>
+    <view class="rp-grid">
+      <view class="rp-cell"><view class="rc-v">{{report.avg}}</view><view class="rc-k">有记录日平均</view></view>
+      <view class="rp-cell"><view class="rc-v">{{report.streak}}</view><view class="rc-k">连续记录天数</view></view>
+      <view class="rp-cell"><view class="rc-v">{{report.stageName}}</view><view class="rc-k">小树阶段</view></view>
+    </view>
+    <view class="rp-busiest" wx:if="{{report.busiest}}">
+      最忙的一天：{{report.busiest.label}} · {{report.busiest.n}} 条
+    </view>
+
+    <block wx:if="{{report.distTotal}}">
+      <view class="rp-sub">照顾类型分布</view>
+      <view class="dist-bar rp-dist">
+        <view class="dist-seg" wx:for="{{report.dist}}" wx:key="k"
+              style="width:{{item.pct}}%;background:var(--{{item.c}})"></view>
+      </view>
+      <view class="dist-legend">
+        <view class="dl" wx:for="{{report.dist}}" wx:key="k">
+          <view class="dl-dot" style="background:var(--{{item.c}})"></view>
+          <text class="dl-k">{{item.name}}</text>
+          <text class="dl-n">{{item.n}}</text>
+          <text class="dl-p">{{item.pct}}%</text>
+        </view>
+      </view>
+    </block>
+    <view class="report-tip">数据来自本家庭记录，统计口径为近 30 天；仅供参考。</view>
+  </view>
+</view>
+
+<!-- 徽章详情 -->
+<view class="modal-mask {{sheetType==='badge' ? 'show' : ''}}" bindtap="closeSheet">
+  <view class="modal" wx:if="{{badgeDetail}}" catchtap="noop">
+    <view class="bd-detail-ico tone-{{badgeDetail.tone}}"><image src="{{badgeDetail.icon}}" /></view>
+    <view class="m-title">{{badgeDetail.name}}</view>
+    <view class="m-body">{{badgeDetail.desc}}</view>
+    <view class="bd-bar"><view class="bd-fill" style="width:{{badgeDetail.pct}}%"></view></view>
+    <view class="bd-prog">{{badgeDetail.on ? '已点亮 · 继续保持' : ('当前 ' + badgeDetail.n + ' / ' + badgeDetail.target)}}</view>
+    <view class="m-btns"><button class="btn confirm" bindtap="closeSheet">知道了</button></view>
+  </view>
+</view>
+
+<!-- 第一次：全部列表 -->
+<view class="sheet-mask {{sheetType==='firsts' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='firsts' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">宝宝的第一次</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <view class="first-item" wx:for="{{firsts}}" wx:key="key"
+          data-k="{{item.key}}" hover-class="first-press" bindtap="pickFirst">
+      <view class="fi-ico {{item.done ? 'done' : ''}}"><image src="{{item.icon}}" /></view>
+      <view class="fi-main">
+        <view class="fi-name">{{item.name}}</view>
+        <view class="fi-sub">{{item.done ? item.dateText : ('参考月龄 ' + item.month + ' 个月 · 待记录')}}</view>
+      </view>
+      <view class="fi-act {{item.done ? 'on' : ''}}">{{item.done ? '已记下' : '记下'}}</view>
+    </view>
+    <view class="report-tip">参考月龄是群体均值，早一点晚一点都正常；如担心发育请咨询儿保医生。</view>
+  </view>
+</view>
+
+<!-- 第一次：记录日期 -->
+<view class="sheet-mask {{sheetType==='first' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='first' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">{{firstEdit.name}}</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body" wx:if="{{firstEdit}}">
+    <view class="fe-tip">选一个日期，把这一天留在花园里。参考月龄 {{firstEdit.month}} 个月。</view>
+    <view class="field">
+      <text class="label">发生日期</text>
+      <picker mode="date" value="{{firstDate}}" start="2020-01-01" end="{{today}}" bindchange="onFirstDate">
+        <view class="input picker-val">{{firstDate || '请选择日期'}}</view>
+      </picker>
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveFirst">记下这一天</button>
+    <view class="fe-clear" wx:if="{{firstEdit.done}}" bindtap="clearFirst">清除这条记录</view>
+  </view>
+</view>
+
+<!-- toast -->
+<view class="toast {{toastShow ? 'show' : ''}}">{{toastMsg}}</view>
+</view>

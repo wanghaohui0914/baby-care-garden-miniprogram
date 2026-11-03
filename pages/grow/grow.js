@@ -4,14 +4,22 @@ var who = require('../../utils/who.js');
 var icons = require('../../utils/icons.js');
 var themeCfg = require('../../utils/theme.js');
 var interpret = require('../../utils/growth_interpret.js');
-var plan = require('../../utils/plan.js');
+var motor = require('../../utils/motor.js');
+var vaccine = require('../../utils/vaccine.js');
+var sync = require('../../utils/sync.js');
+var babysync = require('../../utils/babysync.js');
+var pr = require('../../utils/pull-refresh.js');
 
 Page({
   data: {
-    theme: 'spring', dark: false, c: {},
+    theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()), c: {},
     sproutIcon: '', growthIcon: '', growthEntryIcon: '', vaccineIcon: '', motorIcon: '', checkIcon: '',
+    // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
+    pull: pr.initial(),
     curGrow: 'weight',
-    growSegs: [{ k: 'weight', label: '体重' }, { k: 'height', label: '身高' }, { k: 'head', label: '头围' }],
+    growSegs: [{ k: 'weight', label: '体重' }, { k: 'height', label: '身高' },
+               { k: 'head', label: '头围' }, { k: 'bmi', label: 'BMI' }],
+    whoHint: '',
     bannerT: '', bannerS: '',
     growStats: [],
     interp: null,
@@ -21,12 +29,21 @@ Page({
     // 生长数据录入
     growthForm: { date: '', weight: '', height: '', head: '' },
     growthLast: '',
-    vacNext: null, vacPending: [], vacDone: [], vacDoneOpen: false,
-    motorCats: [],
+    vacDoneOpen: false, vacCare: null, showVacCare: false,
+    vacScheme: 'free', vacSchemeName: '免费基础', vacSchemeOpen: false,
+    vacSummaries: [], vacStats: null,
+    vacItems: [], vacDoneList: [], vacDueToday: [], vacCustomAll: [], vacCustomCount: 0,
+    vacExtraText: '', showVacAdd: false,
+    motorCats: [], motorHow: null, showMotorHow: false,
     toastShow: false, toastMsg: ''
   },
 
-  onLoad() {
+  onLoad(query) {
+    var q = query || {};
+    if (typeof q === 'string') {
+      var m = /(?:^|&)sheet=([^&]+)/.exec(q);
+      q = m ? { sheet: decodeURIComponent(m[1]) } : {};
+    }
     var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
     this.setData({ sbH: win.statusBarHeight || 20 });
     store.init();
@@ -35,18 +52,84 @@ Page({
     this._applyTheme();
     this.renderGrowth();
     this.refreshPlan();
+    // AI 卡片 handoff：按 query.sheet 打开对应面板
+    if (q.sheet) {
+      if (q.sheet === 'growth') this.openGrowth();
+      else if (q.sheet === 'vaccine') this.openVaccine();
+      else if (q.sheet === 'motor') this.openMotor();
+    }
   },
 
   onShow() {
+    var fam = store.familyCode();
+    if (this._fam !== fam) {
+      this.setData({ vacItems: [], vacStats: null, motorCats: [], items: [] });
+    }
+    this._fam = fam;
     // 主题可能已在"我的"页切换，回来时同步
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
       this._dark = store.getDark();
       this._applyTheme();
-      this.renderGrowth();
     }
+    // 宝宝资料可能刚在「我的」录入，回来重算
+    this.renderGrowth();
     this.refreshPlan();
+    // 今天正好是接种日 → 弹一次提醒（同一天只弹一次）
+    this.checkVaccineDue();
+    // 从首页「今日待办」点疫苗过来：直接打开疫苗面板
+    if (wx.getStorageSync('bbg_open_vaccine') === '1') {
+      try { wx.removeStorageSync('bbg_open_vaccine'); } catch (e) {}
+      this.openVaccine();
+    }
+    // 准实时同步：生长/疫苗在另一台手机改过 → 拉到后重算曲线与计划
+    var that = this;
+    sync.poke().then(function (changed) {
+      if (!changed) return;
+      that.renderGrowth();
+      that.refreshPlan();
+    }).catch(function () {});
   },
+
+  /* ============ 下拉刷新（自绘，5 个页面共用一套状态机） ============ */
+  // 状态机在 utils/pull-refresh.js：五态切换、最短展示 700ms、1.5s 合并窗口、
+  // 超时兜底、成功/失败都一定收起，都在那里。这里只负责挂载 + 定义「刷新什么」。
+  _ensurePull() {
+    if (this._pull) return this._pull;
+    var that = this;
+    this._pull = pr.create({
+      setData: function (patch) { that.setData(patch); },
+      work: function () { return that._pullWork(); },
+      vibrate: function () { if (wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
+      // 兼容：万一页面级下拉仍开着，每次下拉都顺手收尾，防系统圈卡住
+      stopSystem: function () { wx.stopPullDownRefresh(); }
+    });
+    return this._pull;
+  },
+
+  // 下拉真正干的事：强制拉一次全量快照，再重算曲线与计划（不受 poke 节流限制）
+  _pullWork() {
+    var that = this;
+    if (!babysync.enabled()) {
+      this.renderGrowth();     // 本地模式：只重算本机数据，秒回（③ 的最短展示由状态机兜住）
+      this.refreshPlan();
+      return;
+    }
+    return sync.pullNow().then(function () {
+      that.renderGrowth();
+      that.refreshPlan();
+    });
+  },
+
+  // 松手达阈值 → 触发刷新（scroll-view 的 bindrefresherrefresh）
+  onPullRefresh() { this._ensurePull().refresh(); },
+  // 兼容别名，仅供旧自检脚本调用；页面级下拉已关闭，不会被系统调用
+  onPullDownRefresh() { this.onPullRefresh(); },
+  // 下面四个由 WXS（逐帧跟随手势那一套）回调
+  onPullBegin() { this._ensurePull().begin(); },
+  onPullArmed() { this._ensurePull().armed(); },
+  onPullDisarmed() { this._ensurePull().disarmed(); },
+  onPullRestore() { this._ensurePull().restore(); },
 
   _applyTheme() {
     // 暗色模式下同步 tabBar 配色/图标与窗口背景（theme.js 统一处理，防切页闪白）
@@ -54,12 +137,13 @@ Page({
     var dark = store.getDark();
     var c = themeCfg.canvasColors(this._theme, dark);
     this.setData({
-      theme: this._theme, dark: dark, c: c,
+      theme: this._theme, dark: dark, c: c, pageBg: themeCfg.winBg(dark),
       sproutIcon: icons.icon('sprout', '#ffffff'),
       growthIcon: icons.icon('growth', '#ffffff'),
       growthEntryIcon: icons.icon('growth', c.leafD),
       vaccineIcon: icons.icon('vaccine', c.skyD),
       motorIcon: icons.icon('motor', c.sun2),
+      // 下拉刷新「已更新」态里的对勾
       checkIcon: icons.icon('check', '#ffffff')
     });
   },
@@ -71,6 +155,27 @@ Page({
 
   renderGrowth() {
     var baby = store.getBaby();
+    if (!baby || !baby.birth) {
+      this.setData({
+        growStats: [],
+        bannerT: '请先录入宝宝资料',
+        bannerS: '录入出生日期后，才能按 WHO 标准评估生长百分位',
+        interp: null,
+        whoHint: ''
+      });
+      return;
+    }
+    // 早产/超龄提示
+    var cw = who.correctedWeeksOf(baby.gestWeeks);
+    var hint = '';
+    if (cw) {
+      var cM = who.ageMonthsCorrected(baby.birth, util.todayStr(), baby.gestWeeks);
+      hint = '早产 ' + baby.gestWeeks + ' 周：百分位按矫正月龄 ' + (cM || 0).toFixed(1) + ' 月算（2 岁后不再校正）';
+    } else {
+      var am = who.ageMonths(baby.birth, util.todayStr());
+      if (am != null && am > who.MAX_MONTH) hint = '宝宝已超过 5 岁，WHO 0–5 岁标准不再适用';
+    }
+    this.setData({ whoHint: hint });
     var growth = store.getGrowth();
     this._calcStats(baby, growth);
     var that = this;
@@ -87,24 +192,33 @@ Page({
   },
 
   _calcStats(baby, growth) {
-    var labels = { weight: '体重', height: '身高', head: '头围' };
-    var stats = ['weight', 'height', 'head'].map(function (k) {
+    var labels = { weight: '体重', height: '身高', head: '头围', bmi: 'BMI' };
+    var stats = ['weight', 'height', 'head', 'bmi'].map(function (k) {
       var meta = growth[k];
-      var last = meta.pts[meta.pts.length - 1];
+      var pts = (meta && meta.pts) || [];
+      if (!pts.length) {
+        return { label: labels[k], value: '--', unit: (meta && meta.unit) || '', band: '未记录', cls: 'low', pct: 0 };
+      }
+      var last = pts[pts.length - 1];
       var dateStr = util.addDays(baby.birth, last[0]);
-      var r = who.growthPct(baby.birth, dateStr, last[1], k);
+      var r = who.growthPct(baby.birth, dateStr, last[1], k, baby.gender, baby.gestWeeks);
       var band = r ? who.pctLabel(r.p) + ' · ' + r.band : '--';
       var cls = 'good';
       if (r) { if (r.p < 15) cls = 'low'; else if (r.p > 85) cls = 'warn'; }
-      return { label: labels[k], value: last[1], unit: meta.unit, band: band, cls: cls };
+      return { label: labels[k], value: last[1], unit: meta.unit, band: band, cls: cls, pct: r ? Math.round(r.p) : 0 };
     });
     // banner 用当前指标
     var meta = growth[this.data.curGrow];
-    var last = meta.pts[meta.pts.length - 1];
-    var dateStr = util.addDays(baby.birth, last[0]);
-    var r = who.growthPct(baby.birth, dateStr, last[1], this.data.curGrow);
-    var bannerT = r ? (who.pctLabel(r.p) + ' · ' + r.band) : '暂无数据';
-    var bannerS = r ? (meta.label + ' ' + last[1] + meta.unit + ' · 生长' + r.band) : '请先记录生长数据';
+    var pts = (meta && meta.pts) || [];
+    var bannerT = '暂无数据';
+    var bannerS = '还没有' + ((meta && meta.label) || '生长') + '记录';
+    if (pts.length) {
+      var last = pts[pts.length - 1];
+      var dateStr = util.addDays(baby.birth, last[0]);
+      var r = who.growthPct(baby.birth, dateStr, last[1], this.data.curGrow, baby.gender, baby.gestWeeks);
+      bannerT = r ? (who.pctLabel(r.p) + ' · ' + r.band) : '暂无数据';
+      bannerS = r ? (meta.label + ' ' + last[1] + meta.unit + ' · 生长' + r.band) : '请先记录生长数据';
+    }
     var interp = interpret.interpret(baby, growth);
     this.setData({ growStats: stats, bannerT: bannerT, bannerS: bannerS, interp: interp });
   },
@@ -122,14 +236,14 @@ Page({
     var pts = [];
     meta.pts.forEach(function (p) {
       var dateStr = util.addDays(baby.birth, p[0]);
-      var r = who.growthPct(baby.birth, dateStr, p[1], this.data.curGrow);
-      if (r && r.ageM >= 0 && r.ageM <= 24) pts.push({ x: r.ageM, v: p[1], r: r });
+      var r = who.growthPct(baby.birth, dateStr, p[1], this.data.curGrow, baby.gender, baby.gestWeeks);
+      if (r && r.ageM >= 0 && r.ageM <= who.MAX_MONTH) pts.push({ x: r.ageM, v: p[1], r: r });
     }.bind(this));
 
     // xMax：横轴取「今天月龄」与「最后数据点月龄」的较大者，留 6% 右余量
-    var todayAge = who.ageMonths(baby.birth, util.todayStr());
+    var todayAge = who.ageMonthsCorrected(baby.birth, util.todayStr(), baby.gestWeeks);
     var xMax = Math.max(todayAge || 1, pts.length ? pts[pts.length - 1].x : 1);
-    xMax = Math.min(24, Math.max(1, xMax * 1.06));
+    xMax = Math.min(who.MAX_MONTH, Math.max(1, xMax * 1.06));
     function X(ageM) { return padL + (ageM / xMax) * (VW - padL - padR); }
 
     // 采样 5 条百分位曲线
@@ -139,8 +253,7 @@ Page({
       var seg = [];
       for (var k = 0; k <= SEG; k++) {
         var am = xMax * k / SEG;
-        var lms = who.lmsAt(this.data.curGrow, am);
-        if (lms) { var v = who.lmsX(lms, pz.z); seg.push([am, v]); yAll.push(v); }
+        var lms = who.lmsAt(this.data.curGrow, am, baby.gender);        if (lms) { var v = who.lmsX(lms, pz.z); seg.push([am, v]); yAll.push(v); }
       }
       return { p: pz.p, seg: seg };
     }.bind(this));
@@ -151,7 +264,8 @@ Page({
 
     // 网格线（3 段）
     ctx.strokeStyle = c.line; ctx.lineWidth = 1;
-    ctx.fillStyle = '#AAB39F'; ctx.font = Math.round(9 * sx) + 'px sans-serif'; ctx.textAlign = 'right';
+    // 轴文字颜色走主题变量（原来写死 #AAB39F，个别主题下发灰看不清）
+    ctx.fillStyle = c.ink3 || '#AAB39F'; ctx.font = Math.round(9 * sx) + 'px sans-serif'; ctx.textAlign = 'right';
     for (var gi = 0; gi <= 3; gi++) {
       var gv = mn + (mx - mn) * gi / 3;
       var gy = Y(gv, mn, mx) * sy;
@@ -173,7 +287,7 @@ Page({
       ctx.setLineDash([]);
       // 右端标签
       var lastSeg = cv.seg[cv.seg.length - 1];
-      ctx.fillStyle = cv.p === 50 ? c.leaf : '#AAB39F';
+      ctx.fillStyle = cv.p === 50 ? c.leaf : (c.ink3 || '#AAB39F');
       ctx.textAlign = 'left';
       ctx.fillText('P' + cv.p, (VW - padR + 4) * sx, Y(lastSeg[1], mn, mx) * sy + 3 * sy);
     });
@@ -194,24 +308,49 @@ Page({
     }
 
     // 月龄刻度
-    ctx.fillStyle = '#AAB39F'; ctx.textAlign = 'center';
-    var mStep = xMax <= 6 ? 1 : (xMax <= 12 ? 2 : 3);
+    ctx.fillStyle = c.ink3 || '#AAB39F'; ctx.textAlign = 'center';
+    var mStep = xMax <= 6 ? 1 : (xMax <= 12 ? 2 : (xMax <= 24 ? 3 : (xMax <= 36 ? 6 : 12)));
     for (var m = 0; m <= xMax; m += mStep) {
       ctx.fillText(m + '月', X(m) * sx, (VH - padB + 14) * sy);
     }
   },
 
   /* ============ 成长计划：疫苗 / 运动发育 ============ */
+  // 新家庭未录入宝宝资料时，统一引导到「我的」并自动打开资料表单
+  _requireBaby() {
+    if (store.getBaby()) return true;
+    try { wx.setStorageSync('bbg_open_baby', '1'); } catch (e) {}
+    wx.switchTab({ url: '/pages/me/me' });
+    return false;
+  },
+
   refreshPlan() {
     var baby = store.getBaby();
+    if (!baby || !baby.birth) {
+      this.setData({ growthStat: '待录入资料', vacStat: '--', motorStat: '--' });
+      return;
+    }
     var growth = store.getGrowth();
-    var vac = store.getVaccine();
-    var motor = store.getMotor();
+    var motorDone = store.getMotor();
 
-    var nv = plan.nextVaccine(baby.birth, vac);
-    var vacStat = nv ? ('下次 · ' + shortName(nv.name) + ' ' + md(nv.expectedDate)) : '全部完成';
+    // 疫苗：优先显示「今天该打」，否则显示下一针
+    var vacStat = '未设置方案';
+    try {
+      var ctx = this._vacCtx();
+      var sched = vaccine.buildSchedule({
+        birth: baby.birth, scheme: ctx.planData.scheme, custom: ctx.planData.custom,
+        dates: ctx.planData.dates, doneMap: ctx.done
+      });
+      var due = vaccine.dueToday(sched);
+      var nd = vaccine.nextDose(sched);
+      if (due.length) vacStat = '今天该打 · ' + shortName(due[0].name);
+      else if (nd) vacStat = '下次 · ' + shortName(nd.name) + ' ' + md(nd.dueDate);
+      else vacStat = '全部完成';
+    } catch (e) {
+      console.warn('[grow] 疫苗排期失败', e);
+    }
 
-    var cats = plan.motorList(baby.birth, motor);
+    var cats = motor.motorList(baby.birth, motorDone);
     var pending = [];
     cats.forEach(function (cat) { cat.items.forEach(function (it) { if (!it.done && !it.overdue) pending.push(it); }); });
     var motorStat = pending.length ? pending.slice(0, 2).map(function (x) { return x.name; }).join(' · ') : '全部达成';
@@ -225,36 +364,207 @@ Page({
     this.setData({ growthStat: growthStat, vacStat: vacStat, motorStat: motorStat });
   },
 
-  openVaccine() {
+  /* ============ 疫苗方案 ============ */
+  // 统一取数：旧版 18 条记录先迁移到新剂次 key，方案缺省用「免费基础」
+  _vacCtx() {
     var baby = store.getBaby();
-    var vac = store.getVaccine();
-    var list = plan.vaccineList(baby.birth, vac);
-    var nv = plan.nextVaccine(baby.birth, vac);
+    var done = vaccine.migrateDone(store.getVaccine());
+    var planData = store.getVaccinePlan();
+    if (!planData) planData = { scheme: 'free', custom: [], dates: {} };
+    planData.custom = planData.custom || [];
+    planData.dates = planData.dates || {};
+    if (!planData.scheme) planData.scheme = 'free';
+    return { baby: baby, planData: planData, done: done };
+  },
+
+  openVaccine() {
+    if (!this._requireBaby()) return;
+    var ctx = this._vacCtx();
+    // 旧记录迁移一次，避免每次重算
+    var rawDone = store.getVaccine();
+    if (JSON.stringify(rawDone) !== JSON.stringify(ctx.done)) store.setVaccine(ctx.done);
+
+    var birth = ctx.baby.birth;
+    var sched = vaccine.buildSchedule({
+      birth: birth, scheme: ctx.planData.scheme, custom: ctx.planData.custom,
+      dates: ctx.planData.dates, doneMap: ctx.done
+    });
+    var summaries = vaccine.schemeSummaries(birth);
+    var cur = null;
+    summaries.forEach(function (s) { if (s.id === ctx.planData.scheme) cur = s; });
+
+    // 追加疫苗：当前方案之上额外选的整套产品
+    var extraNames = [];
+    (ctx.planData.custom || []).forEach(function (id) {
+      var p = vaccine.productById(id);
+      if (p) extraNames.push(p.name.replace(/（.*?）/, ''));
+    });
+
+    // 首次还没选过方案时展开方案卡；选过之后收起成一个按钮
+    var shouldOpen = this.data.vacSchemeOpen;
+    if (ctx.planData.chosen !== true) shouldOpen = true;
+
     this.setData({
       sheetType: 'vaccine',
-      vacNext: nv,
-      vacPending: list.filter(function (v) { return !v.done; }),
-      vacDone: list.filter(function (v) { return v.done; }),
+      vacScheme: ctx.planData.scheme,
+      vacSchemeName: ctx.planData.scheme === 'custom'
+        ? ('自定义' + (ctx.planData.custom.length ? '（' + ctx.planData.custom.length + ' 种）' : ''))
+        : (cur ? cur.name : '免费基础'),
+      vacSchemeOpen: shouldOpen,
+      vacSummaries: summaries,
+      vacStats: sched.stats,
+      vacItems: sched.items.filter(function (x) { return !x.done; }),
+      vacDoneList: sched.items.filter(function (x) { return x.done; }),
+      vacDueToday: vaccine.dueToday(sched),
+      vacCustomAll: vaccine.customCatalog(ctx.planData.custom, vaccine.schemeProductIds(ctx.planData.scheme)),
+      vacCustomCount: ctx.planData.custom.length,
+      vacExtraText: extraNames.join('、'),
       vacDoneOpen: false
     });
   },
 
-  toggleVacDone(e) {
-    var key = e.currentTarget.dataset.k;
-    var vac = store.getVaccine();
-    if (vac[key]) delete vac[key]; else vac[key] = util.todayStr();
-    store.setVaccine(vac);
+  toggleVacScheme() {
+    this.setData({ vacSchemeOpen: !this.data.vacSchemeOpen });
+  },
+
+  chooseVacScheme(e) {
+    var id = e.currentTarget.dataset.id;
+    var ctx = this._vacCtx();
+    ctx.planData.scheme = id;
+    ctx.planData.chosen = true;
+    // 新方案已经包含的疫苗，从「追加」里剔掉，避免出现“已追加但等于没追”的情况
+    var base = vaccine.schemeProductIds(id);
+    ctx.planData.custom = (ctx.planData.custom || []).filter(function (pid) {
+      return base.indexOf(pid) < 0;
+    });
+    store.setVaccinePlan(ctx.planData);
+    this.setData({ vacSchemeOpen: false });
+    this.openVaccine();
+    this.refreshPlan();
+    if (id === 'custom') this.toast('到「追加疫苗」里挑选，生成自己的方案');
+  },
+
+  // 追加/移除某个疫苗（任何方案都能追加）
+  toggleCustomProduct(e) {
+    var id = e.currentTarget.dataset.id;
+    var ctx = this._vacCtx();
+    // 方案里已经有的不重复追加
+    if (vaccine.schemeProductIds(ctx.planData.scheme).indexOf(id) >= 0) {
+      this.toast('当前方案已包含这支疫苗');
+      return;
+    }
+    var list = ctx.planData.custom.slice();
+    var i = list.indexOf(id);
+    var product = vaccine.productById(id);
+    if (i >= 0) {
+      list.splice(i, 1);
+      this.toast('已移除 ' + (product ? product.name : ''));
+    } else {
+      list.push(id);
+      this.toast('已追加 ' + (product ? product.name : ''));
+    }
+    ctx.planData.custom = list;
+    ctx.planData.chosen = true;
+    store.setVaccinePlan(ctx.planData);
     this.openVaccine();
     this.refreshPlan();
   },
 
+  openVacAdd() { this.setData({ showVacAdd: true }); },
+  closeVacAdd() { this.setData({ showVacAdd: false }); },
+
+  // 改日期：已接种改「实际接种日」，未接种改「计划日」
+  onVacDate(e) {
+    var key = e.currentTarget.dataset.k;
+    var val = e.detail.value;
+    if (!key || !val) return;
+    var done = vaccine.migrateDone(store.getVaccine());
+    if (done[key]) {
+      done[key] = val;
+      store.setVaccine(done);
+    } else {
+      var planData = store.getVaccinePlan() || { scheme: 'free', custom: [], dates: {} };
+      planData.dates = planData.dates || {};
+      planData.dates[key] = val;
+      store.setVaccinePlan(planData);
+    }
+    this.openVaccine();
+    this.refreshPlan();
+    this.toast('日期已改为 ' + val);
+  },
+
+  toggleVacDone(e) {
+    var key = e.currentTarget.dataset.k;
+    var done = vaccine.migrateDone(store.getVaccine());
+    if (done[key]) {
+      // 取消勾选：直接撤销，不弹注意事项
+      delete done[key];
+      store.setVaccine(done);
+      this.openVaccine();
+      this.refreshPlan();
+      return;
+    }
+    // 勾选完成前先取到这一剂的信息（openVaccine 后列表会重建）
+    var hit = null;
+    (this.data.vacItems || []).forEach(function (x) { if (x.key === key) hit = x; });
+    done[key] = util.todayStr();
+    store.setVaccine(done);
+    this.openVaccine();
+    this.refreshPlan();
+    if (hit) {
+      this.setData({
+        vacCare: vaccine.aftercareFor(hit.productId, hit.label),
+        showVacCare: true
+      });
+    }
+  },
+
+  closeVacCare() { this.setData({ showVacCare: false }); },
+
   toggleVacOpen() { this.setData({ vacDoneOpen: !this.data.vacDoneOpen }); },
 
-  openMotor() {
+  // 当天到接种日：每天最多提醒一次（退出小程序再进也不会重复弹）
+  checkVaccineDue() {
     var baby = store.getBaby();
-    var motor = store.getMotor();
-    this.setData({ sheetType: 'motor', motorCats: plan.motorList(baby.birth, motor) });
+    if (!baby || !baby.birth) return;
+    var today = util.todayStr();
+    if (store.getVaccineRemind() === today) return;
+    var ctx = this._vacCtx();
+    var sched = vaccine.buildSchedule({
+      birth: baby.birth, scheme: ctx.planData.scheme, custom: ctx.planData.custom,
+      dates: ctx.planData.dates, doneMap: ctx.done, today: today
+    });
+    var due = vaccine.dueToday(sched, today);
+    if (!due.length) return;
+    store.setVaccineRemind(today);
+    var names = due.map(function (x) { return x.name + ' · ' + x.label; }).join('、');
+    var that = this;
+    wx.showModal({
+      title: '今天该打疫苗了',
+      content: names + '。记得带上接种证，具体以接种门诊安排为准。',
+      confirmText: '去查看',
+      cancelText: '知道了',
+      success: function (res) { if (res.confirm) that.openVaccine(); }
+    });
   },
+
+  openMotor() {
+    if (!this._requireBaby()) return;
+    var baby = store.getBaby();
+    this.setData({ sheetType: 'motor', motorCats: motor.motorList(baby.birth, store.getMotor()) });
+  },
+
+  // 每个动作怎么练：文字步骤 + 示意图
+  openMotorHow(e) {
+    var key = e.currentTarget.dataset.k;
+    var c = this.data.c || {};
+    var dark = store.getDark();
+    var colors = { ink: dark ? '#EAE6D6' : '#3C4A3A', accent: dark ? '#EBC269' : '#E8B13A' };
+    var how = motor.trainingFor(key, colors);
+    if (how) this.setData({ motorHow: how, showMotorHow: true });
+  },
+
+  closeMotorHow() { this.setData({ showMotorHow: false }); },
 
   toggleMotor(e) {
     var key = e.currentTarget.dataset.k;
@@ -267,6 +577,7 @@ Page({
 
   /* ============ 生长数据录入 ============ */
   openGrowth() {
+    if (!this._requireBaby()) return;
     var baby = store.getBaby();
     var growth = store.getGrowth();
     var wpts = growth.weight.pts || [];
@@ -285,7 +596,7 @@ Page({
   saveGrowth() {
     var f = this.data.growthForm;
     var baby = store.getBaby();
-    if (!baby.birth) { this.toast('请先在「我的」里填写出生日期'); return; }
+    if (!baby || !baby.birth) { this.toast('请先在「我的」里填写出生日期'); return; }
     var w = parseFloat(f.weight), h = parseFloat(f.height), hc = parseFloat(f.head);
     if (!isFinite(w) && !isFinite(h) && !isFinite(hc)) { this.toast('请至少填写一项数据'); return; }
     if (!f.date) { this.toast('请选择测量日期'); return; }
@@ -316,6 +627,7 @@ Page({
   },
 
   closeSheet() { this.setData({ sheetType: '' }); },
+  noop() {},
 
   toast(msg) {
     var that = this;

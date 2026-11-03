@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "记录",
-  "usingComponents": {}
+  "usingComponents": {
+    "save-feedback": "/components/save-feedback/index"
+  }
 }

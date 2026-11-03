@@ -4,8 +4,8 @@
 var who = require('./who');
 var util = require('./util');
 
-var LABELS = { weight: '体重', height: '身高', head: '头围' };
-var UNITS = { weight: 'kg', height: 'cm', head: 'cm' };
+var LABELS = { weight: '体重', height: '身高', head: '头围', bmi: 'BMI' };
+var UNITS = { weight: 'kg', height: 'cm', head: 'cm', bmi: 'kg/m²' };
 
 // 参考文献（真实权威来源，仅作标注）
 var REFS = [
@@ -43,8 +43,8 @@ function trendOf(baby, meta, k) {
   var pts = meta.pts;
   if (!pts || pts.length < 2) return null;
   var prev = pts[pts.length - 2], last = pts[pts.length - 1];
-  var r1 = who.growthPct(baby.birth, util.addDays(baby.birth, prev[0]), prev[1], k);
-  var r2 = who.growthPct(baby.birth, util.addDays(baby.birth, last[0]), last[1], k);
+  var r1 = who.growthPct(baby.birth, util.addDays(baby.birth, prev[0]), prev[1], k, baby.gender, baby.gestWeeks);
+  var r2 = who.growthPct(baby.birth, util.addDays(baby.birth, last[0]), last[1], k, baby.gender, baby.gestWeeks);
   if (!r1 || !r2) return null;
   var d = r2.p - r1.p;
   if (Math.abs(d) < 10) return '生长曲线沿自身百分位轨道平稳上升，趋势正常。';
@@ -80,14 +80,51 @@ function buildAdvice(items) {
   return adv;
 }
 
+// 体重-身长/身高：同一天有体重和身长时给一条「匀称度」解读
+function wflItem(baby, growth) {
+  var wPts = (growth.weight && growth.weight.pts) || [];
+  var hMap = {};
+  ((growth.height && growth.height.pts) || []).forEach(function (p) {
+    if (p && p.length >= 2 && p[1] > 0) hMap[p[0]] = p[1];
+  });
+  var best = null;
+  wPts.forEach(function (p) {
+    if (p && p.length >= 2 && hMap[p[0]]) best = { day: p[0], w: p[1], h: hMap[p[0]] };
+  });
+  if (!best) return null;
+  var dateStr = util.addDays(baby.birth, best.day);
+  var am = who.ageMonthsCorrected(baby.birth, dateStr, baby.gestWeeks);
+  var r = who.wflPct(baby.gender, best.h, best.w, am);
+  if (!r) return null;
+  var isH = r.type === 'wfh';
+  var ref = (isH ? '身高 ' : '身长 ') + best.h + 'cm 时体重 ' + best.w + 'kg，处于同' +
+    (isH ? '身高' : '身长') + '第 ' + Math.min(99, Math.round(r.p)) + ' 百分位（' + r.band + '）。';
+  var text;
+  if (r.p < 3) text = ref + '明显低于同身长/身高的参考范围，可能提示近期营养不足，建议尽快咨询儿保医生。';
+  else if (r.p < 15) text = ref + '略低于同身长/身高的参考范围，建议关注近期进食量，2～4 周后复测。';
+  else if (r.p <= 85) text = ref + '与同身长/身高的宝宝相比比例匀称，属正常范围。';
+  else if (r.p <= 97) text = ref + '略高于同身长/身高的参考范围，注意避免过度喂养，观察体重增长速度。';
+  else text = ref + '明显高于同身长/身高的参考范围，建议咨询医生评估喂养与遗传因素。';
+  return {
+    key: 'wfl',
+    label: isH ? '体重-身高' : '体重-身长',
+    value: best.w, unit: 'kg',
+    pct: Math.round(r.p), band: r.band,
+    text: text,
+    trend: null
+  };
+}
+
 // 主入口：baby + growth（store.getGrowth() 结构）→ 解读对象
 function interpret(baby, growth) {
-  var items = ['weight', 'height', 'head'].map(function (k) {
+  var dims = ['weight', 'height', 'head'];
+  if (growth.bmi && growth.bmi.pts && growth.bmi.pts.length) dims.push('bmi');
+  var items = dims.map(function (k) {
     var meta = growth[k];
     if (!meta || !meta.pts || !meta.pts.length) return null;
     var last = meta.pts[meta.pts.length - 1];
     var dateStr = util.addDays(baby.birth, last[0]);
-    var r = who.growthPct(baby.birth, dateStr, last[1], k);
+    var r = who.growthPct(baby.birth, dateStr, last[1], k, baby.gender, baby.gestWeeks);
     if (!r) return null;
     return {
       key: k, label: LABELS[k], value: last[1], unit: UNITS[k],
@@ -96,6 +133,9 @@ function interpret(baby, growth) {
       trend: trendOf(baby, meta, k)
     };
   }).filter(Boolean);
+
+  var extra = wflItem(baby, growth);
+  if (extra) items.push(extra);
 
   if (!items.length) return null;
 

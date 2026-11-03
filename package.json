@@ -2,7 +2,15 @@
   "name": "baby-care-garden-miniprogram",
   "version": "1.0.0",
   "description": "生长花园 · 宝宝喂养台小程序",
-  "dependencies": {
-    "@tencent-ai/workbuddy-cloud-sdk": "dev"
+  "scripts": {
+    "sync:config": "node scripts/sync-config.js",
+    "check:config": "node scripts/sync-config.js --check",
+    "minitest:check": "node scripts/minitest/cli.js check",
+    "minitest:tasks": "node scripts/minitest/cli.js tasks",
+    "minitest:preview": "node scripts/minitest/cli.js preview",
+    "minitest:submit": "node scripts/minitest/cli.js submit",
+    "minitest:status": "node scripts/minitest/cli.js status",
+    "minitest:report": "node scripts/minitest/cli.js report",
+    "minitest:test": "node --test scripts/minitest/test/api.test.js"
   }
 }

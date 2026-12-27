@@ -107,7 +107,8 @@ function distribution(records, days) {
 function anniversaries(birth, today) {
   if (!birth) return null;
   today = today || util.todayStr();
-  var days = util.daysBetween(birth, today);
+  // 出生当天算第 1 天
+  var days = util.dayOfLife(birth, today);
 
   // 百天 = 出生当天算第 1 天，第 100 天是 birth + 99 天
   var left = util.daysBetween(today, util.addDays(birth, 99));
@@ -285,5 +286,9 @@ module.exports = {
   milkOfDay: milkOfDay,
   feedCountOfDay: feedCountOfDay,
   feedGapsOfDay: feedGapsOfDay,
-  trendOf: trendOf
+  trendOf: trendOf,
+  // 口径判定一并导出：问一问「结合我的记录分析」（utils/insight.js）复用同一套
+  // 「什么算一次喂养」规则，保证与首页倒计时、花园月报数字一致（不许各写各的）
+  isFeeding: isFeeding,
+  isIntakeFeed: isIntakeFeed
 };

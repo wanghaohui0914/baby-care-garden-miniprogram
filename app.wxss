@@ -80,9 +80,17 @@
 }
 
 /* ---------- 7. 基础 ---------- */
-/* page 背景用静态字面量（不用 var(--bg)，因为主题 token 定义在 .app 子节点上，
-   page 解析不到）。暗色时由 utils/theme.js 的 applyChrome() 调用 wx.setBackgroundColor
-   同步窗口背景，避免手动深色时页面外围仍是浅色。 */
+/* page 底色钉死成浅米色（方案 B，2026-12-01 定）。
+   原因：切页时微信客户端会先建空 webview，那一帧的底色由「手机系统明暗」决定，
+   App 改不了（wx.setBackgroundColor 只影响窗口背景，够不到这层）。既然那一帧不可控，
+   就把 page 自己铺成不透明浅色 —— 第一帧直接由我们的 WXSS 画出来，浅色档全程零闪。
+   代价（已知并接受）：深色档（含跟随系统的深色）会先闪一帧浅米色，约一帧时长。
+
+   两条硬约束，改这里之前先看：
+   1) 绝对不要再加 @media (prefers-color-scheme: dark){ page{...} } ——
+      它只认系统明暗，系统深色 + 手动浅色时会把它铺成深绿，正是当初"闪深色"的元凶；
+   2) 原生 darkmode 已在 app.json 关掉，theme.json 不再参与配色（否则原生会按系统
+      把窗口/页面底色写回深色，同样会把浅色档带成闪深色）。 */
 page{
   background:#F3EFE4;
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;
@@ -91,6 +99,9 @@ page{
 }
 .app{
   min-height:100vh;
+  /* 先兜一层纯色，再叠渐变：万一某个 --glow-* 变量没就绪导致整条 background 失效，
+     也还有 --bg 兜住，不会露出白底 */
+  background-color:var(--bg, #F3EFE4);
   /* 根节点兜底文字色：深色下未单独设色的文本也能继承到浅色字 */
   color:var(--ink);
   background:
@@ -294,15 +305,35 @@ page{
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
-/* ---------- 20. 撤销条 undo ---------- */
-.undo{
-  position:fixed;left:36rpx;right:36rpx;bottom:calc(200rpx + env(safe-area-inset-bottom));
-  background:var(--card);border:1rpx solid var(--line);border-radius:28rpx;
-  padding:22rpx 28rpx;display:flex;align-items:center;justify-content:space-between;
-  box-shadow:var(--shadow);z-index:70;
+/* ---------- 20. 录入面板的通用小件（睡眠/外出「先记开始、后补结束」共用） ---------- */
+/* 填时长 ⇄ 填结束时间：二选一开关，下面紧跟表单 */
+.mode-seg{margin-bottom:24rpx;}
+/* 勾选式提示：先记开始，稍后补结束 */
+.noend-chip{
+  display:flex;align-items:center;gap:12rpx;
+  padding:18rpx 22rpx;border-radius:20rpx;margin-top:16rpx;
+  background:var(--card-2);border:2rpx solid var(--line);
+  font-size:23rpx;color:var(--ink-2);line-height:1.5;
 }
-.undo .u-t{font-size:26rpx;color:var(--ink);}
-.undo .u-btn{font-size:26rpx;font-weight:800;color:var(--leaf);padding:8rpx 20rpx;}
+.noend-chip.on{background:var(--leaf-xxl);border-color:var(--leaf-l);color:var(--leaf-d);font-weight:700;}
+.noend-chip .ne-box{
+  width:32rpx;height:32rpx;border-radius:9rpx;flex:none;box-sizing:border-box;
+  border:2rpx solid var(--line-2);background:var(--card);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20rpx;font-weight:800;color:#fff;line-height:1;
+}
+.noend-chip.on .ne-box{background:var(--leaf);border-color:var(--leaf);}
+/* 时长预览 / 校验提示（如「睡眠 1 小时 20 分」「醒来时间要晚于入睡时间」） */
+.span-hint{font-size:22rpx;color:var(--ink-3);line-height:1.6;margin:14rpx 0 10rpx;}
+/* 面板里的次要链接（改用计时 / 补录 …） */
+.mode-switch{font-size:23rpx;font-weight:700;color:var(--leaf-d);text-align:center;padding:26rpx 0 4rpx;}
+.mode-switch:active{opacity:.6;}
+/* 日期/时间行下面紧跟的字段（备注等）：给一点上间距，别让 label 贴着上一行输入框 */
+.time-row + .field{margin-top:24rpx;}
+/* 第二行「结束时间」（醒来 / 回家）与上方日期行之间：.time-row 里的 .field 上下 margin 都是 0，不加会贴死 */
+.row-gap{margin-top:34rpx;}
+/* 弹层里紧贴「日期/时间」行之后的保存按钮：拉开间距，别和「此刻」挤在一起 */
+.sf-gap{display:block;margin-top:34rpx;}
 
 /* ---------- 21. 悬浮计时条 ftbar ---------- */
 .ftbar{

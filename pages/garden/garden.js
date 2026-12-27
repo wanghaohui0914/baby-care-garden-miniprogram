@@ -4,6 +4,7 @@ var icons = require('../../utils/icons.js');
 var themeCfg = require('../../utils/theme.js');
 var garden = require('../../utils/garden.js');
 var kb = require('../../utils/kb.js');
+var insight = require('../../utils/insight.js');
 var firstaid = require('../../utils/firstaid.js');
 var dailyInterp = require('../../utils/daily_interpret.js');
 var timeline = require('../../utils/timeline.js');
@@ -11,8 +12,12 @@ var poop = require('../../utils/poop.js');
 var sync = require('../../utils/sync.js');
 var babysync = require('../../utils/babysync.js');
 var pr = require('../../utils/pull-refresh.js');
+var share = require('../../utils/share.js');
 
 var HOT_QUERIES = ['几个月加辅食', '发烧怎么处理', '夜里老醒', '湿疹保湿', '要不要补维生素 D', '宝宝噎住了怎么办'];
+
+// 数值统一保留 1 位小数（指标卡与洞察文案同口径）
+function fmt1(x) { return (Math.round((x || 0) * 10) / 10).toFixed(1); }
 
 Page({
   data: {
@@ -52,6 +57,7 @@ Page({
   },
 
   onShow() {
+    themeCfg.syncWindowBg();
     var fam = store.familyCode();
     if (this._fam !== fam) {
       this._records = [];
@@ -106,7 +112,7 @@ Page({
     if (!babysync.enabled()) {
       return this.loadData();     // 本地模式：只重读本机，秒回（③ 的最短展示由状态机兜住）
     }
-    return sync.pullNow()
+    return sync.pullNow(true)
       .then(function () { return that.loadData(); })
       .then(function () {
         // loadData 自己吞异常（只置 loadError），这里补一次判定，下拉才能给到失败态
@@ -209,6 +215,15 @@ Page({
 
   /* ============ 数据 ============ */
   async loadData() {
+    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
+    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
+    if (!this._firstPaint) {
+      this._firstPaint = 1;
+      var _that = this;
+      var _run = function () { _that.loadData(); };
+      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
+      return;
+    }
     var baby = store.getBaby();
     var hasBaby = !!(baby && baby.birth);
     var today = util.todayStr();
@@ -435,20 +450,85 @@ Page({
     ctx.fillText('今天', w - padR, h - 6);
   },
 
+  /* ============ 结合我的记录分析（近 7 天纯规则洞察） ============ */
+  // 打开即分析：不联网、不接模型，全部走 utils/insight.js 的静态规则模板
+  async openInsight() {
+    var baby = store.getBaby();
+    var growth = store.getGrowth();
+    var list;
+    try {
+      list = await store.listRecords();
+    } catch (e) {
+      console.warn('[garden] 拉取记录失败', e);
+      this.toast('没拿到记录，稍后再试一次');
+      return;
+    }
+    var r = insight.analyze({ records: list, baby: baby, growth: growth });
+    var patch = { sheetType: 'insight', insEmpty: null, insSub: '', insCards: [], insList: [] };
+
+    if (!r.ok) {
+      // 没填生日：引导去「我的」补资料，不显示空列表
+      patch.insEmpty = {
+        title: '还不知道宝宝的生日',
+        text: '先去「我的」页填一下宝宝的出生日期，才能按月龄给出参考。',
+        btn: '去「我的」填写'
+      };
+      this.setData(patch);
+      return;
+    }
+    if (r.days === 0) {
+      // 一条记录都没有：给引导，不显示空列表
+      patch.insEmpty = {
+        title: '还没有记录',
+        text: '还没有任何记录，先记几天，规律才看得出来。',
+        btn: ''
+      };
+      this.setData(patch);
+      return;
+    }
+    if (r.days <= 2) {
+      // 记录太少：给引导，不显示空列表
+      patch.insEmpty = {
+        title: '记录还比较少',
+        text: '只有 ' + r.days + ' 天记录，先多记几天，规律才看得出来。',
+        btn: ''
+      };
+      this.setData(patch);
+      return;
+    }
+
+    var m = r.metrics;
+    // 没记的类别给「—」（缺失≠0，不显示成 0 误导人）
+    function card(v, u, label) { return { v: v == null ? '—' : fmt1(v), u: v == null ? '' : u, label: label }; }
+    // 奶量卡：有瓶喂/配方给奶量，只有亲喂给亲喂时长，都没有给「—」
+    var milkCard;
+    if (m.mlPerDay > 0) milkCard = { v: String(m.mlPerDay), u: 'ml/天', label: '日均奶量' };
+    else if (m.breastMinPerDay > 0) milkCard = { v: String(m.breastMinPerDay), u: '分钟/天', label: '日均亲喂时长' };
+    else milkCard = { v: '—', u: '', label: '日均奶量' };
+
+    patch.insSub = (r.ageDesc ? r.ageDesc + ' · ' : '') + '近 ' + r.days + ' 天有记录';
+    patch.insCards = [
+      card(m.feedPerDay, '次/天', '日均喂养次数'),
+      milkCard,
+      card(m.sleepHoursPerDay, '小时/天', '日均睡眠'),
+      card(m.diaperPerDay, '次/天', '日均尿布')
+    ];
+    patch.insList = r.insights;
+    this.setData(patch);
+  },
+
   /* ============ sheets ============ */
   closeSheet() { this.setData({ sheetType: '' }); },
   noop() {},
 
-  goMe() { wx.switchTab({ url: '/pages/me/me' }); },
-
-  onShareAppMessage() {
-    var baby = store.getBaby();
-    var name = (baby && baby.name) ? (baby.name + '的花园') : '生长花园';
-    return {
-      title: name + ' · 育儿急救与知识库',
-      path: '/pages/garden/garden'
-    };
+  goMe() {
+    // 先收 sheet 再跳：否则从「我的」返回时 insight sheet 还开着（QA-05）
+    this.setData({ sheetType: '' });
+    wx.switchTab({ url: '/pages/me/me' });
   },
+
+  onShareAppMessage() { return share.msg('garden'); },
+  onShareTimeline() { return share.timeline('garden'); },
 
   toast(msg) {
     var that = this;

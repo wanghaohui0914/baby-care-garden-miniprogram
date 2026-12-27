@@ -124,14 +124,27 @@ function mergeGrowth(local, server) {
 
 /* ============================ 疫苗 ============================ */
 
-// 本地 {剂次key: 'YYYY-MM-DD'} → 记录（key 作主键）
+// 一剂记录归一化：老数据是 'YYYY-MM-DD'，1.11.0 起可能是 {date, clinic, batch, note}
+function doseOf(v) {
+  if (!v) return { date: '', clinic: '', batch: '', note: '' };
+  if (typeof v === 'string') return { date: v.slice(0, 10), clinic: '', batch: '', note: '' };
+  return {
+    date: String(v.date || v.doneDate || '').slice(0, 10),
+    clinic: v.clinic || '', batch: v.batch || '', note: v.note || ''
+  };
+}
+
+// 本地 {剂次key: 'YYYY-MM-DD' | {date,clinic,batch,note}} → 记录（key 作主键）
 function vaccineToOps(prev, next) {
   var a = prev || {}, b = next || {}, ops = [];
   Object.keys(b).forEach(function (k) {
-    var date = (b[k] || '').slice(0, 10);
-    if (!date) return;
-    ops.push({ key: 'vaccineStatus', id: k, op: 'upsert',
-               data: { key: k, done: true, date: date } });
+    var d = doseOf(b[k]);
+    if (!d.date) return;
+    var data = { key: k, done: true, date: d.date };
+    if (d.clinic) data.clinic = d.clinic;
+    if (d.batch) data.batch = d.batch;
+    if (d.note) data.note = d.note;
+    ops.push({ key: 'vaccineStatus', id: k, op: 'upsert', data: data });
   });
   Object.keys(a).forEach(function (k) {
     if (!b[k]) ops.push({ key: 'vaccineStatus', id: k, op: 'delete', data: null });
@@ -139,13 +152,18 @@ function vaccineToOps(prev, next) {
   return ops;
 }
 
+// 云端记录 → 本地。带门诊/批号/反应的值存成对象，只有日期的仍存字符串（与老版本互通）
 function vaccineFromRecords(list) {
   var out = {};
   (list || []).forEach(function (r) {
     if (!r) return;
     var k = r.key || r.id;
     if (!k || !r.done) return;
-    out[k] = (r.date || '').slice(0, 10);
+    var d = doseOf(r);
+    if (!d.date) return;
+    out[k] = (d.clinic || d.batch || d.note)
+      ? { date: d.date, clinic: d.clinic, batch: d.batch, note: d.note }
+      : d.date;
   });
   return out;
 }

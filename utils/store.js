@@ -98,11 +98,20 @@ function getThemeMode() {
 function setThemeMode(m) {
   wx.setStorageSync('bbg_themeMode', (m === 'light' || m === 'dark') ? m : 'auto');
 }
+// 系统当前是否深色。
+// 注意：app.json 已关掉 darkmode（原生自动换肤会按 theme.json 把窗口背景写成深色，
+// 手动选浅色时切页就会闪一下深色），所以这里不依赖 darkmode 开关，直接读系统字段；
+// 个别客户端关掉 darkmode 后可能不回 theme 字段，用上次记录的值兜底，避免"跟随系统"忽然变浅色。
 function systemDark() {
   try {
     var info = wx.getAppBaseInfo ? wx.getAppBaseInfo() : wx.getSystemInfoSync();
-    return info.theme === 'dark';
-  } catch (e) { return false; }
+    if (info && typeof info.theme === 'string' && info.theme) {
+      var d = info.theme === 'dark';
+      try { wx.setStorageSync('bbg_sys_dark', d ? '1' : '0'); } catch (e) {}
+      return d;
+    }
+  } catch (e) {}
+  try { return wx.getStorageSync('bbg_sys_dark') === '1'; } catch (e) { return false; }
 }
 // 当前实际是否为暗色（手动档直接生效，auto 跟随系统）
 function getDark() {
@@ -503,16 +512,35 @@ function _srvPlanWins(srv, loc) {
 function getVaccineRemind() { return _read(_k('bbg_vaccine_remind')) || ''; }
 function setVaccineRemind(dateStr) { _write(_k('bbg_vaccine_remind'), dateStr || ''); }
 
+// 入园查验的长期提醒：记已弹过的节点 {g180:'2026-05-01', ...}，每个节点一辈子只弹一次
+function getVaccineGate() {
+  var v = _read(_k('bbg_vaccine_gate'));
+  return (v && typeof v === 'object') ? v : {};
+}
+function setVaccineGate(map) { _write(_k('bbg_vaccine_gate'), map || {}); }
+
 /* ============ 记录（babysync 云端 + 本地双轨） ============ */
 // 记录列表在内存里缓存 1s：避免一次页面渲染里多次 getStorageSync 大数组；
-// 其它运行环境（skills 分包）直接写 bbg_records 时，最多 1s 后自动失效。
+// 其它运行环境（如本地脚本）直接写 bbg_records 时，最多 1s 后自动失效。
 var _recCache = null;
 var _recCacheAt = 0;
 function _localRecords() {
   if (_recCache && Date.now() - _recCacheAt < 1000) return _recCache;
   _recCache = wx.getStorageSync('bbg_records') || [];
   _recCacheAt = Date.now();
+  _refreshDerivedText(_recCache);
   return _recCache;
+}
+
+// 标题/副标题是派生字段：展示文案改版后，老记录里存着的旧文案要跟着重算，
+// 否则「母乳 · 双侧」还在用旧版只写总时长的副标题（云端下发的记录本来就重算，本地存量补一次）
+function _refreshDerivedText(list) {
+  (list || []).forEach(function (r) {
+    if (!r || r.type !== 'feed' || r.kind !== 'breast') return;
+    if (!((r.durL || 0) > 0 && (r.durR || 0) > 0)) return;
+    var bs = mapper.buildTitleSub(r);
+    r.title = bs.title; r.sub = bs.sub;
+  });
 }
 function _saveLocalRecords(list) {
   _recCache = list;
@@ -868,8 +896,19 @@ function applyServer(data, ver) {
   if (data.vaccineStatus && data.vaccineStatus.length) {
     var lv = getVaccine();
     var sv = datamap.vaccineFromRecords(data.vaccineStatus);
+    var vc = require('./vaccine');
     var mv = {};
-    Object.keys(sv).forEach(function (k) { mv[k] = sv[k]; });
+    // 逐字段合并：日期以云端为准；门诊/批号/反应谁有就留谁的
+    // （另一台设备离线补录的批号，不该被一条只有日期的云端记录抹掉）
+    Object.keys(sv).forEach(function (k) {
+      var s = vc.doseOf(sv[k]), l = vc.doseOf(lv[k]);
+      mv[k] = vc.packDose({
+        date: s.date || l.date,
+        clinic: s.clinic || l.clinic,
+        batch: s.batch || l.batch,
+        note: s.note || l.note
+      });
+    });
     Object.keys(lv).forEach(function (k) { if (!mv[k]) mv[k] = lv[k]; });
     _write(_k('bbg_vaccine'), mv);
   }
@@ -987,6 +1026,7 @@ module.exports = {
   getMotor: getMotor, setMotor: setMotor,
   getVaccinePlan: getVaccinePlan, setVaccinePlan: setVaccinePlan,
   getVaccineRemind: getVaccineRemind, setVaccineRemind: setVaccineRemind,
+  getVaccineGate: getVaccineGate, setVaccineGate: setVaccineGate,
   listRecords: listRecords, listRecordsLocal: listRecordsLocal,
   addRecord: addRecord, removeRecord: removeRecord,
   updateRecord: updateRecord, restoreRecord: restoreRecord, importBackup: importBackup,

@@ -6,6 +6,7 @@ var sync = require('../../utils/sync.js');
 var cloudsync = require('../../utils/cloudsync.js');
 var util = require('../../utils/util.js');
 var pr = require('../../utils/pull-refresh.js');
+var share = require('../../utils/share.js');
 
 Page({
   data: {
@@ -46,6 +47,7 @@ Page({
   },
 
   onShow() {
+    themeCfg.syncWindowBg();
     // 从其他页回来，主题/暗色可能已变
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
@@ -93,7 +95,7 @@ Page({
       this._applyTheme();    // 本地模式：只重读本机，秒回（③ 的最短展示由状态机兜住）
       return;
     }
-    return sync.pullNow().then(function () { that._applyTheme(); });
+    return sync.pullNow(true).then(function () { that._applyTheme(); });
   },
 
   // 松手达阈值 → 触发刷新（scroll-view 的 bindrefresherrefresh）
@@ -298,7 +300,7 @@ Page({
     if (!babysync.enabled()) { this.toast('当前为本地模式，数据只存本机'); return; }
     wx.showLoading({ title: '同步中…', mask: true });
     var pushed = await sync.flush();
-    var pulled = await sync.pullNow();
+    var pulled = await sync.pullNow(true);
     var st = sync.status();
     wx.hideLoading();
     if (!pushed && st.pending > 0) {
@@ -422,6 +424,9 @@ Page({
     });
   },
 
+  onShareAppMessage() { return share.msg('me'); },
+  onShareTimeline() { return share.timeline('me'); },
+
   toast(msg) {
     var that = this;
     this.setData({ toastShow: true, toastMsg: msg });
@@ -432,7 +437,13 @@ Page({
 
 function calcMonthAge(baby) {
   if (!baby || !baby.birth) return '--';
-  var d = util.daysBetween(baby.birth, util.todayStr());
+  var today = util.todayStr();
+  var d = util.daysBetween(baby.birth, today);
   if (isNaN(d) || d < 0) return '--';
-  return Math.floor(d / 30) + '个月' + (d % 30) + '天';
+  // 按日历算整月（月末对齐），不再是 30 天一刀切
+  var p = util.monthAgeParts(baby.birth, today);
+  if (p.months < 0) return '--';
+  // 不满 1 个月：直接报天数，出生当天算第 1 天（与首页「第 N 天」同一口径）
+  if (p.months === 0) return '0个月' + (d + 1) + '天';
+  return p.months + '个月' + (p.days ? p.days + '天' : '');
 }

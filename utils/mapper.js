@@ -6,6 +6,7 @@
 // （careLogs/suppLogs/growth/baby 走 store 的独立偏好，后续接入）
 var util = require('./util');
 var poop = require('./poop.js');
+var span = require('./span.js');
 
 // 小程序 type -> babysync 键
 var TYPE_KEY = { feed: 'feeds', sleep: 'feeds', diaper: 'feeds', food: 'foodRecs', note: 'notes' };
@@ -33,17 +34,31 @@ function buildTitleSub(rec) {
   if (rec.type === 'feed') {
     var kind = rec.kind || 'breast';
     if (kind === 'breast') {
-      var hasL = (rec.durL || 0) > 0, hasR = (rec.durR || 0) > 0;
+      var durL = rec.durL || 0, durR = rec.durR || 0;
+      var hasL = durL > 0, hasR = durR > 0;
       var side = (hasL && hasR) ? '双侧' : (hasR ? '右侧' : '左侧');
-      return { title: '母乳 · ' + side, sub: withNote((rec.dur || 0) + ' 分钟') };
+      // 两侧都单独计过时：左/右各自时长 + 总时长都写出来（一侧没计就没有单独计时数据，
+      // 此时总时长就是那一侧，不必再重复一遍）
+      var total = (hasL && hasR) ? (durL + durR) : (rec.dur || durL + durR);
+      var subText = (hasL && hasR)
+        ? '左 ' + durL + ' 分 · 右 ' + durR + ' 分 · 共 ' + total + ' 分钟'
+        : total + ' 分钟';
+      return { title: '母乳 · ' + side, sub: withNote(subText) };
     }
     if (kind === 'bottle') return { title: '母乳瓶喂', sub: withNote((rec.amount || 0) + ' ml') };
     if (kind === 'formula') return { title: '配方奶', sub: withNote((rec.amount || 0) + ' ml') };
     if (kind === 'pump') return { title: '吸奶', sub: withNote((rec.dur || 0) + ' 分钟' + ((rec.amount || 0) > 0 ? ' · ' + rec.amount + ' ml' : '')) };
-    if (kind === 'out') return { title: '外出', sub: withNote((rec.dur || 0) + ' 分钟') };
+    if (kind === 'out') {
+      // 进行中：只记了出发时间，还没回家 —— 列表里要说清楚「补结束」这件事
+      if (!(rec.dur > 0)) return { title: '外出 · 进行中', sub: withNote(util.fmtTime(rec.t || Date.now()) + ' 出发 · 回家后补结束') };
+      return { title: '外出', sub: withNote((rec.dur || 0) + ' 分钟') };
+    }
     return { title: '喂养', sub: withNote('') };
   }
-  if (rec.type === 'sleep') return { title: '睡眠', sub: withNote((rec.dur || 0) + ' 分钟') };
+  if (rec.type === 'sleep') {
+    if (!(rec.dur > 0)) return { title: '睡眠 · 进行中', sub: withNote(util.fmtTime(rec.t || Date.now()) + ' 入睡 · 醒来后补结束') };
+    return { title: '睡眠', sub: withNote((rec.dur || 0) + ' 分钟') };
+  }
   if (rec.type === 'diaper') {
     var pee = rec.pee, hasPoop = rec.poop;
     var s = (pee && hasPoop) ? '尿 + 便' : (hasPoop ? '便' : '尿');
@@ -52,7 +67,13 @@ function buildTitleSub(rec) {
     if (pt) s += ' · ' + pt;
     return { title: '尿布', sub: withNote(s) };
   }
-  if (rec.type === 'food') return { title: '辅食 · ' + (rec.name || ''), sub: '已添加' };
+  if (rec.type === 'food') {
+    // 排敏反应 + 备注：记了就一起写在副标题里（列表 / 小结都能看到）
+    var parts = [];
+    if (rec.reaction) parts.push(rec.reaction);
+    if (rec.note) parts.push(rec.note);
+    return { title: '辅食 · ' + (rec.name || ''), sub: parts.length ? parts.join(' · ') : '已添加' };
+  }
   if (rec.type === 'care') return { title: '护理 · ' + (rec.name || ''), sub: '已打卡' };
   if (rec.type === 'supp') return { title: '补剂' + (rec.name ? ' · ' + rec.name : '打卡'), sub: '已服用' };
   if (rec.type === 'note') {
@@ -92,6 +113,7 @@ function toSync(rec) {
     if (rec.note) out.note = rec.note;
   } else if (rec.type === 'food') {
     key = 'foodRecs'; out.name = rec.name || ''; out.reaction = rec.reaction || '';
+    if (rec.note) out.note = rec.note;
   } else if (rec.type === 'note') {
     key = 'notes';
     out = { id: rec.id, ts: t, date: date, type: rec.noteType || 'observe',
@@ -107,12 +129,22 @@ function isMidnight(ts) {
   return d.getHours() === 0 && d.getMinutes() === 0;
 }
 
+// 云端历史数据（H5 迁移）可能只有 date 没有 ts：补一个当天 12:00 的时间戳，
+// 否则倒计时/时间轴会把这些记录当成无效时间（t=null）全部过滤掉。
+function tsOf(srec) {
+  if (srec.ts) return srec.ts;
+  if (srec.date && /^\d{4}-\d{2}-\d{2}$/.test(srec.date)) {
+    return new Date(srec.date + 'T12:00:00').getTime();
+  }
+  return 0;
+}
+
 function fromSync(key, srec) {
   var rec;
   if (key === 'feeds') {
     var m = feedKind(srec.type);
     rec = {
-      id: srec.id, t: srec.ts, date: srec.date, type: m.type, kind: m.kind,
+      id: srec.id, t: tsOf(srec), date: srec.date, type: m.type, kind: m.kind,
       dur: srec.dur || 0, durL: srec.durL || 0, durR: srec.durR || 0,
       amount: srec.amount || 0, pee: srec.pee || 0, poop: srec.poop || 0,
       poopTexture: srec.poopTexture || '', poopColor: srec.poopColor || '',
@@ -120,24 +152,25 @@ function fromSync(key, srec) {
     };
   } else if (key === 'foodRecs') {
     rec = {
-      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
-      date: srec.date, type: 'food', name: srec.name || '', reaction: srec.reaction || ''
+      id: srec.id, t: tsOf(srec),
+      date: srec.date, type: 'food', name: srec.name || '', reaction: srec.reaction || '',
+      note: srec.note || ''
     };
   } else if (key === 'careLogs') {
     rec = {
-      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
+      id: srec.id, t: tsOf(srec),
       date: srec.date, type: 'care', careId: srec.careId || '', name: srec.name || '',
       allDay: isMidnight(srec.ts)
     };
   } else if (key === 'suppLogs') {
     rec = {
-      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
+      id: srec.id, t: tsOf(srec),
       date: srec.date, type: 'supp', suppId: srec.suppId || '', name: srec.name || '',
       allDay: isMidnight(srec.ts)
     };
   } else if (key === 'notes') {
     rec = {
-      id: srec.id, t: srec.ts || (srec.date ? new Date(srec.date + 'T00:00:00').getTime() : 0),
+      id: srec.id, t: tsOf(srec),
       date: srec.date, type: 'note', noteType: srec.type || 'observe',
       text: srec.text || '', value: srec.value || ''
     };

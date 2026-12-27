@@ -64,36 +64,37 @@
 .date-field{flex:1.3;min-width:0;margin-bottom:0;}
 /* 格子里的日期/时间不换行：320pt 小屏也只占一行，长了才省略号 */
 .time-row .picker-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-/* 「此刻」的容器：不参与 flex 伸缩、也不许被挤瘦，宽度死死等于按钮的 72rpx */
+/* 「此刻」的容器：不参与 flex 伸缩、也不许被挤瘦，宽度死死等于按钮的 96rpx */
 .now-btn-wrap{flex:none;}
 /* 日期/时间格固定 96rpx 高：.input 自己的 padding 26+行高会把实际高度撑到 102.5rpx，
    那样「此刻」按 96rpx 做就会比输入框矮 6.5rpx（顶边不齐），这里拉平 */
 .time-row .input{height:96rpx;min-height:96rpx;padding:0 24rpx;}
-/* 「此刻」＝辅助操作，不是第三个输入框：窄 76rpx（2 字 48rpx + 余量）、高 96rpx 与 .input 齐平，
-   透明底 + 虚线边，权重压在两个输入框之下；省下的宽度给日期/时间（改前 118rpx → 76rpx） */
-/* 「此刻」＝辅助操作，不抢日期/时间的版面：宽 72rpx、高 96rpx 与 .input 齐平。
+/* 「此刻」＝辅助操作，不是第三个输入框：窄 96rpx（2 字约 46rpx + 余量）、高 96rpx 与 .input 齐平，
+   透明底 + 虚线边，权重压在两个输入框之下；省下的宽度给日期/时间（改前 118rpx → 96rpx） */
+/* 「此刻」＝辅助操作，不抢日期/时间的版面：宽 96rpx（2 字约 46rpx，左右各留 25rpx 余量）、高 96rpx 与 .input 齐平。
    ★ 必须用 <view> 而不是 <button>：微信 button 组件有内置默认宽度（约 184px），
-   在真机上会压过我们写的 width:72rpx——换 view 后宽度才真正生效（与 home.wxss 保持一致）。 */
+   在真机上会压过我们写的 width:96rpx——换 view 后宽度才真正生效（与 home.wxss 保持一致）。 */
 .now-btn{
   position:relative;
-  width:72rpx;height:96rpx;box-sizing:border-box;
+  width:96rpx;height:96rpx;box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;
   background:var(--leaf-xxl);color:var(--leaf-d);
   border-radius:18rpx;
   font-size:23rpx;font-weight:700;line-height:1;
 }
 .now-btn::after{border:none;}
-/* 触控热区：视觉仍是 76×96，真机可点范围向外扩到 92×128rpx（≈46×64pt；320pt 小屏 39.3×54.6pt）
-   横向只往左扩 16rpx：左边正好是 time 格的 16rpx gap，扩到边界为止（再往左就压到「时间」输入框，会抢它的点击）；
+/* 触控热区：视觉 96×96，真机可点范围向外扩到 100×128rpx（≈50×64pt；320pt 小屏 42.2×54.6pt）
+   横向只往左扩 4rpx：左边是 time 格的 16rpx gap，按钮加宽 24rpx 后左边缘已向左移 24rpx，
+   热区若再按旧值往左扩 20rpx 会越过 gap 压到「时间」输入框抢走点击，故只吃进 gap 内的空白；
    右边不动：这一行的右边缘就是 .s-body 的内容右边缘，而 .s-body{overflow-y:auto} 会让 overflow-x 的计算值
    一并变成 auto，超出 padding-box 的部分既画不出来也点不到，等于白扩。
    纵向只往上扩 32rpx：按钮上方那一列是空的（行高 141rpx - 按钮 96rpx ≈ 45rpx 空隙，没有可点元素）；
    向下不动：「此刻」行下面紧贴 <save-feedback>（无上边距）或备注 label，往下扩会抢保存/备注输入框的点击 */
-.now-btn::before{content:'';position:absolute;left:-20rpx;right:0;top:-32rpx;bottom:0;}
+.now-btn::before{content:'';position:absolute;left:-4rpx;right:0;top:-32rpx;bottom:0;}
 /* 点下去要有回应（view 用 hover-class 提供按下反馈，比 :active 在真机更可靠） */
 .now-btn-press{opacity:.6;background:var(--leaf-l);}
-/* 撤销条按钮按下态（首页 / 记录页共用） */
-.u-btn-press{opacity:.6;}
+/* 辅食备注输入：与其他面板的备注行一致 */
+.food-note{display:block;width:100%;}
 .ft-quick{display:flex;gap:16rpx;margin-top:20rpx;}
 .ft-q{
   flex:1;text-align:center;background:var(--card-2);border:1rpx solid var(--line);
@@ -108,14 +109,23 @@
 /* ---------- 补剂：间隔管理 ---------- */
 .ci-main{flex:1;min-width:0;}
 .ci-sub{font-size:22rpx;color:var(--ink-3);margin-top:4rpx;line-height:1.5;}
+.check-tip{font-size:21rpx;color:var(--ink-3);line-height:1.6;padding:6rpx 4rpx 18rpx;}
 .check-mgr{margin-top:10rpx;background:var(--card-2);border-radius:22rpx;padding:8rpx 20rpx;}
-.cm-row{display:flex;align-items:center;gap:16rpx;padding:18rpx 0;border-bottom:1rpx dashed var(--line-2);}
+.cm-row{padding:18rpx 0;border-bottom:1rpx dashed var(--line-2);}
 .cm-row:last-of-type{border-bottom:none;}
-.cm-name{flex:1;min-width:0;font-size:26rpx;color:var(--ink);}
+.cm-line1{display:flex;align-items:center;gap:16rpx;}
+.cm-line2{display:flex;flex-wrap:wrap;align-items:center;gap:12rpx;margin-top:14rpx;}
+.cm-name{flex:1;min-width:0;font-size:26rpx;color:var(--ink);font-weight:700;}
 .cm-pick{
   flex:none;font-size:23rpx;font-weight:700;color:var(--leaf-d);
   background:var(--leaf-xxl);border-radius:999rpx;padding:8rpx 20rpx;
 }
+/* 撤回今天一次：改错后的退路，不做成删除那种危险色 */
+.cm-undo{
+  flex:none;font-size:22rpx;font-weight:700;color:var(--ink-2);
+  background:var(--card);border:1rpx dashed var(--line-2);border-radius:999rpx;padding:8rpx 18rpx;
+}
+.cm-undo:active{opacity:.6;}
 .cm-del{flex:none;font-size:22rpx;color:#c0654f;padding:6rpx 8rpx;}
 .cm-tip{font-size:20rpx;color:var(--ink-3);line-height:1.6;padding:14rpx 0 6rpx;}
 

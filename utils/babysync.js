@@ -152,9 +152,54 @@ async function pullAll() {
   return { ver: snap.ver, data: snap.data || {} };
 }
 
+// 首页公告：公开只读，不需要家庭码；带本地缓存，版本没变就不重绘
+var ANN_KEY = 'bbg_announcement';
+var ANN_VER_KEY = 'bbg_announcement_ver';
+
+function announcement() {
+  return new Promise(function (resolve, reject) {
+    wx.request({
+      url: BASE + '/api/sync2/announcement',
+      method: 'GET',
+      header: { 'Content-Type': 'application/json' },
+      timeout: TIMEOUT,
+      success: function (res) {
+        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok) {
+          var cached = null;
+          try { cached = wx.getStorageSync(ANN_KEY) || null; } catch (e) {}
+          var localVer = parseInt(wx.getStorageSync(ANN_VER_KEY), 10) || 0;
+          var data = res.data;
+          if (data.ver !== localVer || !cached) {
+            try {
+              wx.setStorageSync(ANN_KEY, JSON.stringify(data));
+              wx.setStorageSync(ANN_VER_KEY, String(data.ver || 0));
+            } catch (e) {}
+          }
+          resolve(data);
+        } else {
+          reject(new Error((res.data && res.data.error) || ('HTTP ' + res.statusCode)));
+        }
+      },
+      fail: function (e) {
+        // 网络失败时回退缓存，不打扰用户
+        var cached = null;
+        try { cached = JSON.parse(wx.getStorageSync(ANN_KEY) || 'null'); } catch (e2) {}
+        resolve(cached || { ok: false, show: false });
+      }
+    });
+  });
+}
+
+// 仅从本地缓存读（首屏秒显，不等网络）
+function announcementCached() {
+  try { return JSON.parse(wx.getStorageSync(ANN_KEY) || 'null'); } catch (e) { return null; }
+}
+
 module.exports = {
   BASE: BASE,
   enabled: enabled,
+  announcement: announcement,
+  announcementCached: announcementCached,
   getFamily: getFamily,
   setFamily: setFamily,
   validateFamily: validateFamily,

@@ -7,6 +7,7 @@
 // * ops 是「记录级」的，重复发送幂等（upsert/delete 都是覆盖写），所以失败重试安全。
 // * 拉取分两条路：maybePull（首启/版本落后/隔了 10 分钟才全量，避免每次进 app 都拉）
 //   与 poke（进页面/切 tab/切回前台时先轻量问一句有没有变更，有才全量，5 秒最小间隔）。
+var config = require('./config.js');
 var babysync = require('./babysync.js');
 
 var OUTBOX_KEY = 'bbg_outbox';
@@ -14,6 +15,8 @@ var LAST_PULL_KEY = 'bbg_lastPullAt';
 // 准实时探测的节流键：与 10 分钟的 bbg_lastPullAt 分开，两条路互不污染
 var LAST_POKE_KEY = 'bbg_lastPokeAt';
 var SYNCED_ONCE_KEY = 'bbg_syncedOnce';
+// 上次运行的同步模式（'cloud' | 'http'），用于检测 config.SYNC_MODE 切换
+var MODE_KEY = 'bbg_sync_mode';
 var MAX_OUTBOX = 800;      // 队列上限：超了改为分批补推，不再直接丢最旧的
 var MIN_OUTBOX = 200;      // 写盘失败后降规模重试的底线
 var BATCH = 200;
@@ -177,11 +180,31 @@ function flush() {
   });
 }
 
-// 启动一次：先把上次没推完的推完，再按需拉全量
+// 模式切换检测（cloud ↔ http）：两套体系的版本游标（bbg_sync_ver）互不相通，
+// 切换后旧游标会被当作 changes?since= 的起点 —— 两边计数独立，旧游标很可能大于
+// 新云端 ver，导致增量永远返回空、客户端误判「云端无变更」、从不拉取。
+// 因此切换时必须：① 游标归零（ver=0 → 下次拉取走全量 snapshot 合并，安全）；
+// ② 清除 bbg_syncedOnce，让本机数据对新云端全量补推一次（pushOps 覆盖写幂等，安全）。
+// 模式记录在 bbg_sync_mode：相同模式再次启动零开销；'off' 不记录不重置
+// （避免 off ↔ 其它模式来回切换造成多余重置）。
+// 返回：true = 本次启动发生了模式切换并已重置。
+function applyModeSwitch() {
+  var mode = config.SYNC_MODE;
+  if (!mode || mode === 'off') return false;
+  if (wx.getStorageSync(MODE_KEY) === mode) return false;
+  babysync.setVer(0);
+  try { wx.removeStorageSync(SYNCED_ONCE_KEY); } catch (e) {}
+  wx.setStorageSync(MODE_KEY, mode);
+  console.log('[sync] 同步模式切换 → ' + mode + '：已重置版本游标并标记全量补推');
+  return true;
+}
+
+// 启动一次：先处理模式切换（如有），再把上次没推完的推完，最后按需拉全量
 function startup() {
   if (_booted) return;
   _booted = true;
   if (!babysync.enabled()) return;
+  applyModeSwitch();
   flush().then(function () { maybePull(); });
 }
 
@@ -292,8 +315,15 @@ function _pullGuarded(work) {
   return _pulling;
 }
 
-function pullNow() {
+// force=true：用户主动刷新（下拉刷新 / 手动同步），跳过 changes 探针，直接拉一次全量快照。
+// 为什么必须这样：changes 是「本地游标之后有没有变更」，游标已经追平时它永远返回空。
+// 而本地记录可能是坏的/旧的（比如某次合并没落盘、或被旧版本写成了残缺数据），这时
+// 「云端没有新变更」并不等于「本地就是对的」—— 只靠探针会出现「下拉刷新完全没反应、
+// 坏数据永远修不回来」的死局（2026-12-01 线上真的踩到过）。
+// 注意 mergeRecordsFromServer 是「以服务端快照重建本地记录」，所以强制拉一次本身就是修复手段。
+function pullNow(force) {
   return _pullGuarded(function () {
+    if (force) return _fetchSnapshot();
     return _serverHasChanges().then(function (dirty) {
       if (!dirty) {
         // 云端无新变更：跳过全量快照，只刷新拉取时间
@@ -351,6 +381,8 @@ module.exports = {
   queue: queue,
   flush: flush,
   startup: startup,
+  applyModeSwitch: applyModeSwitch,
+  MODE_KEY: MODE_KEY,
   maybePull: maybePull,
   pullNow: pullNow,
   poke: poke,

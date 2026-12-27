@@ -220,7 +220,7 @@ qa(id INTEGER PRIMARY KEY AUTOINCREMENT, family, question, answer,
 ```jsonc
 {
   "ok": true, "ver": 1111, "generatedAt": 1793026879035, "windowDays": 14,
-  "profile": { "name":"王苡茉","gender":"女","birth":"2026-08-14",
+  "profile": { "name":"宝宝","gender":"女","birth":"2026-08-14",
                "ageDays":73,"ageMonths":2.4,"ageText":"2 个月 13 天" },
   "counts":  { "feeds":643,"growth":25,"careLogs":132,"suppLogs":17, "...":0 },
   "totals":  { "feedCount":40,"milkMl":6830,"sleepMin":0,"diaperCount":18,"avgFeedPerDay":5.7 },
@@ -401,7 +401,7 @@ WHO 表回归：`node work/who_test.js` → 26 项全过（0–23 月女童与�
 
 ```
 GET /api/sync2/kb/context?code=YOURFAMILY&days=7
-→ 王苡茉，2 个月 13 天；近 7 天喂养 40 次 / 6830 ml；最近体重 6.30kg P89
+→ 宝宝，2 个月 13 天；近 7 天喂养 40 次 / 6830 ml；最近体重 6.30kg P89
 → 最近一次记录：2026-10-26 20:45 母乳瓶喂 20 ml
 → 待种：乙肝疫苗 第 1 剂（逾期）…（另有 3 条旧版 v1/v2/v3 接种记录，未纳入排期）
 ```

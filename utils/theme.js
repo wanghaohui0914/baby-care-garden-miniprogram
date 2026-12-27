@@ -36,10 +36,14 @@ var WIN_BG = { light: '#F3EFE4', dark: '#171D14' }; // 与 app.wxss --bg 保持�
 // 窗口背景色（亮/暗）：供各页面 data.pageBg 引用
 function winBg(dark) { return dark ? WIN_BG.dark : WIN_BG.light; }
 
+// 上一次同步给"窗口/tabBar"的明暗状态：没变就跳过重复的原生调用
+var _chromeApplied = false;
+var _chromeDark = null;
+
 // tab 栏配色/图标 + 窗口背景色：三档模式（跟随系统/浅色/深色）下都要和当前实际明暗一致，
 // 否则手动切浅色时原生 tabBar 会跟着系统深色，出现"页面浅、tab 深"的割裂。
 // theme.json 只能覆盖系统深色场景，因此这里统一用 JS 同步一次（每次页面显示都会调用）。
-function applyChrome(dark) {
+function setWindowBg(dark) {
   try {
     wx.setBackgroundColor({
       backgroundColor: winBg(dark),
@@ -47,6 +51,24 @@ function applyChrome(dark) {
       backgroundColorBottom: winBg(dark)
     });
   } catch (e) {}
+}
+
+// 页面 onShow 调用：系统深色时原生会按 theme.json 把窗口背景写回深色，
+// 即使我们在 App 里手动选了浅色。所以在每次页面显示时（onShow 早于首帧）再同步一次。
+function syncWindowBg() {
+  try {
+    var store = require('./store.js');
+    setWindowBg(store.getDark());
+  } catch (e) {}
+}
+
+function applyChrome(dark) {
+  // 明暗没变化就不重复写：setTabBarStyle/setTabBarItem 每次都是原生调用，
+  // 重复写会让 tab 栏重绘，切页时看着像"抖一下"。
+  if (_chromeApplied && _chromeDark === !!dark) return;
+  _chromeApplied = true;
+  _chromeDark = !!dark;
+  setWindowBg(dark);
   try {
     wx.setTabBarStyle({
       color: dark ? '#7E8A76' : '#8B9782',
@@ -67,4 +89,4 @@ function applyChrome(dark) {
   } catch (e) {}
 }
 
-module.exports = { canvasColors: canvasColors, THEME_NAMES: THEME_NAMES, THEME_DOTS: THEME_DOTS, applyChrome: applyChrome, winBg: winBg };
+module.exports = { canvasColors: canvasColors, THEME_NAMES: THEME_NAMES, THEME_DOTS: THEME_DOTS, applyChrome: applyChrome, setWindowBg: setWindowBg, syncWindowBg: syncWindowBg, winBg: winBg };

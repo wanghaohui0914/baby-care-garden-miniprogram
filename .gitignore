@@ -15,13 +15,16 @@ node_modules/
 
 # 云测本地凭据与产物（token 不入库）
 minitest.config.json
-work/minitest/
 
 # 本地部署真值（域名/IP/云环境 ID 等不入库；模板见各目录 env.example.js）
 env.local.js
 
-# 自动生成的截图与预览渲染稿（体积大、可重新生成）
-work/preview/
-work/shots/
-work/qr_tmp.jpg
-work/preview_qrcode.png
+# 真实家庭数据 / 迁移载荷（含宝宝资料等隐私数据，仅留本地，不入库）
+cloudfunctions/sync/data/
+cloudfunctions/sync/wanghh-data.js
+cloudfunctions/sync/wanghh-data.json
+
+# 本地开发、测试与截图产物（仅留本地；其中未入库的脚本仍可用于本机自检）
+work/
+cli-agent-run/
+

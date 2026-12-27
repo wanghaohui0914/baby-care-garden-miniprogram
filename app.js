@@ -43,9 +43,27 @@ App({
         wx.cloud.init({ env: syncCfg.CLOUD_ENV, traceUser: true });
       }
     } catch (e) { /* 云开发不可用时降级为本地 */ }
+    // 尽早把「窗口背景」同步成当前明暗：theme.json 只跟系统走，手动切深浅时若等到
+    // 页面 onLoad 才同步，冷启动第一帧会和页面底色不一致（闪一下）。
+    // 注意这里只设窗口背景、不设 tabBar：启动瞬间 tabBar 还没创建，设了也是空写，
+    // 而且会占用 applyChrome 的短路标记，导致页面 onLoad 那次真正该设的图标被跳过。
+    try {
+      var store = require('./utils/store.js');
+      var themeCfg = require('./utils/theme.js');
+      store.init();
+      themeCfg.setWindowBg(store.getDark());
+    } catch (e) { /* 取不到就不设置，交由页面兜底 */ }
   },
 
   onShow() {
+    // tab 页预热：切 tab 在小程序里本质是"切页面"，首次进入某个 tab 会先出现一次页面初始化的空白帧
+    // （微信客户端行为，官方至今未解）。启动后把其余 tab 依次创建一遍，用户真正点击时页面已在缓存里，
+    // 就不会再闪。只做一次；期间 globalData.warming 为 true，各页据此避免重复做重活。
+    if (!this._warmStarted) {
+      this._warmStarted = true;
+      var app = this;
+      setTimeout(function () { app.warmupTabs(); }, 700);
+    }
     // 从后台切回前台：先轻量问一句云端有没有新变化（有才拉全量）。
     // 冷启动那一次交给页面 onShow + store.init，这里只管「切回来」的场景；
     // 页面随后自己的 poke 会与这一次的请求合并，不会多打一次网络。
@@ -64,6 +82,27 @@ App({
       if (this._babyTimer) clearTimeout(this._babyTimer);
       this._babyTimer = setTimeout(function () { that._checkBabyProfile(); }, 1200);
     }
+  },
+
+  // 依次把其余 tab 页创建出来（创建完回到首页）。
+  // 每步 60ms：太快可能上一步还没建完，太慢用户能看清页面在跳。
+  warmupTabs() {
+    var app = this;
+    if (app._warmed) return;
+    app._warmed = true;
+    var tabs = ['/pages/log/log', '/pages/grow/grow', '/pages/garden/garden', '/pages/me/me', '/pages/home/home'];
+    var i = 0;
+    app.globalData.warming = true;
+    function next() {
+      if (i >= tabs.length) { app.globalData.warming = false; return; }
+      var url = tabs[i++];
+      wx.switchTab({
+        url: url,
+        success: function () { setTimeout(next, 60); },
+        fail: function () { setTimeout(next, 60); }
+      });
+    }
+    next();
   },
 
   _checkBabyProfile() {
@@ -94,27 +133,31 @@ App({
       var baby = store.getBaby();
       if (!baby || !baby.birth) return;
       var today = util.todayStr();
-      if (store.getVaccineRemind() === today) return;
       var planData = store.getVaccinePlan() || { scheme: 'free', custom: [], dates: {} };
-      var sched = vaccine.buildSchedule({
+      var gates = store.getVaccineGate();
+      var r = vaccine.reminder({
         birth: baby.birth,
         scheme: planData.scheme || 'free',
         custom: planData.custom,
         dates: planData.dates,
         doneMap: vaccine.migrateDone(store.getVaccine()),
-        today: today
+        today: today,
+        dueFired: store.getVaccineRemind() === today,
+        gatesFired: gates
       });
-      var due = vaccine.dueToday(sched, today);
-      if (!due.length) return;
-      store.setVaccineRemind(today);
-      var names = due.map(function (x) { return x.name + ' · ' + x.label; }).join('、');
+      if (!r) return;
+      // 当天到期的按天去重；入园倒计时的节点各只弹一次
+      if (r.kind === 'due') store.setVaccineRemind(today);
+      else { gates[r.gateId] = today; store.setVaccineGate(gates); }
       wx.showModal({
-        title: '今天该打疫苗了',
-        content: names + '。记得带上接种证，具体以接种门诊安排为准。',
-        confirmText: '去查看',
+        title: r.title,
+        content: r.content,
+        confirmText: r.confirmText,
         cancelText: '知道了',
         success: function (res) {
-          if (res.confirm) wx.switchTab({ url: '/pages/grow/grow' });
+          if (!res.confirm) return;
+          if (r.kind === 'gate') { try { wx.setStorageSync('bbg_open_vaccine', '1'); } catch (e) {} }
+          wx.switchTab({ url: '/pages/grow/grow' });
         }
       });
     } catch (e) {

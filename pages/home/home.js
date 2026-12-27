@@ -559,19 +559,39 @@ Page({
     var a = this.data.announcement;
     if (!a || !a.link) return;
     var link = String(a.link).trim();
-    // 站内页面：后台把链接填 feedback（或 /pages/xxx）就直接跳小程序内部页面，不需要 web-view
+    if (!link) return;
+    // 站内页面：后台把链接填 feedback（或 /pages/xxx）就直接跳小程序内部页面
     if (link === 'feedback' || link === '/pages/feedback/feedback') {
-      wx.navigateTo({ url: '/pages/feedback/feedback' });
+      wx.navigateTo({
+        url: '/pages/feedback/feedback',
+        fail: function () { wx.showToast({ title: '页面暂时打不开', icon: 'none' }); }
+      });
       return;
     }
     if (link.indexOf('/pages/') === 0) {
-      wx.navigateTo({ url: link });
+      wx.navigateTo({
+        url: link,
+        fail: function () { wx.showToast({ title: '页面暂时打不开', icon: 'none' }); }
+      });
       return;
     }
-    wx.navigateTo({
-      url: '/pages/home/webview?url=' + encodeURIComponent(link),
-      fail: function () { wx.showToast({ title: '这个链接暂时打不开', icon: 'none' }); }
-    });
+    // 外部链接：个人主体小程序不能使用 web-view，复制到剪贴板引导用户到浏览器打开
+    if (wx.setClipboardData) {
+      wx.setClipboardData({
+        data: link,
+        success: function () {
+          wx.showModal({
+            title: '链接已复制',
+            content: '小程序内不能直接打开外部链接，请粘贴到浏览器查看。',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+        },
+        fail: function () { wx.showToast({ title: '这个链接暂时打不开', icon: 'none' }); }
+      });
+    } else {
+      wx.showToast({ title: '这个链接暂时打不开', icon: 'none' });
+    }
   },
 
   /* ============ 今日小妙招 ============ */

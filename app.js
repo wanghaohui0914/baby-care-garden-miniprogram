@@ -6,25 +6,10 @@ App({
     feedInterval: 3,      // 喂奶间隔（小时）
     // 宝宝资料不随代码包内置（真实姓名/生日不能分发），留空模板；
     // 为空时首页/onShow 会引导去「我的」页填写（见 _checkBabyProfile）
-    baby: { name: '', birth: '', gender: '', birthW: '', birthH: '' },
-    // AI 卡片 handoff 接力数据：pageId -> { path, query, payload }
-    agentHandoffs: {}
+    baby: { name: '', birth: '', gender: '', birthW: '', birthH: '' }
   },
 
   onLaunch() {
-    // AI 卡片点击"进入小程序"时，平台通过 handoff 把 query/payload 投递到目标页。
-    // 注册必须早于 onBeforeAppRoute，故放在 onLaunch 内。
-    if (typeof wx.onAgentHandoff === 'function') {
-      var app = this;
-      wx.onAgentHandoff(function (handoff) {
-        if (!handoff || !handoff.pageId) return;
-        app.globalData.agentHandoffs[handoff.pageId] = {
-          path: handoff.path,
-          query: handoff.query,
-          payload: handoff.payload
-        };
-      });
-    }
     // 读本地主题偏好。明暗模式三档：跟随系统 / 浅色 / 深色（见 utils/store.js）。
     const theme = wx.getStorageSync('bbg_theme') || 'spring';
     this.globalData.theme = theme;

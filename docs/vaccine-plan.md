@@ -93,6 +93,8 @@
 
 ## 自测
 
+自检脚本保存在本地开发的 `work/` 目录（不随仓库分发）：
+
 ```bash
 node work/vaccine_selftest.js        # 方案统计 / 排期 / 日期覆盖 / 今天到期 / 迁移 / 自定义
 node work/vaccine_entry_selftest.js  # 入园必查 8 种 18 剂 / 联合疫苗折算 / 缺口 / 一键补齐
@@ -113,7 +115,7 @@ node work/build_vaccine_preview.js [--dark]   # 浏览器静态预览
 
 数据都在 `utils/vaccine.js` 的 `CARE` 表里（按疫苗 id 维护 fever / level / notes），新增疫苗时记得同步补一条，否则只用通用注意事项。
 
-预览：`node work/build_care_preview.js [--dark]`
+预览：`node work/build_care_preview.js [--dark]`（本地 `work/` 目录，不随仓库分发）
 
 ## 方案收起 + 追加疫苗（v3）
 

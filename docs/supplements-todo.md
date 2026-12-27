@@ -48,6 +48,8 @@ due = 没有 lastDone，或 nextDate <= 今天
 
 ## 三、自测
 
+自检脚本保存在本地开发的 `work/` 目录（不随仓库分发）：
+
 ```bash
 node work/supp_todo_selftest.js   # 间隔判断 / 打卡 / 增删改 / 待办拼装，30+ 断言
 node work/log_harness.js          # 记录页补剂面板运行时（打卡、改间隔、新增、删除、护理不受影响）

@@ -11,38 +11,20 @@ var ENVS = {
 };
 ```
 
-`utils/babysync.js`（主包）与 `skills/_shared/request.js`（AI 技能独立分包）都从配置读取，不再硬编码域名。
-
-## 为什么还有一份副本
-
-小程序**独立分包不能 require 主包文件**，所以 `skills/_shared/config.js` 是自动生成的副本：
-
-```
-utils/config.js  ──(node scripts/sync-config.js)──▶  skills/_shared/config.js
-```
-
-副本首行有 `AUTO-GENERATED` 标记，**不要手改**。
+`utils/babysync.js`、`utils/sync.js` 等请求层都从配置读取，不再硬编码域名。
 
 ## 换域名 / 加测试环境
 
-1. 改 `utils/config.js`（新增环境就在 `ENVS` 里加一项，并切换 `ENV`）；
-2. 执行同步（Node 需可用）：
-   ```bash
-   node scripts/sync-config.js
-   ```
-   本机 Node 不在 PATH 时可用绝对路径，例如：
-   ```powershell
-   & 'C:\Users\Admin\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' scripts\sync-config.js
-   ```
-3. 校验：
+1. 改 `utils/config.js`（新增环境就在 `ENVS` 里加一项，并切换 `ENV`）；部署真值（`BASE_URL`、`CLOUD_ENV` 等）放在不入库的 `utils/env.local.js`（模板见 `utils/env.example.js`）。
+2. 校验（Node 需可用）：
    ```bash
    node scripts/sync-config.js --check
    ```
-   会同时检查副本是否最新、`utils/` 与 `skills/` 里是否残留硬编码域名。
-4. 微信公众平台 → 开发设置 → 服务器域名 → **request 合法域名** 添加新域名（HTTPS、无路径/端口）。
+   会检查 `utils/` 里是否残留硬编码域名。AI skills 分包已移除，`skills/_shared/config.js` 副本机制不再使用，脚本在副本目录不存在时自动跳过同步、只做硬编码检查。
+3. 微信公众平台 → 开发设置 → 服务器域名 → **request 合法域名** 添加新域名（HTTPS、无路径/端口）。
 
 ## 注意
 
 - 开发者工具「不校验合法域名」只影响本地；真机/体验版/正式版必须配合法域名。
 - 当前 `project.private.config.json` 的 `urlCheck=false`（与 `project.config.json` 一致），仅用于本地调试。
-- AI 技能分包与主包共用同一份配置值，换域名后两边同时生效（副本已同步的前提下）。
+- 不要再手工创建 `skills/_shared/config.js`；后续若重新引入独立分包，再恢复 `node scripts/sync-config.js` 的副本同步即可。

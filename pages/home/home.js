@@ -8,19 +8,20 @@ var todo = require('../../utils/todo.js');
 var kb = require('../../utils/kb.js');
 var timeline = require('../../utils/timeline.js');
 var poop = require('../../utils/poop.js');
-var undo = require('../../utils/undo.js');
+var span = require('../../utils/span.js');
 var rs = require('../../utils/record-save.js');
 var sync = require('../../utils/sync.js');
 var babysync = require('../../utils/babysync.js');
 var pr = require('../../utils/pull-refresh.js');
+var share = require('../../utils/share.js');
 
 // 喂奶面板的三档 + 外出（快捷记录「外出」复用本面板）
 // 吸奶已拆到独立的「吸奶计时」入口与吸奶 sheet，不再作为喂奶的子类型
+// 喂养面板只留真正喂进去的三档；外出有自己的面板（快捷记录里与睡眠同构）
 var FEED_KINDS = [
   { kind: 'breast', name: '母乳亲喂' },
   { kind: 'bottle', name: '母乳瓶喂' },
-  { kind: 'formula', name: '配方奶' },
-  { kind: 'out', name: '外出' }
+  { kind: 'formula', name: '配方奶' }
 ];
 var FEED_NAME = { breast: '母乳亲喂', bottle: '母乳瓶喂', formula: '配方奶', pump: '吸奶', out: '外出' };
 var FT_ICO = { breast: 'breast', bottle: 'bottle', formula: 'formula', pump: 'pump', out: 'feed' };
@@ -39,10 +40,10 @@ Page({
     pageBg: themeCfg.winBg(store.getDark()),
     c: {},
     sproutIcon: '', clockIcon: '', themeIcon: '', feedIcon: '', sleepIcon: '', diaperIcon: '', trashIcon: '', outIcon: '',
-    breastIcon: '', bottleIcon: '', formulaIcon: '', pumpIcon: '', pumpAddIcon: '', checkIcon: '',
+    breastIcon: '', bottleIcon: '', formulaIcon: '', pumpIcon: '', checkIcon: '',
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
     pull: pr.initial(),
-    ageDays: 68,
+    ageDays: 1,
     needBaby: false,
     hasFeed: false,
     todayLabel: '',
@@ -65,6 +66,8 @@ Page({
     todoK: '', todoV: '',
     todoItems: [], todoDone: 0, todoTotal: 0, showTodo: false,
     dailyTip: null,
+    // 首页公告（管理后台可动态修改）
+    announcement: babysync.announcementCached() || null,
     recent: [],
     // 喂养 sheet
     sheetType: '',
@@ -80,11 +83,17 @@ Page({
     feedDurL: '', feedDurR: '',
     feedAmount: '',
     feedPumpDur: '', feedPumpAmount: '',
-    feedOutDur: '',
+    // 外出面板：只记出发（推荐）／计时中／编辑历史记录（填时长、填结束）
+    outRunning: false, outClock: '00:00:00',
+    outDate: '', outTime: '',
+    outMode: 'dur', outDur: '', outEndDate: '', outEndTime: '', outSpanText: '', outNoEnd: false,
+    outNote: '',
     // 睡眠：计时模式（默认）与手动补录/修改模式
     sleeping: false,
     sleepClock: '00:00:00',
     sleepManual: false, sleepDur: '', sleepDate: '', sleepTime: '',
+    // 睡眠：填时长 / 填结束时间（勾「还在睡」＝先记入睡，醒来后补）
+    sleepMode: 'dur', sleepEndDate: '', sleepEndTime: '', sleepSpanText: '', sleepNoEnd: false,
     // 尿布
     diaperPee: false, diaperPoo: false, diaperBoth: false,
     diaperDate: '', diaperTime: '',
@@ -95,12 +104,10 @@ Page({
     dateMax: '',
     // 编辑态：true 时保存走 updateRecord
     editing: false,
-    // 删除撤销条
-    undoShow: false, undoText: '',
     // 喂奶计时
     ft: {
       on: false, name: '', ico: '', since: '', clock: '00:00', cap: '总时长',
-      twoSide: false, swapped: false,
+      twoSide: false, stopped: false,
       sideL: { label: '左侧', val: '--:--', tag: '未开始', cur: false, done: false },
       sideR: { label: '右侧', val: '--:--', tag: '未开始', cur: false, done: false }
     },
@@ -134,18 +141,11 @@ Page({
     this.setData({ fold: this._loadFold() });
     var baby = store.getBaby();
     this.setData({
-      ageDays: (baby && baby.birth) ? (util.daysBetween(baby.birth, util.todayStr()) || 0) : 0,
+      ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
       needBaby: !baby
     });
     var now = new Date();
     this.setData({ todayLabel: (now.getMonth() + 1) + '月' + now.getDate() + '日', dateMax: util.todayStr() });
-    // 删除撤销条：软删 5 秒，期间可撤销
-    var that = this;
-    this._undo = undo.create(this, {
-      commit: function (rec) { store.removeRecord(rec.id); },
-      render: function () { that.loadRecent(); },
-      toast: function (m) { that.toast(m); }
-    });
     this._fam = store.familyCode();
     this.loadRecent();
     this.loadTodo();
@@ -154,11 +154,13 @@ Page({
     // 恢复未结束的喂奶/睡眠计时（刷新/重进不丢计时，与 H5 一致）
     this._restoreFeedTimer();
     this._restoreSleep();
+    this._restoreOut();
     // AI 卡片 handoff：从对话点卡片进小程序时，按 query.sheet 直接打开对应记录面板
     if (q.sheet === 'feed') this.openFeed();
   },
 
   onShow() {
+    themeCfg.syncWindowBg();
     // 切换家庭后：先把上一家的页面数据清干净，再重新加载
     var fam = store.familyCode();
     if (this._fam !== fam) {
@@ -179,12 +181,13 @@ Page({
     // 从「我的」录完宝宝资料回来：同步月龄与引导态
     var baby = store.getBaby();
     this.setData({
-      ageDays: (baby && baby.birth) ? (util.daysBetween(baby.birth, util.todayStr()) || 0) : 0,
+      ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
       needBaby: !baby
     });
     // 补剂/疫苗状态可能在别的页改过，回到首页重算待办
     this.loadTodo();
     this.loadDailyTip();
+    this.loadAnnouncement();
     this._startCdTimer();
     // 从后台/其他 tab 回来：onHide 已清掉定时器，这里重新拉起并立即重算显示
     if (this._ft && this._ft.on) {
@@ -200,13 +203,10 @@ Page({
   },
 
   onHide() {
-    // 离开页面前把「待删除」落定，避免撤销期没走完删除就不了了之
-    if (this._undo) this._undo.flush();
     this._clearTickers();
   },
 
   onUnload() {
-    if (this._undo) this._undo.flush();
     this._clearTickers();
   },
 
@@ -232,8 +232,6 @@ Page({
       bottleIcon: icons.icon('bottle', c.skyD),
       formulaIcon: icons.icon('formula', c.sun2),
       pumpIcon: icons.icon('pump', c.blossomD),
-      // 手动补录：与「开始吸奶」同属吸奶区块，统一粉色系（clockIcon 仍给今日概览用绿色，不动）
-      pumpAddIcon: icons.icon('plus', c.blossomD),
       outIcon: icons.icon('sun', c.sun2),
       // 下拉刷新「已更新」态里的对勾
       checkIcon: icons.icon('check', '#ffffff')
@@ -445,11 +443,13 @@ Page({
   // 下拉真正干的事：强制拉一次全量快照（不受准实时 poke 的节流限制）
   _pullWork() {
     var that = this;
+    // 公告与任何模式无关，下拉都强制拉一次
+    this.loadAnnouncement();
     if (!babysync.enabled()) {
       this.loadRecent();     // 本地模式：只重读本机，秒回（③ 的最短展示由状态机兜住）
       return;
     }
-    return sync.pullNow().then(function () {
+    return sync.pullNow(true).then(function () {
       that.loadRecent();
       that.loadTodo();
     });
@@ -468,6 +468,15 @@ Page({
   /* ============ 记录列表 ============ */
   // 首屏先渲染本机数据（同步、不等网络），云端对齐在后台完成后再补一次渲染
   loadRecent() {
+    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
+    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
+    if (!this._firstPaint) {
+      this._firstPaint = 1;
+      var _that = this;
+      var _run = function () { _that.loadRecent(); };
+      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
+      return;
+    }
     var local = store.listRecordsLocal();
     this._renderRecords(local);
     this._refreshRecords(local);
@@ -488,9 +497,6 @@ Page({
   },
 
   _renderRecords(list) {
-    // 「待删除」的记录先从渲染里去掉（5 秒撤销期内不算数，倒计时/圆环也不该用它）
-    var hide = this._undo ? this._undo.hiddenId() : '';
-    if (hide) list = list.filter(function (r) { return r.id !== hide; });
     this._raw = list;
     // 首页「今日记录」只显示今天的记录
     var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -534,6 +540,58 @@ Page({
     });
     this.drawRing();
     this.renderHomeFeed();
+  },
+
+  /* ============ 首页公告 ============ */
+  loadAnnouncement() {
+    var that = this;
+    babysync.announcement().then(function (a) {
+      if (!a || a.ok === false) return;
+      var cur = that.data.announcement;
+      // 内容没变就不 setData，避免无谓重绘
+      if (!cur || cur.ver !== a.ver || cur.show !== a.show || cur.content !== a.content) {
+        that.setData({ announcement: a });
+      }
+    }).catch(function () { /* 公告拉不到不影响首页 */ });
+  },
+
+  onAnnouncementTap() {
+    var a = this.data.announcement;
+    if (!a || !a.link) return;
+    var link = String(a.link).trim();
+    if (!link) return;
+    // 站内页面：后台把链接填 feedback（或 /pages/xxx）就直接跳小程序内部页面
+    if (link === 'feedback' || link === '/pages/feedback/feedback') {
+      wx.navigateTo({
+        url: '/pages/feedback/feedback',
+        fail: function () { wx.showToast({ title: '页面暂时打不开', icon: 'none' }); }
+      });
+      return;
+    }
+    if (link.indexOf('/pages/') === 0) {
+      wx.navigateTo({
+        url: link,
+        fail: function () { wx.showToast({ title: '页面暂时打不开', icon: 'none' }); }
+      });
+      return;
+    }
+    // 外部链接：个人主体小程序不能使用 web-view，复制到剪贴板引导用户到浏览器打开
+    if (wx.setClipboardData) {
+      wx.setClipboardData({
+        data: link,
+        success: function () {
+          wx.showModal({
+            title: '链接已复制',
+            content: '小程序内不能直接打开外部链接，请粘贴到浏览器查看。',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+        },
+        fail: function () { wx.showToast({ title: '这个链接暂时打不开', icon: 'none' }); }
+      });
+    } else {
+      wx.showToast({ title: '这个链接暂时打不开', icon: 'none' });
+    }
   },
 
   /* ============ 今日小妙招 ============ */
@@ -614,22 +672,65 @@ Page({
       wx.switchTab({ url: '/pages/grow/grow' });
       return;
     }
-    var updated = supp.toggle(store.getChecks('supp'), id, util.todayStr());
+    var today = util.todayStr();
+    var updated = supp.check(store.getChecks('supp'), id, today);
     store.setChecks('supp', supp.migrate(updated));
+    var hit = null;
+    supp.list(updated, today).forEach(function (x) { if (x.id === id) hit = x; });
     this.loadTodo();
-    this.toast('补剂打卡已更新');
+    if (hit) {
+      this.toast(hit.perDay > 1
+        ? ('已打卡 · 今天 ' + hit.todayCount + '/' + hit.perDay + ' 次')
+        : '已打卡 · ' + hit.name);
+    } else {
+      this.toast('补剂打卡已更新');
+    }
   },
 
-  // 删除：先软删 + 底部 5 秒撤销条，误触可撤回
-  async delRecord(e) {
+  // 长按待办里的补剂：撤回今天最近的一次（一天多次时点错了能退回）
+  onTodoUndo(e) {
+    var type = e.currentTarget.dataset.type;
+    var id = e.currentTarget.dataset.id;
+    if (type !== 'supp' || !id) return;
+    var today = util.todayStr();
+    var updated = supp.uncheck(store.getChecks('supp'), id, today);
+    store.setChecks('supp', supp.migrate(updated));
+    this.loadTodo();
+    this.toast('已撤回今天这次');
+  },
+
+  // 删除：弹框二次确认，确认后才真正删除
+  delRecord(e) {
     var id = e.currentTarget.dataset.id;
     var rec = this._findRecord(id);
     if (!rec) { this.toast('这条记录已不存在'); return; }
-    this._undo.remove(rec);
+    var that = this;
+    wx.showModal({
+      title: '删除这条记录？',
+      content: '「' + (rec.title || '这条记录') + '」删除后无法恢复',
+      confirmText: '删除',
+      confirmColor: '#C0654F',
+      cancelText: '取消',
+      success: function (res) {
+        if (!res.confirm) return;
+        store.removeRecord(id).then(function () {
+          that.loadRecent();
+          that.toast('已删除');
+        }).catch(function () { that.toast('删除失败，请重试'); });
+      }
+    });
   },
 
-  undoDelete() {
-    if (this._undo) this._undo.undo();
+  // 已有的「进行中」记录（睡眠 / 外出）：避免重复记开始
+  _ongoingRec(type, kind) {
+    var hit = null;
+    (this._raw || []).forEach(function (r) {
+      if (hit) return;
+      if (r.type !== type) return;
+      if (kind && r.kind !== kind) return;
+      if (span.isOngoing(r)) hit = r;
+    });
+    return hit;
   },
 
   _findRecord(id) {
@@ -645,6 +746,7 @@ Page({
     if (!rec) { this.toast('这条记录已不存在'); return; }
     // 吸奶（feed + kind:'pump'）走吸奶面板，喂奶面板已经没有吸奶档
     if (rec.type === 'feed' && rec.kind === 'pump') { this.openPumpEdit(rec); return; }
+    if (rec.type === 'feed' && rec.kind === 'out') { this.openOutEdit(rec); return; }
     if (rec.type === 'feed') { this.openFeedEdit(rec); return; }
     if (rec.type === 'sleep') { this.openSleepEdit(rec); return; }
     if (rec.type === 'diaper') { this.openDiaperEdit(rec); return; }
@@ -677,24 +779,47 @@ Page({
       sheetType: 'feed',
       saveState: 'idle',
       editing: false,
-      feedKind: kind === 'out' ? 'out' : 'breast',
+      feedKind: kind === 'pump' ? 'breast' : (kind || 'breast'),
       feedDate: util.todayStr(),
       feedTime: this._nowHM(),
       feedNote: '',
       feedDurL: '', feedDurR: '',
       feedAmount: '',
-      feedPumpDur: '', feedPumpAmount: '',
-      feedOutDur: ''
+      feedPumpDur: '', feedPumpAmount: ''
     });
     this._editId = '';
   },
 
-  // 首页快捷区「外出」：直接打开喂养面板的外出档，与记录页外出一致（记时长、不重置喂奶倒计时）
-  openOutQuick() {
-    this.openFeed('out');
+  /* ============ 外出面板（与睡眠同构：只记出发 / 计时 / 编辑补录） ============ */
+  openOut() {
+    this.setData({
+      sheetType: 'out', editing: false, saveState: 'idle',
+      outRunning: false,
+      outDate: util.todayStr(), outTime: this._nowHM(),
+      outMode: 'dur', outDur: '',
+      outEndDate: util.todayStr(), outEndTime: this._nowHM(), outSpanText: '', outNoEnd: false,
+      outNote: ''
+    });
+    this._editId = '';
+  },
+  // 编辑历史外出记录：填时长 / 填结束时间（进行中的记录直接停在填结束）
+  openOutEdit(rec) {
+    var on = span.isOngoing(rec);
+    var end = on ? Date.now() : (span.endTs(rec) || Date.now());
+    this.setData({
+      sheetType: 'out', editing: true, saveState: 'idle',
+      outRunning: false,
+      outDate: this._dateOf(rec.t), outTime: util.fmtTime(rec.t),
+      outMode: on ? 'end' : 'dur',
+      outDur: rec.dur ? String(rec.dur) : '',
+      outEndDate: this._dateOf(end), outEndTime: util.fmtTime(end), outSpanText: '', outNoEnd: false,
+      outNote: rec.note || ''
+    });
+    this._editId = rec.id;
+    this._outSpan();
   },
 
-  // 编辑一条喂养记录：复用同一个 sheet，字段回填
+  // 编辑一条喂养记录：复用同一个 sheet，字段回填（外出有自己的面板 openOutEdit）
   openFeedEdit(rec) {
     this.setData({
       sheetType: 'feed',
@@ -708,8 +833,7 @@ Page({
       feedDurR: rec.durR ? String(rec.durR) : '',
       feedAmount: rec.amount ? String(rec.amount) : '',
       feedPumpDur: rec.dur ? String(rec.dur) : '',
-      feedPumpAmount: rec.amount ? String(rec.amount) : '',
-      feedOutDur: rec.dur ? String(rec.dur) : ''
+      feedPumpAmount: rec.amount ? String(rec.amount) : ''
     });
     this._editId = rec.id;
   },
@@ -718,29 +842,79 @@ Page({
   openSleep() {
     this.setData({
       sheetType: 'sleep', editing: false, saveState: 'idle',
-      sleepManual: false, sleepDur: '', sleepDate: util.todayStr(), sleepTime: this._nowHM()
+      sleepManual: false, sleepDur: '', sleepDate: util.todayStr(), sleepTime: this._nowHM(),
+      sleepMode: 'dur', sleepEndDate: util.todayStr(), sleepEndTime: this._nowHM(), sleepSpanText: '', sleepNoEnd: false
     });
     this._editId = '';
   },
-  // 睡眠补录 / 修改：改填时长 + 日期 + 时间（计时模式下没法改历史）
+  // 睡眠补录 / 修改：填时长或填结束时间；结束留空 = 只记了开始（进行中）
   openSleepEdit(rec) {
+    var on = span.isOngoing(rec);
+    var end = on ? Date.now() : (span.endTs(rec) || Date.now());
     this.setData({
       sheetType: 'sleep', editing: true, saveState: 'idle',
-      sleepManual: true, sleepDur: rec.dur ? String(rec.dur) : '',
-      sleepDate: this._dateOf(rec.t), sleepTime: util.fmtTime(rec.t)
+      sleepManual: true,
+      // 进行中的记录直接停在「填结束时间」：醒来后打开、点保存就补上了
+      sleepMode: on ? 'end' : 'dur', sleepNoEnd: false,
+      sleepDur: rec.dur ? String(rec.dur) : '',
+      sleepDate: this._dateOf(rec.t), sleepTime: util.fmtTime(rec.t),
+      sleepEndDate: this._dateOf(end), sleepEndTime: util.fmtTime(end), sleepSpanText: ''
     });
     this._editId = rec.id;
+    this._sleepSpan();
   },
   // 计时模式 ⇄ 手动补录
   switchSleepMode() {
     this.setData({
       sleepManual: !this.data.sleepManual,
-      sleepDur: '', sleepDate: util.todayStr(), sleepTime: this._nowHM()
+      sleepDur: '', sleepDate: util.todayStr(), sleepTime: this._nowHM(),
+      sleepMode: 'dur', sleepEndDate: util.todayStr(), sleepEndTime: this._nowHM(), sleepSpanText: '', sleepNoEnd: false
     });
   },
   onSleepDurInput(e) { this.setData({ sleepDur: e.detail.value }); },
-  onSleepDate(e) { this.setData({ sleepDate: e.detail.value }); },
-  onSleepTime(e) { this.setData({ sleepTime: e.detail.value }); },
+  onSleepDate(e) { this.setData({ sleepDate: e.detail.value }, () => this._sleepSpan()); },
+  onSleepTime(e) { this.setData({ sleepTime: e.detail.value }, () => this._sleepSpan()); },
+
+  /* ---- 睡眠：填时长 ⇄ 填结束时间 ---- */
+  setSleepMode(e) {
+    var k = e.currentTarget.dataset.k === 'end' ? 'end' : 'dur';
+    this.setData({ sleepMode: k }, () => this._sleepSpan());
+  },
+  // 「宝宝还在睡」：勾上就只记开始，记录保持进行中
+  toggleSleepNoEnd() {
+    this.setData({ sleepNoEnd: !this.data.sleepNoEnd }, () => this._sleepSpan());
+  },
+  onSleepEndDate(e) { this.setData({ sleepEndDate: e.detail.value, sleepNoEnd: false }, () => this._sleepSpan()); },
+  onSleepEndTime(e) { this.setData({ sleepEndTime: e.detail.value, sleepNoEnd: false }, () => this._sleepSpan()); },
+  sleepEndNow() { this.setData({ sleepEndDate: util.todayStr(), sleepEndTime: this._nowHM(), sleepNoEnd: false }, () => this._sleepSpan()); },
+  _sleepSpan() {
+    if (this.data.sleepMode !== 'end') {
+      if (this.data.sleepSpanText) this.setData({ sleepSpanText: '' });
+      return;
+    }
+    var st = this._resolveTs(this.data.sleepDate, this.data.sleepTime);
+    var txt;
+    if (this.data.sleepNoEnd) {
+      txt = '保存后记为「进行中」，醒来再打开这条记录补结束时间';
+    } else {
+      var end = this._resolveTs(this.data.sleepEndDate, this.data.sleepEndTime);
+      var min = end ? span.durMin(st, end) : 0;
+      txt = min > 0 ? ('睡眠 ' + span.durText(min)) : '醒来时间要晚于入睡时间（也可以勾上面的「还在睡」先记开始）';
+    }
+    this.setData({ sleepSpanText: txt });
+  },
+  // 推荐路径：只记入睡时间（用面板选的日期/时间，可以往回拨几分钟），醒来后再补结束
+  async saveSleepStart() {
+    if (this._ongoingRec('sleep')) { this.toast('当前已有一条进行中的睡眠记录'); return; }
+    var ts = this._resolveTs(this.data.sleepDate, this.data.sleepTime);
+    try {
+      await store.addRecord({ type: 'sleep', dur: 0, t: ts, date: this._dateOf(ts) });
+    } catch (err) { this._saveError(err); return; }
+    this.setData({ sheetType: '' });
+    this.loadRecent();
+    this.toast('已记下 ' + util.fmtTime(ts) + ' 入睡，醒来补结束');
+  },
+  resetSleepStartTime() { this.setData({ sleepDate: util.todayStr(), sleepTime: this._nowHM() }, () => this._sleepSpan()); },
 
   openDiaper() {
     this.setData({
@@ -803,9 +977,131 @@ Page({
   setFeedAmount(e) { this.setData({ feedAmount: String(e.currentTarget.dataset.v) }); },
   onFeedPumpDur(e) { this.setData({ feedPumpDur: e.detail.value }); },
   onFeedPumpAmount(e) { this.setData({ feedPumpAmount: e.detail.value }); },
-  onFeedOutDur(e) { this.setData({ feedOutDur: e.detail.value }); },
   onFeedTime(e) { this.setData({ feedTime: e.detail.value }); },
   onFeedNote(e) { this.setData({ feedNote: e.detail.value }); },
+
+  /* ============ 外出面板 ============ */
+  onOutDate(e) { this.setData({ outDate: e.detail.value }, () => this._outSpan()); },
+  onOutTime(e) { this.setData({ outTime: e.detail.value }, () => this._outSpan()); },
+  onOutDurInput(e) { this.setData({ outDur: e.detail.value }); },
+  onOutNote(e) { this.setData({ outNote: e.detail.value }); },
+  resetOutStartTime() { this.setData({ outDate: util.todayStr(), outTime: this._nowHM() }, () => this._outSpan()); },
+
+  // 推荐路径：只记出发时间（用面板选的日期/时间），记录停在「进行中」，回家后补结束
+  async saveOutStart() {
+    if (this._ongoingRec('feed', 'out')) { this.toast('当前已有一条进行中的外出记录'); return; }
+    var ts = this._resolveTs(this.data.outDate, this.data.outTime);
+    try {
+      await store.addRecord({ type: 'feed', kind: 'out', dur: 0, t: ts, date: this._dateOf(ts) });
+    } catch (err) { this._saveError(err); return; }
+    this.setData({ sheetType: '' });
+    this.loadRecent();
+    this.toast('已记下 ' + util.fmtTime(ts) + ' 出发，回家补结束');
+  },
+
+  // 编辑历史记录：填时长 ⇄ 填结束时间（勾「还在外面」＝保持进行中）
+  setOutMode(e) {
+    var k = e.currentTarget.dataset.k === 'end' ? 'end' : 'dur';
+    this.setData({ outMode: k }, () => this._outSpan());
+  },
+  toggleOutNoEnd() {
+    this.setData({ outNoEnd: !this.data.outNoEnd }, () => this._outSpan());
+  },
+  onOutEndDate(e) { this.setData({ outEndDate: e.detail.value, outNoEnd: false }, () => this._outSpan()); },
+  onOutEndTime(e) { this.setData({ outEndTime: e.detail.value, outNoEnd: false }, () => this._outSpan()); },
+  outEndNow() { this.setData({ outEndDate: util.todayStr(), outEndTime: this._nowHM(), outNoEnd: false }, () => this._outSpan()); },
+  _outSpan() {
+    if (this.data.outMode !== 'end') {
+      if (this.data.outSpanText) this.setData({ outSpanText: '' });
+      return;
+    }
+    var st = this._resolveTs(this.data.outDate, this.data.outTime);
+    var txt;
+    if (this.data.outNoEnd) {
+      txt = '保存后记为「进行中」，回家后打开这条记录补结束时间';
+    } else {
+      var end = this._resolveTs(this.data.outEndDate, this.data.outEndTime);
+      var min = end ? span.durMin(st, end) : 0;
+      txt = min > 0 ? ('外出 ' + span.durText(min)) : '回家时间要晚于出发时间';
+    }
+    this.setData({ outSpanText: txt });
+  },
+  async saveOutEdit() {
+    return rs.submit(this, {
+      validate: function () {
+        var d = this.data;
+        var ts = this._resolveTs(d.outDate, d.outTime);
+        var rec = { type: 'feed', kind: 'out', t: ts, date: this._dateOf(ts) };
+        if (d.outMode === 'end') {
+          if (d.outNoEnd) {
+            rec.dur = 0;
+          } else {
+            var end = this._resolveTs(d.outEndDate, d.outEndTime);
+            if (span.durMin(ts, end) <= 0) { this.toast('回家时间要晚于出发时间'); return null; }
+            rec.dur = span.durMin(ts, end);
+          }
+        } else {
+          var v = parseInt(d.outDur, 10);
+          if (!isFinite(v) || v <= 0) { this.toast('请输入外出时长（分钟）'); return null; }
+          rec.dur = v;
+        }
+        if (d.outNote) rec.note = d.outNote.trim();
+        return rec;
+      },
+      persist: function (rec) { return this._persistRecord(rec); },
+      ok: function (saved, editing) {
+        var rec = saved && saved.rec;
+        if (!(rec && rec.dur > 0)) return editing ? '已保存为进行中' : '已记下出发时间，回家补结束';
+        return (editing ? '已更新外出 ' : '已记录外出 ') + rec.dur + ' 分钟';
+      },
+      after: function () {
+        this.setData({ outMode: 'dur', outSpanText: '', outNoEnd: false });
+        this.loadRecent();
+      }
+    });
+  },
+  // 外出计时：与睡眠计时同一套观感（大时钟 + 结束/取消）
+  outTimerStart() {
+    if (this._ongoingRec('feed', 'out')) { this.toast('当前已有一条进行中的外出记录'); return; }
+    this._outStartTs = Date.now();
+    wx.setStorageSync('bbg_outState', { start: this._outStartTs });
+    this.setData({ outRunning: true });
+    this.outTick();
+    this._startTicker('out');
+  },
+  outTick() {
+    if (!this._outStartTs) return;
+    this.setData({ outClock: util.fmtHMS(Date.now() - this._outStartTs) });
+  },
+  async outEnd() {
+    var start = this._outStartTs || Date.now();
+    var dur = Math.max(1, Math.round((Date.now() - start) / 60000));
+    try {
+      await store.addRecord({ type: 'feed', kind: 'out', dur: dur, title: '外出', sub: dur + ' 分钟', t: start, date: this._dateOf(start) });
+    } catch (err) { this._saveError(err); return; }
+    this._outStartTs = null;
+    wx.removeStorageSync('bbg_outState');
+    this.setData({ outRunning: false, sheetType: '' });
+    this._clearTicker('out');
+    this.loadRecent();
+    this.toast('已记录外出 ' + dur + ' 分钟');
+  },
+  outCancel() {
+    this._outStartTs = null;
+    wx.removeStorageSync('bbg_outState');
+    this.setData({ outRunning: false, sheetType: '' });
+    this._clearTicker('out');
+    this.toast('已取消本次外出计时');
+  },
+  _restoreOut() {
+    var st = wx.getStorageSync('bbg_outState');
+    if (!st || !st.start) return;
+    if ((Date.now() - st.start) > 12 * 3600 * 1000) { wx.removeStorageSync('bbg_outState'); return; }
+    this._outStartTs = st.start;
+    this.setData({ outRunning: true });
+    this.outTick();
+    this._startTicker('out');
+  },
 
   // 「此刻」：日期和时间一起回到当下
   resetFeedTime() {
@@ -817,7 +1113,8 @@ Page({
     return rs.submit(this, {
       validate: function () {
         var kind = this.data.feedKind;
-        var rec = { type: 'feed', kind: kind };
+        var ts = this._resolveTs(this.data.feedDate, this.data.feedTime);
+        var rec = { type: 'feed', kind: kind, t: ts, date: this._dateOf(ts) };
         if (kind === 'breast') {
           var dl = parseInt(this.data.feedDurL, 10) || 0;
           var dr = parseInt(this.data.feedDurR, 10) || 0;
@@ -827,15 +1124,8 @@ Page({
           var amt = parseFloat(this.data.feedAmount);
           if (!isFinite(amt) || amt <= 0) { this.toast('请输入奶量'); return null; }
           rec.amount = amt;
-        } else if (kind === 'out') {
-          var od = parseInt(this.data.feedOutDur, 10);
-          if (!isFinite(od) || od <= 0) { this.toast('请输入外出时长（分钟）'); return null; }
-          rec.dur = od;
         }
         if (this.data.feedNote) rec.note = this.data.feedNote.trim();
-        var ts = this._resolveTs(this.data.feedDate, this.data.feedTime);
-        rec.t = ts;
-        rec.date = this._dateOf(ts);
         return rec;
       },
       persist: function (rec) {
@@ -848,9 +1138,8 @@ Page({
         return (editing ? '已更新 ' : '已记录 ') + ((rec && rec.title) || FEED_NAME[this.data.feedKind]);
       },
       after: function () {
-        // 吸奶/外出不算一次喂养，不该重置「上次喂奶」和倒计时
-        var kind = this.data.feedKind;
-        if (kind !== 'pump' && kind !== 'out' && this._lastFeedTs) store.setLastFeedAt(this._lastFeedTs);
+        // 只有真正喂进去才重置「上次喂奶」和倒计时
+        if (this._lastFeedTs) store.setLastFeedAt(this._lastFeedTs);
         this.renderHomeFeed();
         this.loadRecent();
       }
@@ -915,22 +1204,23 @@ Page({
   },
 
   /* ============ 喂奶计时器 ============ */
-  // 首页「喂奶计时」卡片：点类型 → 亲喂先选侧别（自定义 sheet）→ 开始计时
+  // 首页「喂奶计时」卡片：点类型 → 亲喂/吸奶先选侧别（自定义 sheet）→ 开始计时
+  // 吸奶（pump）并进了这张卡片的第四个入口，不再单独占一块
   onFeedTimerKind(e) {
     var kind = e.currentTarget.dataset.kind;
     if (this._ft && this._ft.on) { this.toast('已有正在进行的喂奶计时'); return; }
     if (kind === 'breast') {
       this.setData({ sheetType: 'side', sidePickTitle: '选择亲喂侧别', sidePickKind: 'breast', sidePickItems: ['左侧', '右侧'] });
+    } else if (kind === 'pump') {
+      this.setData({ sheetType: 'side', sidePickTitle: '选择吸奶侧别', sidePickKind: 'pump', sidePickItems: ['左侧', '右侧', '两侧'] });
     } else {
       this.ftBegin(kind, '');
     }
   },
 
-  // 首页「吸奶计时」卡片（独立入口）：先选侧别 → 开始吸奶计时
-  // 计时结束、填吸出奶量、落库全走喂奶计时器那套（ftBegin / ftFinish / ftSave），kind 仍是 'pump'
+  // 兼容旧入口（外部调用 / 旧自检脚本）：等同于点「吸奶」这一档
   onPumpTimer() {
-    if (this._ft && this._ft.on) { this.toast('已有正在进行的计时'); return; }
-    this.setData({ sheetType: 'side', sidePickTitle: '选择吸奶侧别', sidePickKind: 'pump', sidePickItems: ['左侧', '右侧', '两侧'] });
+    this.onFeedTimerKind({ currentTarget: { dataset: { kind: 'pump' } } });
   },
 
   onSidePick(e) {
@@ -957,19 +1247,20 @@ Page({
 
   ftBegin(kind, mode) {
     var now = Date.now();
-    var twoSide = kind === 'breast';
+    // 亲喂、以及单侧吸奶都支持随时来回换侧（不限次数）；吸奶的「两侧」是同时吸，不存在换侧
+    var twoSide = kind === 'breast' || (kind === 'pump' && mode !== 'both');
     this._ft = {
       on: true, kind: kind, mode: mode,
       side: mode === 'right' ? 'right' : 'left',
       twoSide: twoSide,
       startTs: now, curStart: now,
-      accL: 0, accR: 0, swapped: false, stopped: false, frozen: null, endTs: null, view: 'run'
+      accL: 0, accR: 0, stopped: false, frozen: null, endTs: null, view: 'run'
     };
     this.setData({ sheetType: '' });
     this.ftRender();
     this._startTicker('ft');
     this.ftStore();
-    this.toast('开始计时 · ' + FEED_NAME[kind] + (kind === 'breast' ? (mode === 'right' ? '右侧' : '左侧') : ''));
+    this.toast('开始计时 · ' + FEED_NAME[kind] + (this._ft.twoSide ? (this._ft.side === 'right' ? '右侧' : '左侧') : (mode === 'both' ? '两侧' : '')));
   },
 
   // 喂奶计时时钟格式：不足 1 小时显示 MM:SS，超 1 小时显示 H:MM:SS（对齐 H5）
@@ -1002,8 +1293,10 @@ Page({
     var sideL = { label: '左侧', val: '--:--', tag: '未开始', cur: false, done: false };
     var sideR = { label: '右侧', val: '--:--', tag: '未开始', cur: false, done: false };
     if (ft.twoSide) {
+      // 可反复换侧：大时钟固定显示「当前这一侧累计了多少」（含前面几次的片段），
+      // 换到另一侧不会从 0 重来，也不会显示整场合计，避免来回切时数字看着奇怪
       name += ' · ' + (ft.side === 'left' ? '左侧' : '右侧');
-      cap = '本侧计时';
+      cap = (ft.side === 'left' ? '左侧累计' : '右侧累计');
       clock = this._ftFmt(el.cur);
       sideL = {
         label: '左侧', val: el.l > 0 ? this._ftFmt(el.l) : '--:--',
@@ -1025,7 +1318,7 @@ Page({
     this.setData({
       'ft.on': true, 'ft.name': name, 'ft.ico': icons.icon(FT_ICO[ft.kind] || 'feed', this.data.c.leafD),
       'ft.since': since, 'ft.clock': clock, 'ft.cap': cap,
-      'ft.twoSide': ft.twoSide, 'ft.swapped': ft.swapped,
+      'ft.twoSide': ft.twoSide, 'ft.stopped': !!ft.stopped,
       'ft.sideL': sideL, 'ft.sideR': sideR
     });
   },
@@ -1036,20 +1329,24 @@ Page({
     this.ftRender();
   },
 
+  // 换一侧：不限次数，喂奶/吸奶过程中可随时来回切（暂停中与已结束不允许）
   ftSwap() {
     var ft = this._ft;
-    if (!ft || !ft.twoSide) return;
-    if (ft.swapped) { this.toast('已经换过一侧了'); return; }
+    if (!ft || !ft.twoSide || ft.stopped) return;
+    if (ft.paused) { this.toast('先点「继续计时」再换一侧'); return; }
     var now = Date.now();
     var spent = Math.max(0, now - ft.curStart);
     var old = ft.side;
     if (old === 'left') ft.accL += spent; else ft.accR += spent;
     ft.side = old === 'left' ? 'right' : 'left';
     ft.curStart = now;
-    ft.swapped = true;
     this.ftRender();
     this.ftStore();
-    this.toast('已记下' + (old === 'left' ? '左侧' : '右侧') + ' ' + this._ftFmt(spent) + '，开始计' + (ft.side === 'left' ? '左侧' : '右侧'));
+    // 提示里给的是「换过去那一侧的累计」，只报刚记的这一小段没有意义
+    var oldLabel = old === 'left' ? '左侧' : '右侧';
+    var newLabel = ft.side === 'left' ? '左侧' : '右侧';
+    var newAcc = ft.side === 'left' ? ft.accL : ft.accR;
+    this.toast('已记下' + oldLabel + ' ' + this._ftFmt(spent) + ' · ' + newLabel + '累计 ' + this._ftFmt(newAcc));
   },
 
   ftFinish() {
@@ -1119,7 +1416,7 @@ Page({
       sheetType: '', showPause: false,
       ft: {
         on: false, name: '', ico: '', since: '', clock: '00:00', cap: '总时长',
-        twoSide: false, swapped: false,
+        twoSide: false, stopped: false,
         sideL: { label: '左侧', val: '--:--', tag: '未开始', cur: false, done: false },
         sideR: { label: '右侧', val: '--:--', tag: '未开始', cur: false, done: false }
       }
@@ -1216,7 +1513,10 @@ Page({
         rec.amount = amount || 0;
         sub = rec.dur + ' 分钟' + (rec.amount > 0 ? ' · ' + rec.amount + 'ml' : '');
       }
-      title = '吸奶 · ' + (ft.mode === 'both' ? '双侧' : (ft.mode === 'right' ? '右侧' : '左侧'));
+      var pumpSide = ft.mode === 'both' ? '双侧'
+        : (!ft.twoSide ? (ft.mode === 'right' ? '右侧' : '左侧')
+          : (el.l > 0 && el.r > 0 ? '双侧' : (el.r > 0 ? '右侧' : '左侧')));
+      title = '吸奶 · ' + pumpSide;
     } else if (ft.kind === 'out') {
       rec.dur = Math.max(1, Math.round(el.total / 60000));
       title = '外出';
@@ -1227,7 +1527,8 @@ Page({
       title = FEED_NAME[ft.kind];
       sub = (amount || 0) + ' ml';
     }
-    rec.title = title; rec.sub = sub;
+    // 亲喂的标题/副标题交给 store 按统一展示映射生成（要写「左 x 分 · 右 y 分 · 共 z 分钟」）
+    if (ft.kind !== 'breast') { rec.title = title; rec.sub = sub; }
     try {
       await store.addRecord(rec);
     } catch (err) {
@@ -1292,18 +1593,33 @@ Page({
   async saveSleepManual() {
     return rs.submit(this, {
       validate: function () {
-        var v = parseInt(this.data.sleepDur, 10);
-        if (!isFinite(v) || v <= 0) { this.toast('请输入睡眠时长（分钟）'); return null; }
-        var ts = this._resolveTs(this.data.sleepDate, this.data.sleepTime);
-        return { type: 'sleep', dur: v, t: ts, date: this._dateOf(ts) };
+        var d = this.data;
+        var ts = this._resolveTs(d.sleepDate, d.sleepTime);
+        var rec = { type: 'sleep', t: ts, date: this._dateOf(ts) };
+        if (d.sleepMode === 'end') {
+          // 勾「还在睡」＝只记开始，记录保持「进行中」，醒来再补
+          if (d.sleepNoEnd) {
+            rec.dur = 0;
+          } else {
+            var end = this._resolveTs(d.sleepEndDate, d.sleepEndTime);
+            if (span.durMin(ts, end) <= 0) { this.toast('醒来时间要晚于入睡时间'); return null; }
+            rec.dur = span.durMin(ts, end);
+          }
+        } else {
+          var v = parseInt(d.sleepDur, 10);
+          if (!isFinite(v) || v <= 0) { this.toast('请输入睡眠时长（分钟）'); return null; }
+          rec.dur = v;
+        }
+        return rec;
       },
       persist: function (rec) { return this._persistRecord(rec); },
       ok: function (saved, editing) {
         var rec = saved && saved.rec;
-        return (editing ? '已更新睡眠 ' : '已记录睡眠 ') + ((rec && rec.dur) || 0) + ' 分钟';
+        if (!(rec && rec.dur > 0)) return editing ? '已保存为进行中' : '已记下入睡时间，醒来补结束';
+        return (editing ? '已更新睡眠 ' : '已记录睡眠 ') + rec.dur + ' 分钟';
       },
       after: function () {
-        this.setData({ sleepManual: false, sleepDur: '' });
+        this.setData({ sleepManual: false, sleepDur: '', sleepMode: 'dur', sleepSpanText: '', sleepNoEnd: false });
         this.loadRecent();
       }
     });
@@ -1346,20 +1662,21 @@ Page({
   },
 
   /* ============ 定时器管理 ============ */
+  // 按名字起一个每秒轮询：ft / sleep / out 各自一个，互不影响
   _startTicker(name) {
     var that = this;
-    if (name === 'ft' && this._ftTicker) return;
-    if (name === 'sleep' && this._sleepTicker) return;
-    var t = setInterval(function () { that[name + 'Tick'](); }, 1000);
-    if (name === 'ft') this._ftTicker = t; else this._sleepTicker = t;
+    var key = '_' + name + 'Ticker';
+    if (this[key]) return;
+    this[key] = setInterval(function () { that[name + 'Tick'](); }, 1000);
   },
   _clearTicker(name) {
-    if (name === 'ft' && this._ftTicker) { clearInterval(this._ftTicker); this._ftTicker = null; }
-    if (name === 'sleep' && this._sleepTicker) { clearInterval(this._sleepTicker); this._sleepTicker = null; }
+    var key = '_' + name + 'Ticker';
+    if (this[key]) { clearInterval(this[key]); this[key] = null; }
   },
   _clearTickers() {
     this._clearTicker('ft');
     this._clearTicker('sleep');
+    this._clearTicker('out');
     if (this._cdTimer) { clearInterval(this._cdTimer); this._cdTimer = null; }
   },
 
@@ -1408,6 +1725,10 @@ Page({
     this.sleepTick();
     this._startTicker('sleep');
   },
+
+  /* ============ 分享 ============ */
+  onShareAppMessage() { return share.msg('home'); },
+  onShareTimeline() { return share.timeline('home'); },
 
   /* ============ toast ============ */
   toast(msg) {

@@ -9,6 +9,7 @@ var vaccine = require('../../utils/vaccine.js');
 var sync = require('../../utils/sync.js');
 var babysync = require('../../utils/babysync.js');
 var pr = require('../../utils/pull-refresh.js');
+var share = require('../../utils/share.js');
 
 Page({
   data: {
@@ -30,10 +31,12 @@ Page({
     growthForm: { date: '', weight: '', height: '', head: '' },
     growthLast: '',
     vacDoneOpen: false, vacCare: null, showVacCare: false,
+    vacDose: null, showVacDose: false, vacProofMiss: 0,
     vacScheme: 'free', vacSchemeName: '免费基础', vacSchemeOpen: false,
     vacSummaries: [], vacStats: null,
     vacItems: [], vacDoneList: [], vacDueToday: [], vacCustomAll: [], vacCustomCount: 0,
     vacExtraText: '', showVacAdd: false,
+    vacEntry: { total: 0, done: 0, pct: 0, ok: false, count: 0, groups: [], gapIds: [], gapText: '', daysLeft: null },
     motorCats: [], motorHow: null, showMotorHow: false,
     toastShow: false, toastMsg: ''
   },
@@ -61,6 +64,7 @@ Page({
   },
 
   onShow() {
+    themeCfg.syncWindowBg();
     var fam = store.familyCode();
     if (this._fam !== fam) {
       this.setData({ vacItems: [], vacStats: null, motorCats: [], items: [] });
@@ -115,7 +119,7 @@ Page({
       this.refreshPlan();
       return;
     }
-    return sync.pullNow().then(function () {
+    return sync.pullNow(true).then(function () {
       that.renderGrowth();
       that.refreshPlan();
     });
@@ -154,6 +158,15 @@ Page({
   },
 
   renderGrowth() {
+    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
+    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
+    if (!this._firstPaint) {
+      this._firstPaint = 1;
+      var _that = this;
+      var _run = function () { _that.renderGrowth(); };
+      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
+      return;
+    }
     var baby = store.getBaby();
     if (!baby || !baby.birth) {
       this.setData({
@@ -343,7 +356,10 @@ Page({
       });
       var due = vaccine.dueToday(sched);
       var nd = vaccine.nextDose(sched);
+      // 方案漏了入园必查的疫苗时，卡片上直接点名，比「下次打什么」更值得提醒
+      var entry0 = vaccine.entryCheck({ items: sched.items, doneMap: ctx.done, birth: baby.birth });
       if (due.length) vacStat = '今天该打 · ' + shortName(due[0].name);
+      else if (entry0.gapIds.length) vacStat = '入园必查缺 ' + entry0.gapIds.length + ' 种';
       else if (nd) vacStat = '下次 · ' + shortName(nd.name) + ' ' + md(nd.dueDate);
       else vacStat = '全部完成';
     } catch (e) {
@@ -404,8 +420,23 @@ Page({
     var shouldOpen = this.data.vacSchemeOpen;
     if (ctx.planData.chosen !== true) shouldOpen = true;
 
+    // 入园必查：满 3 岁报名要交接种查验证明，缺哪几种在这儿点名
+    var entry = vaccine.entryCheck({ items: sched.items, doneMap: ctx.done, birth: birth });
+    entry.groups = entry.groups.map(function (g) {
+      return {
+        id: g.id, name: g.name, need: g.need, got: g.got, ok: g.ok, gap: g.gap,
+        text: g.ok ? '✓' : (g.got + '/' + g.need),
+        nextText: g.next ? (g.next.name.replace(/（.*?）/, '') + ' ' + g.next.label) : ''
+      };
+    });
+
+    var doneItems = sched.items.filter(function (x) { return x.done; });
+    // 有几条已接种记录没填门诊/批号，在「已接种」标题上提示补录
+    var proofMiss = doneItems.filter(function (x) { return !x.clinic && !x.batch; }).length;
+
     this.setData({
       sheetType: 'vaccine',
+      vacEntry: entry,
       vacScheme: ctx.planData.scheme,
       vacSchemeName: ctx.planData.scheme === 'custom'
         ? ('自定义' + (ctx.planData.custom.length ? '（' + ctx.planData.custom.length + ' 种）' : ''))
@@ -414,12 +445,13 @@ Page({
       vacSummaries: summaries,
       vacStats: sched.stats,
       vacItems: sched.items.filter(function (x) { return !x.done; }),
-      vacDoneList: sched.items.filter(function (x) { return x.done; }),
+      vacDoneList: doneItems,
+      vacProofMiss: proofMiss,
       vacDueToday: vaccine.dueToday(sched),
       vacCustomAll: vaccine.customCatalog(ctx.planData.custom, vaccine.schemeProductIds(ctx.planData.scheme)),
       vacCustomCount: ctx.planData.custom.length,
       vacExtraText: extraNames.join('、'),
-      vacDoneOpen: false
+      vacDoneOpen: this.data.vacDoneOpen
     });
   },
 
@@ -442,6 +474,24 @@ Page({
     this.openVaccine();
     this.refreshPlan();
     if (id === 'custom') this.toast('到「追加疫苗」里挑选，生成自己的方案');
+  },
+
+  // 入园必查有缺口时一键补齐：把方案里缺的必查疫苗追加进去（只补没包含的，已打完的不动）
+  fillEntry() {
+    var ctx = this._vacCtx();
+    var sched = vaccine.buildSchedule({
+      birth: ctx.baby.birth, scheme: ctx.planData.scheme, custom: ctx.planData.custom,
+      dates: ctx.planData.dates, doneMap: ctx.done
+    });
+    var entry = vaccine.entryCheck({ items: sched.items, doneMap: ctx.done, birth: ctx.baby.birth });
+    var add = entry.gapIds || [];
+    if (!add.length) { this.toast('方案里已经有这些疫苗了'); return; }
+    ctx.planData.custom = (ctx.planData.custom || []).concat(add);
+    ctx.planData.chosen = true;
+    store.setVaccinePlan(ctx.planData);
+    this.openVaccine();
+    this.refreshPlan();
+    this.toast('已补进 ' + add.length + ' 种必查疫苗');
   },
 
   // 追加/移除某个疫苗（任何方案都能追加）
@@ -480,7 +530,10 @@ Page({
     if (!key || !val) return;
     var done = vaccine.migrateDone(store.getVaccine());
     if (done[key]) {
-      done[key] = val;
+      // 改已接种的日期：门诊/批号/反应要留着，只换日期
+      var rec = vaccine.doseOf(done[key]);
+      rec.date = val;
+      done[key] = vaccine.packDose(rec);
       store.setVaccine(done);
     } else {
       var planData = store.getVaccinePlan() || { scheme: 'free', custom: [], dates: {} };
@@ -523,26 +576,99 @@ Page({
 
   toggleVacOpen() { this.setData({ vacDoneOpen: !this.data.vacDoneOpen }); },
 
-  // 当天到接种日：每天最多提醒一次（退出小程序再进也不会重复弹）
+  /* ---------------- 接种详情：门诊 / 批号 / 反应 ---------------- */
+  openVacDose(e) {
+    var key = e.currentTarget.dataset.k;
+    var hit = null;
+    (this.data.vacDoneList || []).forEach(function (x) { if (x.key === key) hit = x; });
+    if (!hit) return;
+    this.setData({
+      vacDose: {
+        key: key, name: hit.name, label: hit.label,
+        date: hit.doneDate || '', clinic: hit.clinic || '',
+        batch: hit.batch || '', note: hit.note || ''
+      },
+      showVacDose: true
+    });
+  },
+
+  closeVacDose() { this.setData({ showVacDose: false }); },
+
+  onDoseDate(e) {
+    var v = e.detail.value;
+    if (v) this.setData({ 'vacDose.date': v });
+  },
+
+  onDoseInput(e) {
+    var f = e.currentTarget.dataset.f;
+    if (['clinic', 'batch', 'note'].indexOf(f) < 0) return;
+    var patch = {};
+    patch['vacDose.' + f] = e.detail.value || '';
+    this.setData(patch);
+  },
+
+  saveVacDose() {
+    var d = this.data.vacDose;
+    if (!d || !d.key) return;
+    var done = vaccine.migrateDone(store.getVaccine());
+    if (!done[d.key]) { this.closeVacDose(); return; }
+    done[d.key] = vaccine.packDose({
+      date: d.date || util.todayStr(),
+      clinic: (d.clinic || '').trim(),
+      batch: (d.batch || '').trim(),
+      note: (d.note || '').trim()
+    });
+    store.setVaccine(done);
+    this.setData({ showVacDose: false, vacDose: null });
+    this.openVaccine();
+    this.refreshPlan();
+    this.toast('接种记录已保存');
+  },
+
+  // 撤销接种：从已接种里删掉这一剂（二次确认，避免误触）
+  undoVacDose() {
+    var d = this.data.vacDose;
+    if (!d || !d.key) return;
+    var that = this;
+    wx.showModal({
+      title: '撤销这一剂？',
+      content: d.name + ' · ' + d.label + ' 会从「已接种」里去掉，排期按参考月龄重算，门诊/批号也会一起清掉。',
+      confirmText: '撤销',
+      cancelText: '再想想',
+      success: function (res) {
+        if (!res.confirm) return;
+        var done = vaccine.migrateDone(store.getVaccine());
+        delete done[d.key];
+        store.setVaccine(done);
+        that.setData({ showVacDose: false, vacDose: null });
+        that.openVaccine();
+        that.refreshPlan();
+        that.toast('已撤销');
+      }
+    });
+  },
+
+  // 每天到接种日提醒一次；另外按「满 3 岁倒计时」做 4 个入园查漏节点提醒（每节点只弹一次）
   checkVaccineDue() {
     var baby = store.getBaby();
     if (!baby || !baby.birth) return;
     var today = util.todayStr();
-    if (store.getVaccineRemind() === today) return;
     var ctx = this._vacCtx();
-    var sched = vaccine.buildSchedule({
+    var gates = store.getVaccineGate();
+    var r = vaccine.reminder({
       birth: baby.birth, scheme: ctx.planData.scheme, custom: ctx.planData.custom,
-      dates: ctx.planData.dates, doneMap: ctx.done, today: today
+      dates: ctx.planData.dates, doneMap: ctx.done, today: today,
+      dueFired: store.getVaccineRemind() === today,
+      gatesFired: gates
     });
-    var due = vaccine.dueToday(sched, today);
-    if (!due.length) return;
-    store.setVaccineRemind(today);
-    var names = due.map(function (x) { return x.name + ' · ' + x.label; }).join('、');
+    if (!r) return;
+    if (r.kind === 'due') store.setVaccineRemind(today);
+    else { gates[r.gateId] = today; store.setVaccineGate(gates); }
     var that = this;
     wx.showModal({
-      title: '今天该打疫苗了',
-      content: names + '。记得带上接种证，具体以接种门诊安排为准。',
-      confirmText: '去查看',
+      title: r.title,
+      content: r.content,
+      confirmText: r.confirmText,
       cancelText: '知道了',
       success: function (res) { if (res.confirm) that.openVaccine(); }
     });
@@ -628,6 +754,9 @@ Page({
 
   closeSheet() { this.setData({ sheetType: '' }); },
   noop() {},
+
+  onShareAppMessage() { return share.msg('grow'); },
+  onShareTimeline() { return share.timeline('grow'); },
 
   toast(msg) {
     var that = this;

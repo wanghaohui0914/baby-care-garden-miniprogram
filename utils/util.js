@@ -14,6 +14,37 @@ function daysBetween(a, b){
   return Math.round((db - da) / 86400000);
 }
 
+// 出生第几天（含出生当天）：出生当天 = 第 1 天，次日起 +1
+// ⚠️ 展示「第 N 天」「出生 N 天」必须走这里；daysBetween 只用于间隔/月龄换算
+function dayOfLife(birth, day){
+  var n = daysBetween(birth, day || todayStr());
+  if (!isFinite(n)) return 0;
+  return n + 1;
+}
+
+// 日历整月龄：{ months, days }（days = 满 months 个月后又过了几天）
+// 月末对齐：1-31 出生的宝宝，2-28 算满 1 个月；不会出现「3 个月 -2 天」
+function addMonthsClamped(d, m){
+  var y = d.getFullYear();
+  var mo = d.getMonth() + m;
+  y += Math.floor(mo / 12);
+  mo = ((mo % 12) + 12) % 12;
+  var lastDay = new Date(y, mo + 1, 0).getDate();
+  return new Date(y, mo, Math.min(d.getDate(), lastDay));
+}
+
+function monthAgeParts(birth, day){
+  day = day || todayStr();
+  var b = new Date(birth + 'T00:00:00');
+  var n = new Date(day + 'T00:00:00');
+  if (!b.getTime() || !n.getTime() || n < b) return { months: -1, days: 0 };
+  var months = (n.getFullYear() - b.getFullYear()) * 12 + (n.getMonth() - b.getMonth());
+  if (months < 0) months = 0;
+  var anchor = addMonthsClamped(b, months);
+  if (anchor > n) { months--; anchor = addMonthsClamped(b, months); }
+  return { months: months, days: Math.round((n - anchor) / 86400000) };
+}
+
 function addDays(ds, n){
   var d = new Date(ds + 'T00:00:00');
   d.setDate(d.getDate() + n);
@@ -59,6 +90,8 @@ module.exports = {
   uid: uid,
   todayStr: todayStr,
   daysBetween: daysBetween,
+  dayOfLife: dayOfLife,
+  monthAgeParts: monthAgeParts,
   addDays: addDays,
   durParts: durParts,
   nextLabel: nextLabel,

@@ -22,13 +22,20 @@ function build(suppItems, schedule, today) {
     });
   });
 
-  // 补剂：今天到期的 + 今天已吃的（保持打勾状态）
+  // 补剂：今天到期的 + 今天已经吃过（但还没吃够次数）的
   supp.list(suppItems, today).forEach(function (x) {
-    if (!x.due && !x.doneToday) return;
+    if (!x.due && !x.done) return;
     var sub;
-    if (x.doneToday) sub = '今天已吃';
-    else if (x.freq === 1) sub = '每天一次';
-    else sub = x.freqLabel + '一次 · 上次 ' + (x.lastDone || '未记录');
+    if (x.perDay > 1) {
+      // 一天多次：直接写清楚今天吃了几次、还差几次
+      sub = '今天 ' + x.todayCount + '/' + x.perDay + ' 次' + (x.done ? '' : ' · 还差 ' + (x.perDay - x.todayCount) + ' 次');
+    } else if (x.done) {
+      sub = '今天已吃' + (x.lastTime ? ' · ' + x.lastTime : '');
+    } else if (x.freq === 1) {
+      sub = '每天一次';
+    } else {
+      sub = x.freqLabel + '一次 · 上次 ' + (x.lastDone || '未记录');
+    }
     items.push({
       key: 'supp-' + x.id,
       type: 'supp',
@@ -36,7 +43,9 @@ function build(suppItems, schedule, today) {
       name: x.name,
       sub: sub,
       tag: '补剂',
-      done: x.doneToday
+      done: x.done,
+      perDay: x.perDay,
+      todayCount: x.todayCount
     });
   });
 

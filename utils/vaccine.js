@@ -1,6 +1,6 @@
 // 疫苗方案引擎：疫苗目录 + 三套推荐方案 + 自定义组合 + 排期计算
 //
-// 说明：排期依据《国家免疫规划疫苗儿童免疫程序及说明（2021 年版）》与常见自费疫苗说明书整理，
+// 说明：排期依据《国家免疫规划疫苗儿童免疫程序及说明（2026 年版）》与常见自费疫苗说明书整理，
 // 只用于「提前规划 + 提醒」，具体接种时间、剂次与费用以当地接种门诊为准。
 //
 // 剂次 key 是完成状态的唯一标识（存 bbg_vaccine），不要随意改名，否则历史记录会丢。
@@ -21,13 +21,13 @@ function monthDate(birth, month) {
 }
 
 /* ============================ 剂次间隔 ============================ */
-// 每个产品从第 2 剂起，与上一剂的最小间隔（天）。依据《国家免疫规划疫苗儿童免疫程序及说明（2021 年版）》
-// 与常见疫苗说明书：乙肝第1-2剂≥28天、第2-3剂≥60天；百白破前3剂≥28天、第4剂与第3剂≥6个月；
-// 脊灰各剂≥28天；A群流脑两剂≥3个月；乙脑减毒两剂≥12个月；麻腮风≥28天。
+// 每个产品从第 2 剂起，与上一剂的最小间隔（天）。依据《国家免疫规划疫苗儿童免疫程序及说明（2026 年版）》
+// 与常见疫苗说明书：乙肝第1-2剂≥28天、第2-3剂≥60天；百白破前 3 剂≥28天、第 4 剂与第 3 剂≥6 个月、
+// 第 5 剂（6 岁）与第 4 剂≥12 个月；脊灰各剂≥28天；A群流脑两剂≥3个月；乙脑减毒两剂≥12个月；麻腮风≥28天。
 var GAPS = {
   hepb: [0, 28, 60],
   ipv: [0, 28, 28, 28],
-  dtap: [0, 28, 28, 183],
+  dtap: [0, 28, 28, 183, 365],
   'mpsv-a': [0, 90],
   mmr: [0, 28],
   je: [0, 365],
@@ -74,7 +74,8 @@ var CATALOG = [
       { key: 'ipv-4', month: 48, label: '第 4 剂（4 岁·口服）', oral: true }
     ] },
   { id: 'dtap', name: '百白破疫苗', free: true, diseases: ['百日咳', '白喉', '破伤风'],
-    doses: series('dtap-', [2, 4, 6, 18], ['第 1 剂', '第 2 剂', '第 3 剂', '第 4 剂（加强）']) },
+    doses: series('dtap-', [2, 4, 6, 18, 72],
+      ['第 1 剂', '第 2 剂', '第 3 剂', '第 4 剂（18 月·加强）', '第 5 剂（6 岁）']) },
   { id: 'mpsv-a', name: 'A 群流脑多糖疫苗', free: true, diseases: ['流行性脑脊髓膜炎'],
     doses: series('mpsv-a-', [6, 9]) },
   { id: 'mmr', name: '麻腮风疫苗', free: true, diseases: ['麻疹', '流行性腮腺炎', '风疹'],
@@ -86,8 +87,9 @@ var CATALOG = [
   { id: 'mpsv-ac', name: 'A+C 群流脑多糖疫苗', free: true, diseases: ['流行性脑脊髓膜炎'],
     doses: series('mpsv-ac-', [36, 72], ['第 1 剂（3 岁）', '第 2 剂（6 岁）']) },
 
-  { id: 'dt', name: '白破疫苗', free: true, diseases: ['白喉', '破伤风'],
-    doses: [{ key: 'dt-1', month: 72, label: '单剂（6 岁）' }] },
+  // 2026 版程序：6 岁那剂已改为百白破第 5 剂，白破（DT）只用于 7-11 岁漏种补种
+  { id: 'dt', name: '白破疫苗（补种用）', free: true, diseases: ['白喉', '破伤风'],
+    doses: [{ key: 'dt-1', month: 84, label: '单剂（7-11 岁补种）' }] },
 
   { id: 'dt-hib', name: '四联疫苗（百白破+Hib）', free: false,
     diseases: ['百日咳', '白喉', '破伤风', 'Hib 感染'],
@@ -144,7 +146,7 @@ var SCHEMES = [
     desc: '一类疫苗全部打完，不花钱',
     items: [
       { id: 'hepb' }, { id: 'bcg' }, { id: 'ipv' }, { id: 'dtap' },
-      { id: 'mpsv-a' }, { id: 'mmr' }, { id: 'je' }, { id: 'hepa-live' }, { id: 'mpsv-ac' }, { id: 'dt' }
+      { id: 'mpsv-a' }, { id: 'mmr' }, { id: 'je' }, { id: 'hepa-live' }, { id: 'mpsv-ac' }
     ]
   },
   {
@@ -155,7 +157,8 @@ var SCHEMES = [
     items: [
       { id: 'hepb' }, { id: 'bcg' }, { id: 'penta' },
       { id: 'ipv', doses: [3] },   // 4 岁加强
-      { id: 'mpsv-a' }, { id: 'mmr' }, { id: 'je' }, { id: 'hepa-live' }, { id: 'mpsv-ac' }, { id: 'dt' }
+      { id: 'mpsv-a' }, { id: 'mmr' }, { id: 'je' }, { id: 'hepa-live' }, { id: 'mpsv-ac' },
+      { id: 'dtap', doses: [4] }   // 6 岁百白破第 5 剂（五联没有这一针）
     ]
   },
   {
@@ -166,6 +169,7 @@ var SCHEMES = [
     items: [
       { id: 'hepb' }, { id: 'bcg' }, { id: 'penta' }, { id: 'ipv', doses: [3] },
       { id: 'mpsv-a' }, { id: 'mmr' }, { id: 'je' }, { id: 'hepa-inact' }, { id: 'mpsv-ac' },
+      { id: 'dtap', doses: [4] },
       { id: 'pcv13' }, { id: 'rv' }, { id: 'var' }, { id: 'ev71' }, { id: 'flu' }, { id: 'ppv23' },
       { id: 'mpsv-acyw' }, { id: 'rv-single' }, { id: 'je-inact' }
     ]
@@ -186,13 +190,44 @@ var LEGACY = {
   v16: 'je-2', v17: 'mpsv-ac-1', v18: 'ipv-4'
 };
 
+// 旧版把 6 岁那针记成「白破（dt-1）」，2026 版程序改为百白破第 5 剂，历史记录跟着搬过去
+var KEY_ALIAS = { 'dt-1': 'dtap-5' };
+
 function migrateDone(doneMap) {
   var out = {};
   var src = doneMap || {};
   Object.keys(src).forEach(function (k) {
-    out[LEGACY[k] || k] = src[k];
+    out[LEGACY[k] || KEY_ALIAS[k] || k] = src[k];
   });
   return out;
+}
+
+/* ---------------- 一剂接种记录 ----------------
+   1.10.x 及更早：bbg_vaccine = { 'hepb-1': '2026-08-14' }（只有日期）
+   1.11.0 起：值也可以是 { date, clinic, batch, note }，用来存门诊、批号、反应，
+   查验证明被质疑时能对得上疫苗本。两种格式长期共存：没有附加信息就压回字符串，
+   这样老版本小程序 / H5 端读到的仍然是熟悉的样子。 */
+function doseOf(v) {
+  if (!v) return { date: '', clinic: '', batch: '', note: '' };
+  if (typeof v === 'string') return { date: v.slice(0, 10), clinic: '', batch: '', note: '' };
+  return {
+    date: String(v.date || v.doneDate || '').slice(0, 10),
+    clinic: v.clinic || '',
+    batch: v.batch || '',
+    note: v.note || ''
+  };
+}
+function doseDate(v) { return doseOf(v).date; }
+function packDose(d) {
+  var o = doseOf(d);
+  if (!o.clinic && !o.batch && !o.note) return o.date;
+  return { date: o.date, clinic: o.clinic, batch: o.batch, note: o.note };
+}
+// 门诊/批号/反应齐全度：0 空、1 有门诊或批号、2 都有
+function doseFill(v) {
+  var o = doseOf(v);
+  var n = (o.clinic ? 1 : 0) + (o.batch ? 1 : 0);
+  return n;
 }
 
 /* ============================ 排期 ============================ */
@@ -265,12 +300,15 @@ function buildSchedule(opts) {
       } else {
         due = ageDate;                   // 否则按参考月龄
       }
-      var doneDate = doneMap[e.key] || '';
+      var rec = doseOf(doneMap[e.key]);
+      var doneDate = rec.date;
       lastDate = doneDate || due;
       items.push({
         key: e.key, productId: e.productId, name: e.name, label: e.label,
         month: e.month, free: e.free, oral: e.oral, diseases: e.diseases,
         dueDate: due, done: !!doneDate, doneDate: doneDate,
+        clinic: rec.clinic, batch: rec.batch, note: rec.note,
+        filled: (rec.clinic ? 1 : 0) + (rec.batch ? 1 : 0),
         isToday: !doneDate && due === today,
         overdue: !doneDate && !!due && due < today
       });
@@ -369,6 +407,205 @@ function customCatalog(selectedIds, excludeIds) {
   });
 }
 
+/* ============================ 入园必查 ============================ */
+// 满 3 岁上幼儿园，报名要交《预防接种证查验证明》。各地查验的都是国家免疫规划里
+// 「24 月龄前应完成」的那几针，合计 8 种 18 剂（依据 2026 年版免疫程序）：
+// 乙肝 3 / 卡介苗 1 / 脊灰 3 / 百白破 4 / 麻腮风 2 / 乙脑 2 / A 群流脑 2 / 甲肝 1。
+// paths = 「哪支疫苗打满几剂能顶满这一项」，联合疫苗按成分计入；
+// n 是该产品要打满的剂数（甲肝减毒 1 剂、甲肝灭活 2 剂，所以两条 path 的 n 不同）。
+var ENTRY_GROUPS = [
+  { id: 'hepb', name: '乙肝', paths: [{ id: 'hepb', n: 3 }] },
+  { id: 'bcg', name: '卡介苗', paths: [{ id: 'bcg', n: 1 }] },
+  { id: 'polio', name: '脊灰', paths: [{ id: 'ipv', n: 3 }, { id: 'penta', n: 3 }] },
+  { id: 'dtap', name: '百白破', paths: [{ id: 'dtap', n: 4 }, { id: 'penta', n: 4 }, { id: 'dt-hib', n: 3 }] },
+  { id: 'mmr', name: '麻腮风', paths: [{ id: 'mmr', n: 2 }] },
+  { id: 'je', name: '乙脑', paths: [{ id: 'je', n: 2 }, { id: 'je-inact', n: 3 }] },
+  { id: 'mpsv-a', name: 'A群流脑', paths: [{ id: 'mpsv-a', n: 2 }, { id: 'mpsv-acyw', n: 3 }] },
+  { id: 'hepa', name: '甲肝', paths: [{ id: 'hepa-live', n: 1 }, { id: 'hepa-inact', n: 2 }] }
+];
+
+var ENTRY_MONTH = 36;   // 满 3 岁入园
+
+function entryDoseKeys(pid, n) {
+  var p = productById(pid);
+  if (!p) return [];
+  return p.doses.slice(0, n).map(function (d) { return d.key; });
+}
+
+// items 已按日期排序，取第一个「还没打、且在 keys 里」的剂次
+function firstUndone(items, keys) {
+  for (var i = 0; i < items.length; i++) {
+    if (!items[i].done && keys.indexOf(items[i].key) >= 0) return items[i];
+  }
+  return null;
+}
+
+// opts: { items: 排期条目, doneMap, birth, today }
+// 返回 { total, done, pct, ok, groups[], gapIds[], gapText, entryDate, daysLeft }
+function entryCheck(opts) {
+  opts = opts || {};
+  var items = opts.items || [];
+  var doneMap = opts.doneMap || {};
+  var birth = opts.birth;
+  var today = opts.today || util.todayStr();
+  var inPlan = {};
+  items.forEach(function (it) { inPlan[it.key] = 1; });
+
+  var groups = [];
+  var total = 0, doneAll = 0;
+  var gapIds = [], gapNames = [];
+
+  ENTRY_GROUPS.forEach(function (g) {
+    var chosen = null;      // 优先用方案里已经在打的那支（如「少打针」里脊灰是五联顶的）
+    var anyOk = false;
+    var unionKeys = [];
+
+    g.paths.forEach(function (p) {
+      var keys = entryDoseKeys(p.id, p.n);
+      if (!keys.length) return;
+      unionKeys = unionKeys.concat(keys);
+      var filled = 0;
+      keys.forEach(function (k) { if (doseDate(doneMap[k])) filled++; });
+      if (filled >= p.n) anyOk = true;
+      var used = false;
+      keys.forEach(function (k) { if (inPlan[k]) used = true; });
+      if (used && !chosen) chosen = { pid: p.id, n: p.n, keys: keys, product: productById(p.id) };
+    });
+
+    if (!chosen) {
+      var p0 = g.paths[0];
+      chosen = { pid: p0.id, n: p0.n, keys: entryDoseKeys(p0.id, p0.n), product: productById(p0.id) };
+    }
+
+    var filledUnion = 0;
+    unionKeys.forEach(function (k) { if (doseDate(doneMap[k])) filledUnion++; });
+    var need = chosen.n;
+    var got = Math.min(need, filledUnion);
+    var ok = anyOk || got >= need;
+    total += need;
+    doneAll += ok ? need : got;
+
+    // 方案里完全没包含这一项 → 「方案缺口」，可一键补进方案
+    var covered = false;
+    chosen.keys.forEach(function (k) { if (inPlan[k]) covered = true; });
+    if (!covered) {
+      gapIds.push(chosen.pid);
+      gapNames.push(g.name);
+    }
+
+    // 这一项最该补的那一针（没完成才给）：先看当前在打的那支，再看可替代的产品
+    var next = null;
+    if (!ok) {
+      next = firstUndone(items, chosen.keys);
+      if (!next) next = firstUndone(items, unionKeys);
+      if (!next && chosen.product) {
+        var di = Math.min(got, chosen.product.doses.length - 1);
+        var d = chosen.product.doses[di];
+        next = {
+          key: d.key, name: chosen.product.name, label: d.label,
+          dueDate: birth ? monthDate(birth, d.month) : ''
+        };
+      }
+    }
+
+    groups.push({
+      id: g.id, name: g.name, need: need, got: got, ok: ok,
+      gap: !covered, next: next
+    });
+  });
+
+  var entryDate = birth ? monthDate(birth, ENTRY_MONTH) : '';
+  var daysLeft = entryDate ? util.daysBetween(today, entryDate) : null;
+
+  return {
+    total: total,
+    done: doneAll,
+    pct: total ? Math.round(doneAll / total * 100) : 0,
+    ok: doneAll >= total,
+    count: groups.length,
+    groups: groups,
+    gapIds: gapIds,
+    gapNames: gapNames,
+    gapText: gapNames.join('、'),
+    entryDate: entryDate,
+    daysLeft: daysLeft
+  };
+}
+
+/* ============================ 长期提醒 ============================ */
+// 只有「当天到期」的弹窗太容易错过：那天没打开小程序，这条提醒就永远消失了。
+// 入园查验又是报名时才想起来的硬卡点，所以按满 3 岁倒计时设 4 个节点，
+// 每个节点只提醒一次（由调用方存已弹过的节点 id），而且必须真有缺口才提醒。
+var ENTRY_GATES = [
+  { id: 'g180', days: 180, label: '还有半年' },
+  { id: 'g90', days: 90, label: '还有 3 个月' },
+  { id: 'g30', days: 30, label: '还有 1 个月' },
+  { id: 'g0', days: 0, label: '已满 3 岁' }
+];
+
+// 取当前该弹的节点：从最紧急的一个往前找，命中就只看它有没有弹过。
+// 这样中途才装的用户不会因为「半年/3 个月都还没弹过」而连续弹好几次。
+function entryGate(entry, fired) {
+  if (!entry || entry.ok || entry.daysLeft === null || entry.daysLeft === undefined) return null;
+  var left = entry.daysLeft;
+  for (var i = ENTRY_GATES.length - 1; i >= 0; i--) {
+    var g = ENTRY_GATES[i];
+    if (left <= g.days) return (fired && fired[g.id]) ? null : g;
+  }
+  return null;
+}
+
+// 统一算「这次要不要弹提醒、弹什么」
+// opts: { birth, scheme, custom, dates, doneMap, today, dueFired, gatesFired }
+// 返回 null 或 { kind:'due'|'gate', gateId, title, content, confirmText }
+function reminder(opts) {
+  opts = opts || {};
+  var today = opts.today || util.todayStr();
+  if (!opts.birth) return null;
+  var sched = buildSchedule({
+    birth: opts.birth, scheme: opts.scheme, custom: opts.custom,
+    dates: opts.dates, doneMap: opts.doneMap, today: today
+  });
+
+  // 1) 今天该打：优先级最高，一天只弹一次
+  if (!opts.dueFired) {
+    var due = dueToday(sched, today);
+    if (due.length) {
+      return {
+        kind: 'due',
+        title: '今天该打疫苗了',
+        content: due.map(function (x) { return x.name + ' · ' + x.label; }).join('、') +
+          '。记得带上接种证，具体以接种门诊安排为准。',
+        confirmText: '去查看'
+      };
+    }
+  }
+
+  // 2) 入园查验倒计时：只在「方案里该打的还没打满」时提，避免达标后还骚扰
+  var entry = entryCheck({ items: sched.items, doneMap: opts.doneMap, birth: opts.birth, today: today });
+  if (entry.ok) return null;
+  var gate = entryGate(entry, opts.gatesFired);
+  if (!gate) return null;
+
+  var miss = entry.groups.filter(function (g) { return !g.ok; }).map(function (g) {
+    return g.name + ' ' + g.got + '/' + g.need;
+  });
+  var head = entry.daysLeft > 0 ? '距离满 3 岁还有 ' + entry.daysLeft + ' 天' : '已经满 3 岁';
+  var content = head + '，入园必查 ' + entry.count + ' 种 ' + entry.total + ' 剂还差 ' +
+    (entry.total - entry.done) + ' 剂：' + miss.join('、') +
+    '。带上接种证到接种门诊补种，补完才能开出查验证明' +
+    (entry.daysLeft > 0 ? '（各地清单略有差异，以当地通知为准）' : '') + '。';
+  return { kind: 'gate', gateId: gate.id, title: '入园查验 · ' + gateLabel(entry.daysLeft), content: content, confirmText: '看看差哪些' };
+}
+
+// 节点标题按「实际还剩多少天」换算成月，而不是照抄触发的阈值
+function gateLabel(left) {
+  if (left === null || left === undefined) return '该准备查验了';
+  if (left <= 0) return '已满 3 岁';
+  if (left < 30) return '还有不到 1 个月';
+  return '还有约 ' + Math.round(left / 30) + ' 个月';
+}
+
 /* ============================ 接种后注意事项 ============================ */
 // 打完这一针后弹给家长的提醒：通用 3 条 + 该疫苗特有反应 + 需要就医的红线
 var GENERIC_CARE = [
@@ -450,10 +687,21 @@ function aftercareFor(productId, doseLabel) {
 
 module.exports = {
   LEGACY: LEGACY,
+  KEY_ALIAS: KEY_ALIAS,
   CATALOG: CATALOG,
   SCHEMES: SCHEMES,
+  ENTRY_GROUPS: ENTRY_GROUPS,
   monthDate: monthDate,
   migrateDone: migrateDone,
+  doseOf: doseOf,
+  doseDate: doseDate,
+  packDose: packDose,
+  doseFill: doseFill,
+  entryCheck: entryCheck,
+  ENTRY_GATES: ENTRY_GATES,
+  entryGate: entryGate,
+  gateLabel: gateLabel,
+  reminder: reminder,
   buildEntries: buildEntries,
   buildSchedule: buildSchedule,
   schemeSummaries: schemeSummaries,

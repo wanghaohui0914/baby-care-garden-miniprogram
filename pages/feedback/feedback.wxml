@@ -1,0 +1,54 @@
+<!-- 意见反馈：从首页公告的「查看详情」进来 -->
+<view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
+  <view class="fb" style="padding-top:{{sbH}}px">
+    <view class="hd">
+      <view class="back" bindtap="goBack">
+        <view class="back-arrow"></view>
+      </view>
+      <view class="hd-title">意见反馈</view>
+      <view class="hd-right"></view>
+    </view>
+
+    <scroll-view class="bd" scroll-y>
+      <view class="card">
+        <view class="lbl">想说的内容 <text class="req">*</text></view>
+        <textarea class="ta" value="{{content}}" bindinput="onContent" maxlength="{{maxLen}}"
+                  placeholder="哪里不好用、记录哪里不对、想要什么功能，都可以说～"
+                  placeholder-class="ph" auto-height />
+        <view class="cnt">{{len}}/{{maxLen}}</view>
+      </view>
+
+      <view class="card">
+        <view class="lbl">联系方式 <text class="opt">（选填）</text></view>
+        <input class="ipt" value="{{contact}}" bindinput="onContact" maxlength="60"
+               placeholder="微信号或手机号，方便回访" placeholder-class="ph" />
+      </view>
+
+      <view class="card">
+        <view class="lbl">截图 <text class="opt">（选填，最多 3 张）</text></view>
+        <view class="imgs">
+          <view class="img-item" wx:for="{{images}}" wx:key="url">
+            <image class="img" src="{{item.path}}" mode="aspectFill" bindtap="previewImage" data-idx="{{index}}" />
+            <view class="img-del" catchtap="removeImage" data-idx="{{index}}">×</view>
+          </view>
+          <view class="img-add" wx:if="{{images.length < 3}}" bindtap="chooseImages">
+            <view class="img-add-plus">+</view>
+            <view class="img-add-txt">{{uploading ? '上传中' : '添加图片'}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="tip">
+        会一并带上：小程序版本、机型、系统版本、家庭码（不含宝宝记录内容），用于定位问题。
+      </view>
+
+      <button class="submit {{canSubmit && !submitting ? '' : 'dis'}}" bindtap="submit" loading="{{submitting}}">
+        {{submitting ? '提交中…' : '提交反馈'}}
+      </button>
+      <view class="foot">谢谢你的反馈，会让它更好用 🌱</view>
+      <view style="height:40rpx"></view>
+    </scroll-view>
+
+    <view class="toast" wx:if="{{toastShow}}">{{toastMsg}}</view>
+  </view>
+</view>

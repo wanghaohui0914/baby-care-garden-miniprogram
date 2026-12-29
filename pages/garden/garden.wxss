@@ -105,6 +105,40 @@
 .kb-disc{font-size:19rpx;color:var(--ink-3);line-height:1.6;padding-top:16rpx;border-top:1rpx dashed var(--line-2);}
 .kb-empty{font-size:22rpx;color:var(--ink-3);line-height:1.6;padding:22rpx 0 8rpx;}
 
+/* ---------- 问一问：结合我的记录分析 ---------- */
+.kb-insight-entry{
+  display:flex;align-items:center;justify-content:space-between;gap:16rpx;
+  margin-top:18rpx;background:var(--card-2);border:1rpx solid var(--line);
+  border-radius:20rpx;padding:18rpx 22rpx;
+}
+.kie-l{flex:none;font-size:25rpx;font-weight:800;color:var(--leaf-d);}
+.kie-r{flex:1;min-width:0;text-align:right;font-size:21rpx;color:var(--ink-3);white-space:nowrap;}
+
+/* ---------- 结合记录分析 sheet ---------- */
+.ins-sub{font-size:22rpx;color:var(--ink-2);margin-bottom:16rpx;}
+.ins-grid{display:flex;flex-wrap:wrap;gap:14rpx;}
+/* 2×2：两张一行，宽度含 box-sizing 后正好铺满，320pt 小屏不溢出 */
+.ins-cell{
+  width:calc((100% - 14rpx) / 2);box-sizing:border-box;
+  background:var(--card-2);border-radius:22rpx;padding:22rpx 20rpx;
+}
+.ic-v{font-size:38rpx;font-weight:800;color:var(--leaf-d);line-height:1.2;}
+.ic-u{font-size:20rpx;font-weight:400;color:var(--ink-3);}
+.ic-k{font-size:21rpx;color:var(--ink-2);margin-top:6rpx;}
+.ins-list{margin-top:10rpx;}
+.ins-item{padding:22rpx 0;border-top:1rpx dashed var(--line-2);}
+.ii-head{display:flex;align-items:center;gap:12rpx;}
+.ii-dot{flex:none;width:14rpx;height:14rpx;border-radius:50%;}
+/* 级别色全部用现有语义变量（warn/正常暖色/叶子绿），不硬编码十六进制 */
+.ii-dot-warn{background:var(--warn);}
+.ii-dot-info{background:var(--sun-dk);}
+.ii-dot-ok{background:var(--leaf-d);}
+.ii-title{font-size:27rpx;font-weight:800;color:var(--ink);}
+.ii-text{font-size:24rpx;color:var(--ink-2);line-height:1.7;margin-top:8rpx;}
+.ii-tip{font-size:22rpx;color:var(--ink-3);line-height:1.6;margin-top:6rpx;}
+.ii-src{font-size:19rpx;color:var(--ink-3);margin-top:10rpx;}
+.ins-disc{font-size:19rpx;color:var(--ink-3);line-height:1.6;padding-top:16rpx;border-top:1rpx dashed var(--line-2);}
+
 /* ---------- 本周节奏 ---------- */
 .week-card{padding:26rpx 24rpx 20rpx;}
 .bars{display:flex;align-items:flex-end;gap:14rpx;height:210rpx;}

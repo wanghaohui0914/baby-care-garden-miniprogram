@@ -5,11 +5,12 @@ var icons = require('../../utils/icons.js');
 var themeCfg = require('../../utils/theme.js');
 var supp = require('../../utils/supp.js');
 var poop = require('../../utils/poop.js');
-var undo = require('../../utils/undo.js');
+var span = require('../../utils/span.js');
 var rs = require('../../utils/record-save.js');
 var sync = require('../../utils/sync.js');
 var babysync = require('../../utils/babysync.js');
 var pr = require('../../utils/pull-refresh.js');
+var share = require('../../utils/share.js');
 
 var CARE_DEFAULT = [
   { id: 'c1', name: '抚触', done: false },
@@ -51,7 +52,11 @@ Page({
     saveState: 'idle',
     checkTitle: '', checkKind: '', checkItems: [], checkManage: false,
     freqRange: supp.pickerRange(),
+    perDayRange: supp.perDayRange(),
     foodName: '',
+    // 辅食：排敏反应（可选）+ 备注（可选）
+    foodReactions: ['接受良好', '一般', '拒绝 / 过敏'],
+    foodReaction: '', foodNote: '',
     foodQuick: ['米粉', '南瓜泥', '果泥', '蛋黄', '粥', '西兰花泥'],
     // 吸奶已拆成独立入口（sheet: 'pump'），不在这里列出
     feedKinds: [
@@ -64,7 +69,11 @@ Page({
     feedPumpDur: '', feedPumpAmount: '',
     feedTime: '', feedNote: '', amountQuick: [60, 90, 120, 150],
     sleepDur: '', sleepTime: '', sleepNote: '',
+    // 睡眠：填时长 / 填结束时间（勾「还在睡」＝先记开始，醒来后补）
+    sleepMode: 'dur', sleepEndDate: '', sleepEndTime: '', sleepSpanText: '', sleepNoEnd: false,
     outDur: '', outTime: '', outNote: '',
+    // 外出：同上
+    outMode: 'dur', outEndDate: '', outEndTime: '', outSpanText: '', outNoEnd: false,
     diaperPee: true, diaperPoop: false, diaperTime: '', diaperNote: '',
     // 尿布补充项：便便性状 / 颜色（可选，不选也能直接保存）
     poopTextures: poop.TEXTURES, poopColors: poop.COLORS,
@@ -76,8 +85,6 @@ Page({
     dateMax: '',
     // 编辑态：true 时保存走 updateRecord
     editing: false,
-    // 删除撤销条
-    undoShow: false, undoText: '',
     // 随手记（体温 / 便便 / 情绪 / 观察），带日期上云，作为知识库素材
     noteType: 'observe',
     noteText: '', noteValue: '',
@@ -100,13 +107,6 @@ Page({
     }
     var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
     this.setData({ sbH: win.statusBarHeight || 20, dateMax: util.todayStr() });
-    // 删除撤销条：软删 5 秒，期间可撤销
-    var that = this;
-    this._undo = undo.create(this, {
-      commit: function (rec) { store.removeRecord(rec.id); },
-      render: function () { that.loadRecent(); },
-      toast: function (m) { that.toast(m); }
-    });
     store.init();
     this._theme = store.getTheme();
     this._dark = store.getDark();
@@ -126,6 +126,7 @@ Page({
   },
 
   onShow() {
+    themeCfg.syncWindowBg();
     var fam = store.familyCode();
     if (this._fam !== fam) {
       this._records = [];
@@ -153,14 +154,9 @@ Page({
     }).catch(function () {});
   },
 
-  onHide() {
-    // 离开页面前把「待删除」落定
-    if (this._undo) this._undo.flush();
-  },
+  onHide() {},
 
-  onUnload() {
-    if (this._undo) this._undo.flush();
-  },
+  onUnload() {},
 
   /* ============ 下拉刷新（自绘，5 个页面共用一套状态机） ============ */
   // 状态机在 utils/pull-refresh.js：五态切换、最短展示 700ms、1.5s 合并窗口、
@@ -185,7 +181,7 @@ Page({
       this.loadRecent();     // 本地模式：只重读本机，秒回（③ 的最短展示由状态机兜住）
       return;
     }
-    return sync.pullNow().then(function () { that.loadRecent(); });
+    return sync.pullNow(true).then(function () { that.loadRecent(); });
   },
 
   // 松手达阈值 → 触发刷新（scroll-view 的 bindrefresherrefresh）
@@ -454,60 +450,144 @@ Page({
       editing: false,
       sleepDur: '', sleepNote: '',
       sleepDate: util.todayStr(),
-      sleepTime: this._nowHM()
+      sleepTime: this._nowHM(),
+      sleepMode: 'dur', sleepEndDate: util.todayStr(), sleepEndTime: this._nowHM(), sleepSpanText: '', sleepNoEnd: false
     });
     this._editId = '';
   },
+  // 睡眠补录 / 修改：填时长或填结束时间；结束留空 = 只记了开始（进行中）
   openSleepEdit(rec) {
+    var on = span.isOngoing(rec);
+    var end = on ? Date.now() : (span.endTs(rec) || Date.now());
     this.setData({
       sheetType: 'sleep',
       saveState: 'idle',
       editing: true,
+      // 进行中的记录直接停在「填结束时间」：醒来后打开、点保存就补上了
+      sleepMode: on ? 'end' : 'dur',
+      sleepNoEnd: false,
       sleepDur: rec.dur ? String(rec.dur) : '',
       sleepNote: rec.note || '',
       sleepDate: this._dateOf(rec.t),
-      sleepTime: util.fmtTime(rec.t)
+      sleepTime: util.fmtTime(rec.t),
+      sleepEndDate: this._dateOf(end), sleepEndTime: util.fmtTime(end), sleepSpanText: ''
     });
     this._editId = rec.id;
+    this._sleepSpan();
   },
-  onSleepDate(e) { this.setData({ sleepDate: e.detail.value }); },
-  resetSleepTime() { this.setData({ sleepDate: util.todayStr(), sleepTime: this._nowHM() }); },
+  onSleepDate(e) { this.setData({ sleepDate: e.detail.value }, () => this._sleepSpan()); },
+  resetSleepTime() { this.setData({ sleepDate: util.todayStr(), sleepTime: this._nowHM() }, () => this._sleepSpan()); },
+
+  /* ---- 睡眠：填时长 ⇄ 填结束时间 ---- */
+  setSleepMode(e) {
+    var k = e.currentTarget.dataset.k === 'end' ? 'end' : 'dur';
+    this.setData({ sleepMode: k }, () => this._sleepSpan());
+  },
+  // 「宝宝还在睡」：勾上就只记开始时间，记录保持进行中
+  toggleSleepNoEnd() {
+    this.setData({ sleepNoEnd: !this.data.sleepNoEnd }, () => this._sleepSpan());
+  },
+  onSleepEndDate(e) { this.setData({ sleepEndDate: e.detail.value, sleepNoEnd: false }, () => this._sleepSpan()); },
+  onSleepEndTime(e) { this.setData({ sleepEndTime: e.detail.value, sleepNoEnd: false }, () => this._sleepSpan()); },
+  sleepEndNow() { this.setData({ sleepEndDate: util.todayStr(), sleepEndTime: this._nowHM(), sleepNoEnd: false }, () => this._sleepSpan()); },
+  _sleepSpan() {
+    if (this.data.sleepMode !== 'end') {
+      if (this.data.sleepSpanText) this.setData({ sleepSpanText: '' });
+      return;
+    }
+    var st = this._resolveTs(this.data.sleepDate, this.data.sleepTime);
+    var txt;
+    if (this.data.sleepNoEnd) {
+      txt = '保存后记为「进行中」，醒来再打开这条记录补结束时间';
+    } else {
+      var end = this._resolveTs(this.data.sleepEndDate, this.data.sleepEndTime);
+      var min = end ? span.durMin(st, end) : 0;
+      txt = min > 0 ? ('睡眠 ' + span.durText(min)) : '醒来时间要晚于入睡时间（也可以勾上面的「还在睡」先记开始）';
+    }
+    this.setData({ sleepSpanText: txt });
+  },
 
   /* ============ 外出 ============ */
   openOut() {
     this.setData({
       sheetType: 'out', saveState: 'idle', editing: false,
-      outDur: '', outTime: this._nowHM(), outDate: util.todayStr(), outNote: ''
+      outDur: '', outTime: this._nowHM(), outDate: util.todayStr(), outNote: '',
+      outMode: 'dur', outEndDate: util.todayStr(), outEndTime: this._nowHM(), outSpanText: '', outNoEnd: false
     });
     this._editId = '';
   },
   openOutEdit(rec) {
+    var on = span.isOngoing(rec);
+    var end = on ? Date.now() : (span.endTs(rec) || Date.now());
     this.setData({
       sheetType: 'out', saveState: 'idle', editing: true,
+      outMode: on ? 'end' : 'dur',
+      outNoEnd: false,
       outDur: rec.dur ? String(rec.dur) : '',
-      outTime: util.fmtTime(rec.t), outDate: this._dateOf(rec.t), outNote: rec.note || ''
+      outTime: util.fmtTime(rec.t), outDate: this._dateOf(rec.t), outNote: rec.note || '',
+      outEndDate: this._dateOf(end), outEndTime: util.fmtTime(end), outSpanText: ''
     });
     this._editId = rec.id;
+    this._outSpan();
   },
-  onOutDate(e) { this.setData({ outDate: e.detail.value }); },
-  resetOutTime() { this.setData({ outDate: util.todayStr(), outTime: this._nowHM() }); },
+  onOutDate(e) { this.setData({ outDate: e.detail.value }, () => this._outSpan()); },
+  resetOutTime() { this.setData({ outDate: util.todayStr(), outTime: this._nowHM() }, () => this._outSpan()); },
   onOutDurInput(e) { this.setData({ outDur: e.detail.value }); },
-  onOutTime(e) { this.setData({ outTime: e.detail.value }); },
+  onOutTime(e) { this.setData({ outTime: e.detail.value }, () => this._outSpan()); },
   onOutNote(e) { this.setData({ outNote: e.detail.value }); },
+  setOutMode(e) {
+    var k = e.currentTarget.dataset.k === 'end' ? 'end' : 'dur';
+    this.setData({ outMode: k }, () => this._outSpan());
+  },
+  // 「还在外面」：勾上就只记出发时间，记录保持进行中
+  toggleOutNoEnd() {
+    this.setData({ outNoEnd: !this.data.outNoEnd }, () => this._outSpan());
+  },
+  onOutEndDate(e) { this.setData({ outEndDate: e.detail.value, outNoEnd: false }, () => this._outSpan()); },
+  onOutEndTime(e) { this.setData({ outEndTime: e.detail.value, outNoEnd: false }, () => this._outSpan()); },
+  outEndNow() { this.setData({ outEndDate: util.todayStr(), outEndTime: this._nowHM(), outNoEnd: false }, () => this._outSpan()); },
+  _outSpan() {
+    if (this.data.outMode !== 'end') {
+      if (this.data.outSpanText) this.setData({ outSpanText: '' });
+      return;
+    }
+    var st = this._resolveTs(this.data.outDate, this.data.outTime);
+    var txt;
+    if (this.data.outNoEnd) {
+      txt = '保存后记为「进行中」，回家后打开这条记录补结束时间';
+    } else {
+      var end = this._resolveTs(this.data.outEndDate, this.data.outEndTime);
+      var min = end ? span.durMin(st, end) : 0;
+      txt = min > 0 ? ('外出 ' + span.durText(min)) : '回家时间要晚于出发时间（也可以勾上面的「还在外面」先记出发）';
+    }
+    this.setData({ outSpanText: txt });
+  },
   async saveOut() {
     if (rs.busy(this)) return
-    var v = parseInt(this.data.outDur, 10);
-    if (!isFinite(v) || v <= 0) { this.toast('请输入外出时长（分钟）'); return; }
     var ts = this._resolveTs(this.data.outDate, this.data.outTime);
-    var rec = { type: 'feed', kind: 'out', dur: v, t: ts, date: this._dateOf(ts) };
+    var rec = { type: 'feed', kind: 'out', t: ts, date: this._dateOf(ts) };
+    if (this.data.outMode === 'end') {
+      // 勾「还在外面」＝先记出发，记录保持进行中，回家后再补
+      if (this.data.outNoEnd) {
+        rec.dur = 0;
+      } else {
+        var end = this._resolveTs(this.data.outEndDate, this.data.outEndTime);
+        if (span.durMin(ts, end) <= 0) { this.toast('回家时间要晚于出发时间'); return; }
+        rec.dur = span.durMin(ts, end);
+      }
+    } else {
+      var v = parseInt(this.data.outDur, 10);
+      if (!isFinite(v) || v <= 0) { this.toast('请输入外出时长（分钟）'); return; }
+      rec.dur = v;
+    }
     if (this.data.outNote) rec.note = this.data.outNote.trim();
     var that = this;
     var editing = !!this._editId;
     this.setData({ saveState: 'loading' });
     try {
       await this._persistRecord(rec);
-      this._saveSuccess(editing ? '已更新外出' : '已记录外出', function () {
-        that.setData({ editing: false });
+      this._saveSuccess(editing ? '已更新外出' : (rec.dur > 0 ? '已记录外出' : '已记下出发时间，回家补结束'), function () {
+        that.setData({ editing: false, outMode: 'dur', outSpanText: '', outNoEnd: false });
         that._editId = '';
         that.loadRecent();
       });
@@ -517,22 +597,34 @@ Page({
   },
 
   onSleepDurInput(e) { this.setData({ sleepDur: e.detail.value }); },
-  onSleepTime(e) { this.setData({ sleepTime: e.detail.value }); },
+  onSleepTime(e) { this.setData({ sleepTime: e.detail.value }, () => this._sleepSpan()); },
   onSleepNote(e) { this.setData({ sleepNote: e.detail.value }); },
   async saveSleep() {
     if (rs.busy(this)) return
-    var v = parseInt(this.data.sleepDur, 10);
-    if (!isFinite(v) || v <= 0) { this.toast('请输入睡眠时长（分钟）'); return; }
     var ts = this._resolveTs(this.data.sleepDate, this.data.sleepTime);
-    var rec = { type: 'sleep', dur: v, t: ts, date: this._dateOf(ts) };
+    var rec = { type: 'sleep', t: ts, date: this._dateOf(ts) };
+    if (this.data.sleepMode === 'end') {
+      // 勾「还在睡」＝只记开始，记录保持进行中，醒来后再补
+      if (this.data.sleepNoEnd) {
+        rec.dur = 0;
+      } else {
+        var end = this._resolveTs(this.data.sleepEndDate, this.data.sleepEndTime);
+        if (span.durMin(ts, end) <= 0) { this.toast('醒来时间要晚于入睡时间'); return; }
+        rec.dur = span.durMin(ts, end);
+      }
+    } else {
+      var v = parseInt(this.data.sleepDur, 10);
+      if (!isFinite(v) || v <= 0) { this.toast('请输入睡眠时长（分钟）'); return; }
+      rec.dur = v;
+    }
     if (this.data.sleepNote) rec.note = this.data.sleepNote.trim();
     var that = this;
     var editing = !!this._editId;
     this.setData({ saveState: 'loading' });
     try {
       await this._persistRecord(rec);
-      this._saveSuccess(editing ? '已更新睡眠' : '已记录睡眠', function () {
-        that.setData({ editing: false });
+      this._saveSuccess(editing ? '已更新睡眠' : (rec.dur > 0 ? '已记录睡眠' : '已记下入睡时间，醒来补结束'), function () {
+        that.setData({ editing: false, sleepMode: 'dur', sleepSpanText: '', sleepNoEnd: false });
         that._editId = '';
         that.loadRecent();
       });
@@ -610,6 +702,15 @@ Page({
   /* ============ 记录列表 ============ */
   // 首屏先渲染本机数据，云端对齐在后台完成后再补一次
   loadRecent() {
+    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
+    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
+    if (!this._firstPaint) {
+      this._firstPaint = 1;
+      var _that = this;
+      var _run = function () { _that.loadRecent(); };
+      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
+      return;
+    }
     this._renderRecords(store.listRecordsLocal());
     var that = this;
     if (this._refreshing) return;
@@ -625,9 +726,6 @@ Page({
   },
 
   _renderRecords(list) {
-    // 「待删除」的记录先从渲染里去掉（5 秒撤销期内不算数）
-    var hide = this._undo ? this._undo.hiddenId() : '';
-    if (hide) list = list.filter(function (r) { return r.id !== hide; });
     this._records = list;
     var total = list.length;
     var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -687,16 +785,26 @@ Page({
     this._rebuildTimeline();
   },
 
-  // 删除：先软删 + 底部 5 秒撤销条，误触可撤回
-  async delRecord(e) {
+  // 删除：弹框二次确认，确认后才真正删除
+  delRecord(e) {
     var id = e.currentTarget.dataset.id;
     var rec = this._findRecord(id);
     if (!rec) { this.toast('这条记录已不存在'); return; }
-    this._undo.remove(rec);
-  },
-
-  undoDelete() {
-    if (this._undo) this._undo.undo();
+    var that = this;
+    wx.showModal({
+      title: '删除这条记录？',
+      content: '「' + (rec.title || '这条记录') + '」删除后无法恢复',
+      confirmText: '删除',
+      confirmColor: '#C0654F',
+      cancelText: '取消',
+      success: function (res) {
+        if (!res.confirm) return;
+        store.removeRecord(id).then(function () {
+          that.loadRecent();
+          that.toast('已删除');
+        }).catch(function () { that.toast('删除失败，请重试'); });
+      }
+    });
   },
 
   _findRecord(id) {
@@ -816,17 +924,50 @@ Page({
   toggleCheck(e) {
     var idx = e.currentTarget.dataset.idx;
     if (this._checkKind === 'supp') {
-      var updated = supp.toggle(this.data.checkItems, this.data.checkItems[idx].id);
+      // 一天多次：点一下就是「再吃一次」，不是打勾/取消来回切
+      var item = this.data.checkItems[idx];
+      if (!item) return;
+      var updated = supp.check(this.data.checkItems, item.id, util.todayStr(), Date.now());
       store.setChecks('supp', supp.migrate(updated));
       var decorated = supp.list(updated);
       this.setData({ checkItems: decorated });
-      this.toast(decorated[idx] && decorated[idx].doneToday ? '已打卡 · 今天吃过了' : '已取消打卡');
+      var now = decorated[idx];
+      if (!now) return;
+      this.toast(now.perDay > 1
+        ? ('已打卡 · 今天 ' + now.todayCount + '/' + now.perDay + ' 次')
+        : ('已打卡 · ' + now.name));
       return;
     }
     var items = this.data.checkItems;
     items[idx].done = !items[idx].done;
     store.setChecks(this._checkKind, items);
     this.setData({ checkItems: items });
+  },
+
+  // 撤回今天最近的一次（一天多次点错了能退回）
+  undoCheck(e) {
+    var idx = e.currentTarget.dataset.idx;
+    if (this._checkKind !== 'supp') return;
+    var item = this.data.checkItems[idx];
+    if (!item) return;
+    if (!item.todayCount) { this.toast('今天还没打卡'); return; }
+    var updated = supp.uncheck(this.data.checkItems, item.id, util.todayStr());
+    store.setChecks('supp', supp.migrate(updated));
+    this.setData({ checkItems: supp.list(updated) });
+    this.toast('已撤回一次 · 今天' + (item.todayCount > 1 ? '还剩 ' + (item.todayCount - 1) + ' 次' : '已清零'));
+  },
+
+  // 修改每天吃几次（一天多次的补剂）
+  onPerDayChange(e) {
+    var idx = e.currentTarget.dataset.idx;
+    var optIdx = parseInt(e.detail.value, 10) || 0;
+    var item = this.data.checkItems[idx];
+    if (!item) return;
+    var n = supp.PER_DAY_OPTIONS[optIdx] || 1;
+    var updated = supp.setPerDay(this.data.checkItems, item.id, n);
+    store.setChecks('supp', supp.migrate(updated));
+    this.setData({ checkItems: supp.list(updated) });
+    this.toast('已改为每天 ' + n + ' 次');
   },
 
   // 修改补剂服用间隔
@@ -885,25 +1026,37 @@ Page({
     var idx = e.currentTarget.dataset.idx;
     var item = this.data.checkItems[idx];
     if (!item) return;
-    var items;
-    if (this._checkKind === 'supp') {
-      items = supp.remove(this.data.checkItems, item.id);
-      store.setChecks('supp', supp.migrate(items));
-      items = supp.list(items);
-    } else {
-      items = this.data.checkItems.slice();
-      items.splice(idx, 1);
-      store.setChecks(this._checkKind, items);
-    }
-    this.setData({ checkItems: items });
-    this.toast('已删除「' + item.name + '」');
+    var that = this;
+    wx.showModal({
+      title: '删除「' + item.name + '」？',
+      content: '删除后这一项的历史打卡不再显示，且无法恢复',
+      confirmText: '删除',
+      confirmColor: '#C0654F',
+      cancelText: '取消',
+      success: function (res) {
+        if (!res.confirm) return;
+        var items;
+        if (that._checkKind === 'supp') {
+          items = supp.remove(that.data.checkItems, item.id);
+          store.setChecks('supp', supp.migrate(items));
+          items = supp.list(items);
+        } else {
+          items = that.data.checkItems.slice();
+          items.splice(idx, 1);
+          store.setChecks(that._checkKind, items);
+        }
+        that.setData({ checkItems: items });
+        that.toast('已删除「' + item.name + '」');
+      }
+    });
   },
 
   /* ============ 辅食 ============ */
   openFood() {
     this.setData({
       sheetType: 'food', saveState: 'idle', editing: false,
-      foodName: '', foodDate: util.todayStr(), foodTime: this._nowHM()
+      foodName: '', foodReaction: '', foodNote: '',
+      foodDate: util.todayStr(), foodTime: this._nowHM()
     });
     this._editId = '';
   },
@@ -913,7 +1066,10 @@ Page({
     if (!name && rec.title) name = String(rec.title).replace(/^辅食\s*·\s*/, '');
     this.setData({
       sheetType: 'food', saveState: 'idle', editing: true,
-      foodName: name, foodDate: this._dateOf(rec.t), foodTime: util.fmtTime(rec.t)
+      foodName: name,
+      foodReaction: rec.reaction || '',
+      foodNote: rec.note || '',
+      foodDate: this._dateOf(rec.t), foodTime: util.fmtTime(rec.t)
     });
     this._editId = rec.id;
   },
@@ -921,6 +1077,12 @@ Page({
   onFoodTime(e) { this.setData({ foodTime: e.detail.value }); },
   resetFoodTime() { this.setData({ foodDate: util.todayStr(), foodTime: this._nowHM() }); },
   onFoodInput(e) { this.setData({ foodName: e.detail.value }); },
+  // 排敏反应：点一下选中，再点一下取消（和便便性状一个手感）
+  pickFoodReaction(e) {
+    var v = e.currentTarget.dataset.v || '';
+    this.setData({ foodReaction: this.data.foodReaction === v ? '' : v });
+  },
+  onFoodNote(e) { this.setData({ foodNote: e.detail.value }); },
   pickFood(e) {
     var v = e.currentTarget.dataset.v || '';
     var cur = (this.data.foodName || '').trim();
@@ -933,16 +1095,17 @@ Page({
     var name = this.data.foodName.trim();
     if (!name) { this.toast('请输入辅食内容'); return; }
     var ts = this._resolveTs(this.data.foodDate, this.data.foodTime);
+    var rec = { type: 'food', name: name, t: ts, date: this._dateOf(ts) };
+    // 排敏反应 / 备注都是可选项，留空就不写（列表副标题由 mapper 统一拼）
+    if (this.data.foodReaction) rec.reaction = this.data.foodReaction;
+    if ((this.data.foodNote || '').trim()) rec.note = this.data.foodNote.trim();
     var that = this;
     var editing = !!this._editId;
     this.setData({ saveState: 'loading' });
     try {
-      await this._persistRecord({
-        type: 'food', name: name, title: '辅食 · ' + name, sub: '已添加',
-        t: ts, date: this._dateOf(ts)
-      });
+      await this._persistRecord(rec);
       this._saveSuccess(editing ? '已更新辅食' : '已记录辅食', function () {
-        that.setData({ foodName: '', editing: false });
+        that.setData({ foodName: '', foodReaction: '', foodNote: '', editing: false });
         that._editId = '';
         that.loadRecent();
       });
@@ -960,6 +1123,9 @@ Page({
     this.setData({ sheetType: '', saveState: 'idle', editing: false });
     this._editId = '';
   },
+
+  onShareAppMessage() { return share.msg('log'); },
+  onShareTimeline() { return share.timeline('log'); },
 
   toast(msg) {
     var that = this;

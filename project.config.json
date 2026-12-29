@@ -40,12 +40,6 @@
         "type": "folder",
         "value": "node_modules"
       }
-    ],
-    "include": [
-      {
-        "type": "folder",
-        "value": "skills"
-      }
     ]
   },
   "editorSetting": {

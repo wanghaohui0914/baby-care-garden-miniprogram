@@ -81,6 +81,41 @@
 .vd-item{display:block;font-size:26rpx;font-weight:700;color:var(--ink);margin-top:6rpx;}
 .vd-tip{font-size:20rpx;color:var(--ink-3);margin-top:8rpx;}
 
+/* ---------- 疫苗：入园必查 ---------- */
+.vec-card{
+  background:linear-gradient(150deg,var(--sky-l),var(--card));
+  border:1rpx solid var(--sky);border-radius:24rpx;padding:20rpx 24rpx;margin-bottom:22rpx;
+}
+.vec-card.ok{background:linear-gradient(150deg,var(--leaf-xxl),var(--card));border-color:var(--leaf-l);}
+.vec-top{display:flex;align-items:flex-start;gap:16rpx;}
+.vec-l{flex:1;min-width:0;}
+.vec-t{font-size:25rpx;font-weight:800;color:var(--sky-d);}
+.vec-card.ok .vec-t{color:var(--leaf-d);}
+.vec-tag{display:inline-block;font-size:18rpx;font-weight:700;color:var(--sky-d);background:var(--card);border-radius:999rpx;padding:2rpx 10rpx;margin-left:10rpx;}
+.vec-card.ok .vec-tag{color:var(--leaf-d);}
+.vec-s{font-size:20rpx;color:var(--ink-2);margin-top:6rpx;line-height:1.5;}
+.vec-n{flex:none;font-size:30rpx;font-weight:800;color:var(--sky-d);font-variant-numeric:tabular-nums;}
+.vec-card.ok .vec-n{color:var(--leaf-d);}
+.vec-n-s{font-size:19rpx;font-weight:700;color:var(--ink-3);}
+.vec-bar{height:10rpx;border-radius:999rpx;background:var(--line);margin-top:16rpx;overflow:hidden;}
+.vec-bar-in{height:100%;border-radius:999rpx;background:linear-gradient(90deg,var(--sky),var(--leaf));}
+.vec-chips{display:flex;flex-wrap:wrap;gap:10rpx;margin-top:14rpx;}
+.vec-chip{
+  font-size:19rpx;font-weight:600;color:var(--ink-2);
+  background:var(--card);border:1rpx solid var(--line);border-radius:999rpx;padding:4rpx 14rpx;
+}
+.vec-chip.ok{color:var(--leaf-d);border-color:var(--leaf-l);background:var(--leaf-xxl);}
+.vec-chip.gap{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);}
+.vec-ok{font-size:21rpx;font-weight:700;color:var(--leaf-d);margin-top:14rpx;}
+.vec-gap{margin-top:16rpx;background:var(--warn-bg);border:1rpx solid var(--warn-line);border-radius:18rpx;padding:14rpx 18rpx;}
+.vec-gap-t{font-size:21rpx;color:var(--warn);line-height:1.5;}
+.vec-gap-btn{
+  margin-top:12rpx;height:60rpx;line-height:60rpx;text-align:center;
+  border-radius:999rpx;background:var(--warn);color:#fff;font-size:23rpx;font-weight:700;
+}
+.vec-gap-btn-h{opacity:.86;}
+.vec-foot{font-size:18rpx;color:var(--ink-3);margin-top:12rpx;line-height:1.5;}
+
 .vac-schemes{display:flex;flex-wrap:wrap;gap:14rpx;}
 .vac-scheme{
   box-sizing:border-box;width:calc((100% - 14rpx) / 2);
@@ -189,6 +224,30 @@
 }
 .vac-add-mask{z-index:60;}
 .vac-add-sheet{z-index:70;}
+
+/* ---------- 疫苗：接种详情（门诊 / 批号 / 反应） ---------- */
+.ah-proof{margin-left:auto;margin-right:14rpx;font-size:19rpx;color:var(--warn);}
+.vac-proof{font-size:19rpx;color:var(--sun-dk);margin-top:4rpx;line-height:1.4;}
+.vac-proof.has{color:var(--ink-3);}
+.vac-dose-mask{z-index:80;}
+.vac-dose-sheet{z-index:90;}
+.dose-head{display:flex;align-items:baseline;gap:12rpx;flex-wrap:wrap;}
+.dose-name{font-size:30rpx;font-weight:800;color:var(--ink);}
+.dose-sub{font-size:21rpx;color:var(--ink-3);}
+.dose-tip{font-size:20rpx;color:var(--ink-2);line-height:1.6;background:var(--leaf-xxl);border-radius:14rpx;padding:14rpx 18rpx;margin:14rpx 0 4rpx;}
+.dose-row{display:flex;align-items:center;gap:16rpx;padding:20rpx 0;border-bottom:1rpx dashed var(--line-2);}
+.dose-row.col{display:block;}
+.dose-k{flex:none;width:140rpx;font-size:24rpx;color:var(--ink-2);}
+.dose-row.col .dose-k{width:auto;margin-bottom:10rpx;}
+.dose-v{font-size:24rpx;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+.dose-arrow{font-size:26rpx;color:var(--ink-3);margin-left:8rpx;}
+.dose-in{flex:1;min-width:0;font-size:24rpx;color:var(--ink);}
+.dose-ta{width:100%;min-height:92rpx;font-size:24rpx;color:var(--ink);line-height:1.6;}
+.dose-ph{color:var(--ink-3);}
+.dose-acts{display:flex;gap:16rpx;margin-top:26rpx;}
+.dose-save{flex:1;text-align:center;background:var(--leaf);color:#fff;font-size:27rpx;font-weight:800;border-radius:999rpx;padding:22rpx 0;}
+.dose-del{flex:none;padding:22rpx 30rpx;text-align:center;font-size:25rpx;font-weight:700;color:var(--warn);background:var(--warn-bg);border:1rpx solid var(--warn-line);border-radius:999rpx;}
+.dose-note{font-size:19rpx;color:var(--ink-3);line-height:1.5;margin-top:14rpx;text-align:center;}
 
 /* ---------- 运动发育：怎么练 ---------- */
 .pi-how{flex:none;font-size:21rpx;color:var(--leaf);padding:8rpx 0 8rpx 12rpx;}

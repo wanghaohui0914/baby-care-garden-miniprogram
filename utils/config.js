@@ -1,10 +1,7 @@
 // 服务器与接口配置（唯一真源 / single source of truth）
 //
-// 换域名、换环境、调超时：只改这个文件，然后执行 `node scripts/sync-config.js`
-// 把配置同步到独立分包副本 `skills/_shared/config.js`（该副本自动生成，禁止手改）。
-//
-// 为什么需要副本：小程序「独立分包」不能 require 主包文件，skills/ 只能用自己的副本；
-// `scripts/sync-config.js --check` 会同时校验副本是否最新、两处请求层是否残留硬编码域名。
+// 换域名、换环境、调超时：只改这个文件。
+// 校验：`node scripts/sync-config.js --check` 会检查请求层是否残留硬编码域名。
 //
 // ★ 部署类真值不入库：域名 / 云环境 ID 等写在 utils/env.local.js（已被 .gitignore 忽略，
 //   不会提交到仓库）。复制 env.example.js 为 env.local.js 并填真值，否则云同步不可用。
@@ -37,11 +34,13 @@ var ENVS = {
 var current = ENVS[ENV] || ENVS.prod;
 
 // 同步方式：
-//   'cloud' —— 微信云开发（云函数 sync，免域名/备案）
-//   'http'  —— 自建服务器（BASE_URL，需备案 + 有效证书）
+//   'http'  —— 自建服务器（BASE_URL，需备案 + 有效证书）【当前模式】
+//   'cloud' —— 微信云开发（云函数 sync，免域名/备案；代码保留作回退能力）
 //   'off'   —— 纯本地
-// 域名备案通过后，把 SYNC_MODE 改回 'http' 即可，客户端业务代码不用动。
-var SYNC_MODE = 'cloud';
+// 当前为 'http'：两套体系的版本游标互不相通，老用户首次启动时由
+// utils/sync.js 的 applyModeSwitch() 自动重置游标 + 清除全量补推标记，
+// 对新云端做一次双向对齐；业务代码不用动，之后每次启动零开销。
+var SYNC_MODE = 'http';
 
 // 云开发环境 ID（微信开发者工具 → 云开发；真值放 env.local.js）
 var CLOUD_ENV = LOCAL.CLOUD_ENV || '';

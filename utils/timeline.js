@@ -190,12 +190,27 @@ function buildTimeline(list, today) {
 }
 
 // 当日汇总：喂养/睡眠/尿片/辅食（对应 H5 的「当日汇总」）
+// ⚠️ 睡眠不能先按 r.date 预过滤：跨夜记录的 r.date 是入睡那天，
+// 预过滤会把「次日在今天的那一段」整段丢掉（昨天 1 小时、今天 0 小时）。
+// 正确口径：睡眠一律拆段后按「段落所在日期」归属，其余类型仍按 r.date 归属。
 function daySummary(list, dateStr) {
-  var day = (list || []).filter(function (r) {
-    return (r.date || dayStr(r.t || 0)) === dateStr;
-  });
   var s = { breastMin: 0, breastCnt: 0, bottleMl: 0, formulaMl: 0, pumpMl: 0, pumpCnt: 0, sleepMin: 0, diaper: 0, pee: 0, poop: 0, foodCnt: 0, outMin: 0, poopDetail: {} };
-  day.forEach(function (r) {
+  var total = 0;
+  (list || []).forEach(function (r) {
+    if (!r) return;
+    var rDay = r.date || dayStr(r.t || 0);
+    if (r.type === 'sleep') {
+      // 睡眠按「拆段后落在这一天的分钟」算：昨晚 23:00 睡到今早 6:30，
+      // 昨天只算当晚那 1 小时，今天只算次日那 6 小时 30 分。
+      sleepSegments(r).forEach(function (seg) {
+        if (seg.date === dateStr) s.sleepMin += seg.min;
+      });
+      // 记录总数仍按 r.date 归属（进行中的睡眠也要能出现在当天条数里）
+      if (rDay === dateStr) total++;
+      return;
+    }
+    if (rDay !== dateStr) return;
+    total++;
     if (r.type === 'feed') {
       var k = r.kind || '';
       if (k === 'breast') { s.breastMin += Number(r.dur) || 0; s.breastCnt++; }
@@ -203,12 +218,6 @@ function daySummary(list, dateStr) {
       else if (k === 'formula') s.formulaMl += Number(r.amount) || 0;
       else if (k === 'pump') { s.pumpCnt++; s.pumpMl += Number(r.amount) || 0; }
       else if (k === 'out') s.outMin += Number(r.dur) || 0;
-    } else if (r.type === 'sleep') {
-      // 睡眠按「拆段后落在这一天的分钟」算：昨晚 23:00 睡到今早 6:30，
-      // 昨天只算当晚那 1 小时，今天只算次日那 6 小时 30 分。
-      sleepSegments(r).forEach(function (seg) {
-        if (seg.date === dateStr) s.sleepMin += seg.min;
-      });
     } else if (r.type === 'diaper') {
       s.diaper++;
       if (r.pee) s.pee++;
@@ -244,7 +253,8 @@ function daySummary(list, dateStr) {
   if (s.sleepMin) rows.push({ k: 'sleep', label: '睡眠', value: gapText(s.sleepMin * 60000) });
   if (s.foodCnt) rows.push({ k: 'food', label: '辅食', value: s.foodCnt + ' 次' });
   if (s.outMin) rows.push({ k: 'out', label: '外出', value: s.outMin + ' 分钟' });
-  return { date: dateStr, rows: rows, total: day.length, empty: day.length === 0 };
+  // empty 按「有无内容行」算：某天只有跨夜睡眠的次日段时，total=0 但有睡眠行，不算空
+  return { date: dateStr, rows: rows, total: total, empty: rows.length === 0 };
 }
 
 // 倒计时：距下次喂奶还有多久（基于上次喂养 + 间隔）

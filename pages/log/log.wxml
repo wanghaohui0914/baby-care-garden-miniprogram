@@ -126,31 +126,43 @@
   </view>
   <view class="s-body">
     <view class="check-item {{item.done ? 'done' : ''}}" wx:for="{{checkItems}}" wx:key="id">
-      <view class="ci-main" bindtap="toggleCheck" data-idx="{{index}}">
+      <view class="ci-main" bindtap="toggleCheck" data-idx="{{index}}" bindlongpress="undoCheck">
         <view class="ci-name">{{item.name}}</view>
         <view class="ci-sub" wx:if="{{checkKind === 'supp'}}">
-          {{item.freqLabel}}<text wx:if="{{item.doneToday}}"> · 今天已吃</text><text wx:elif="{{item.lastDone}}"> · 上次 {{item.lastDone}}</text><text wx:else> · 还没吃过</text>
+          {{item.freqLabel}}<text wx:if="{{item.perDay > 1}}"> · 每天 {{item.perDay}} 次</text>
+          <text wx:if="{{item.todayCount}}"> · 今天 {{item.todayCount}}/{{item.perDay}} 次</text>
+          <text wx:elif="{{item.lastDone}}"> · 上次 {{item.lastDone}}</text>
+          <text wx:else> · 还没吃过</text>
         </view>
       </view>
       <view class="ci-btn {{item.done ? 'done' : ''}}" bindtap="toggleCheck" data-idx="{{index}}">
         <image src="{{item.done ? checkIcon : ''}}" />
       </view>
     </view>
+    <view class="check-tip" wx:if="{{checkKind === 'supp'}}">点一下记一次；点错了长按可以撤回这次（也可在下方管理里改「每天几次」）</view>
     <button class="btn btn-ghost btn-block" bindtap="addCheck">+ 新增{{checkTitle}}项目</button>
     <button class="btn btn-ghost btn-block" wx:if="{{checkManage}}" bindtap="toggleManage">完成管理</button>
-    <button class="btn btn-ghost btn-block" wx:else bindtap="toggleManage">{{checkKind === 'supp' ? '管理（间隔 / 删除）' : '管理（删除）'}}</button>
+    <button class="btn btn-ghost btn-block" wx:else bindtap="toggleManage">{{checkKind === 'supp' ? '管理（间隔 / 次数 / 删除）' : '管理（删除）'}}</button>
 
-    <!-- 补剂：管理间隔 -->
+    <!-- 补剂：管理间隔 / 每天次数 / 撤回 / 删除 -->
     <view class="check-mgr" wx:if="{{checkManage && checkKind === 'supp'}}">
       <view class="cm-row" wx:for="{{checkItems}}" wx:key="id">
-        <view class="cm-name">{{item.name}}</view>
-        <picker range="{{freqRange}}" value="{{item.freqIdx}}" data-idx="{{index}}" bindchange="onFreqChange">
-          <view class="cm-pick">{{item.freqLabel}} ›</view>
-        </picker>
-        <picker mode="date" value="{{item.start}}" data-idx="{{index}}" bindchange="onStartChange">
-          <view class="cm-pick">{{item.startLabel || '开始日期'}} ›</view>
-        </picker>
-        <view class="cm-del" data-idx="{{index}}" bindtap="delCheck">删除</view>
+        <view class="cm-line1">
+          <view class="cm-name">{{item.name}}</view>
+          <view class="cm-del" data-idx="{{index}}" bindtap="delCheck">删除</view>
+        </view>
+        <view class="cm-line2">
+          <picker range="{{freqRange}}" value="{{item.freqIdx}}" data-idx="{{index}}" bindchange="onFreqChange">
+            <view class="cm-pick">间隔 {{item.freqLabel}} ›</view>
+          </picker>
+          <picker range="{{perDayRange}}" value="{{item.perDayIdx}}" data-idx="{{index}}" bindchange="onPerDayChange">
+            <view class="cm-pick">每天 {{item.perDay}} 次 ›</view>
+          </picker>
+          <picker mode="date" value="{{item.start}}" data-idx="{{index}}" bindchange="onStartChange">
+            <view class="cm-pick">{{item.startLabel || '开始日期'}} ›</view>
+          </picker>
+          <view class="cm-undo" wx:if="{{item.todayCount}}" data-idx="{{index}}" bindtap="undoCheck">撤回今天一次</view>
+        </view>
       </view>
       <view class="cm-tip">间隔从「开始日期」起算：隔天 = 开始日吃、次日不吃、第三天再吃；改间隔会自动把开始日期设为今天。</view>
     </view>
@@ -178,6 +190,14 @@
         <view class="food-chip" wx:for="{{foodQuick}}" wx:key="*this" data-v="{{item}}" bindtap="pickFood">{{item}}</view>
       </view>
     </view>
+    <!-- 排敏反应：可选，点一下选中、再点取消 -->
+    <view class="field">
+      <text class="label">排敏反应（可选）</text>
+      <view class="food-quick">
+        <view class="food-chip {{foodReaction===item ? 'on' : ''}}" wx:for="{{foodReactions}}" wx:key="*this"
+              data-v="{{item}}" bindtap="pickFoodReaction">{{item}}</view>
+      </view>
+    </view>
     <!-- 日期 + 时间（补录前几天吃的辅食） -->
     <view class="field-row time-row">
       <view class="field date-field">
@@ -195,6 +215,11 @@
       <view class="now-btn-wrap">
         <view class="now-btn" hover-class="now-btn-press" bindtap="resetFoodTime">此刻</view>
       </view>
+    </view>
+    <!-- 备注：与其他面板一致，可选 -->
+    <view class="field">
+      <text class="label">备注（可选）</text>
+      <input class="input food-note" value="{{foodNote}}" bindinput="onFoodNote" placeholder="如：吃了半碗、有点抗拒" maxlength="60" />
     </view>
     <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记录" bind:action="saveFood" />
   </view>
@@ -244,7 +269,7 @@
         <view class="now-btn" hover-class="now-btn-press" bindtap="resetNoteTime">此刻</view>
       </view>
     </view>
-    <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记下" bind:action="saveNote" />
+    <save-feedback class="sf-gap" state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记下" bind:action="saveNote" />
   </view>
 </view>
 
@@ -393,7 +418,11 @@
     <view class="s-close" bindtap="closeSheet">✕</view>
   </view>
   <view class="s-body">
-    <view class="field">
+    <view class="seg mode-seg">
+      <button class="{{outMode==='dur' ? 'on' : ''}}" data-k="dur" bindtap="setOutMode">填时长</button>
+      <button class="{{outMode==='end' ? 'on' : ''}}" data-k="end" bindtap="setOutMode">填结束时间</button>
+    </view>
+    <view class="field" wx:if="{{outMode==='dur'}}">
       <text class="label">外出时长</text>
       <view class="input-unit">
         <input class="input" type="number" value="{{outDur}}" bindinput="onOutDurInput" placeholder="0" />
@@ -409,7 +438,7 @@
         </picker>
       </view>
       <view class="field time-field">
-        <text class="label">开始时间</text>
+        <text class="label">出发时间</text>
         <picker mode="time" value="{{outTime}}" bindchange="onOutTime">
           <view class="input picker-val">{{outTime || '请选择时间'}}</view>
         </picker>
@@ -418,11 +447,36 @@
         <view class="now-btn" hover-class="now-btn-press" bindtap="resetOutTime">此刻</view>
       </view>
     </view>
+    <!-- 回家时间：勾「还在外面」= 先记出发，回家后再补 -->
+    <block wx:if="{{outMode==='end'}}">
+      <view class="field-row time-row row-gap">
+        <view class="field date-field">
+          <text class="label">回家日期</text>
+          <picker mode="date" value="{{outEndDate}}" end="{{dateMax}}" bindchange="onOutEndDate">
+            <view class="input picker-val">{{outEndDate || '请选择日期'}}</view>
+          </picker>
+        </view>
+        <view class="field time-field">
+          <text class="label">回家时间</text>
+          <picker mode="time" value="{{outEndTime}}" bindchange="onOutEndTime">
+            <view class="input picker-val">{{outEndTime || '请选择时间'}}</view>
+          </picker>
+        </view>
+        <view class="now-btn-wrap">
+          <view class="now-btn" hover-class="now-btn-press" bindtap="outEndNow">此刻</view>
+        </view>
+      </view>
+      <view class="noend-chip {{outNoEnd ? 'on' : ''}}" bindtap="toggleOutNoEnd">
+        <view class="ne-box">{{outNoEnd ? '✓' : ''}}</view>
+        <text>还在外面 · 先记出发，回家后再补结束</text>
+      </view>
+      <view class="span-hint">{{outSpanText}}</view>
+    </block>
     <view class="field">
       <text class="label">备注（可选）</text>
       <input class="input" value="{{outNote}}" bindinput="onOutNote" placeholder="如：小区遛弯、晒太阳" />
     </view>
-    <save-feedback state="{{saveState}}" label="保存" success-label="已记录" bind:action="saveOut" />
+    <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记录" bind:action="saveOut" />
   </view>
 </view>
 
@@ -435,7 +489,12 @@
     <view class="s-close" bindtap="closeSheet">✕</view>
   </view>
   <view class="s-body">
-    <view class="field">
+    <!-- 两种口径任选：填时长（补录常用）/ 填结束时间（先记开始、醒来补结束） -->
+    <view class="seg mode-seg">
+      <button class="{{sleepMode==='dur' ? 'on' : ''}}" data-k="dur" bindtap="setSleepMode">填时长</button>
+      <button class="{{sleepMode==='end' ? 'on' : ''}}" data-k="end" bindtap="setSleepMode">填结束时间</button>
+    </view>
+    <view class="field" wx:if="{{sleepMode==='dur'}}">
       <text class="label">睡眠时长</text>
       <view class="input-unit">
         <input class="input" type="number" value="{{sleepDur}}" bindinput="onSleepDurInput" placeholder="0" />
@@ -460,11 +519,36 @@
         <view class="now-btn" hover-class="now-btn-press" bindtap="resetSleepTime">此刻</view>
       </view>
     </view>
+    <!-- 醒来时间：不填 / 勾「还在睡」= 先记开始，记录停在「进行中」，醒来再补 -->
+    <block wx:if="{{sleepMode==='end'}}">
+      <view class="field-row time-row row-gap">
+        <view class="field date-field">
+          <text class="label">醒来日期</text>
+          <picker mode="date" value="{{sleepEndDate}}" end="{{dateMax}}" bindchange="onSleepEndDate">
+            <view class="input picker-val">{{sleepEndDate || '请选择日期'}}</view>
+          </picker>
+        </view>
+        <view class="field time-field">
+          <text class="label">醒来时间</text>
+          <picker mode="time" value="{{sleepEndTime}}" bindchange="onSleepEndTime">
+            <view class="input picker-val">{{sleepEndTime || '请选择时间'}}</view>
+          </picker>
+        </view>
+        <view class="now-btn-wrap">
+          <view class="now-btn" hover-class="now-btn-press" bindtap="sleepEndNow">此刻</view>
+        </view>
+      </view>
+      <view class="noend-chip {{sleepNoEnd ? 'on' : ''}}" bindtap="toggleSleepNoEnd">
+        <view class="ne-box">{{sleepNoEnd ? '✓' : ''}}</view>
+        <text>宝宝还在睡 · 先记开始，醒来后再补结束</text>
+      </view>
+      <view class="span-hint">{{sleepSpanText}}</view>
+    </block>
     <view class="field">
       <text class="label">备注（可选）</text>
       <input class="input sleep-note" value="{{sleepNote}}" bindinput="onSleepNote" placeholder="备注（可选）" />
     </view>
-    <save-feedback state="{{saveState}}" label="保存" success-label="已记录" bind:action="saveSleep" />
+    <save-feedback state="{{saveState}}" label="{{editing ? '保存修改' : '保存'}}" success-label="已记录" bind:action="saveSleep" />
   </view>
 </view>
 
@@ -521,12 +605,6 @@
     </view>
     <save-feedback state="{{saveState}}" label="保存" success-label="已记录" bind:action="saveDiaper" />
   </view>
-</view>
-
-<!-- 删除撤销条（误删兜底：5 秒内可撤销，不用二次确认弹窗） -->
-<view class="undo" wx:if="{{undoShow}}">
-  <text class="u-t">{{undoText}}</text>
-  <view class="u-btn" hover-class="u-btn-press" bindtap="undoDelete">撤销</view>
 </view>
 
 <!-- toast -->

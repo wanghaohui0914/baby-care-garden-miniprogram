@@ -151,8 +151,7 @@ CREATE INDEX idx_ev_family_key ON events(family, kkey, rid);
 
 ### 3.3.1 WHO 表数据来源与生成
 
-官方 xlsx（WHO Child Growth Standards 2006）→ `D:\dsWorkSpace\feed\who_data\gen_who.py` → 生成
-`utils/who.js`（同时同步 `skills/_shared/who.js`）与后端 `who.py`，两端同一份数据、同一套插值算法。
+官方 xlsx（WHO Child Growth Standards 2006）→ 生成 `utils/who.js` 与后端 `who.py`，两端同一份数据、同一套插值算法（AI skills 分包已移除，不再维护 `skills/_shared/who.js`）。
 
 | 指标 | 官方文件 |
 | --- | --- |
@@ -168,7 +167,7 @@ CREATE INDEX idx_ev_family_key ON events(family, kkey, rid);
 - [Length/height-for-age](https://www.who.int/tools/child-growth-standards/standards/length-height-for-age)
 - [Head circumference for age](https://www.who.int/tools/child-growth-standards/standards/head-circumference-for-age)
 
-校验（`work/who_test.js` + `who_data/parity.py`）：
+校验（开发自检脚本与本机 work/ 一起维护，不随仓库分发）：
 
 - 0–23 月女童与原表 **逐点一致**（216 个点，最大偏差 0）
 - 男童 12 月龄中位体重 9.6479 kg → P50；36 月龄中位身高 → P50；60 月龄可算，>60 月返回 null
@@ -220,7 +219,7 @@ qa(id INTEGER PRIMARY KEY AUTOINCREMENT, family, question, answer,
 ```jsonc
 {
   "ok": true, "ver": 1111, "generatedAt": 1793026879035, "windowDays": 14,
-  "profile": { "name":"王苡茉","gender":"女","birth":"2026-08-14",
+  "profile": { "name":"宝宝","gender":"女","birth":"2026-08-14",
                "ageDays":73,"ageMonths":2.4,"ageText":"2 个月 13 天" },
   "counts":  { "feeds":643,"growth":25,"careLogs":132,"suppLogs":17, "...":0 },
   "totals":  { "feedCount":40,"milkMl":6830,"sleepMin":0,"diaperCount":18,"avgFeedPerDay":5.7 },
@@ -359,21 +358,19 @@ systemctl restart babysync
 | `pages/log/log.js` `.wxml` `.wxss` | 新增「随手记」入口与面板 |
 | `app.wxss` | 补 `.r-ico.note/.food` 配色 |
 | `utils/vaccine.js` | 导出 `LEGACY` 映射（供 store 迁移） |
-| `utils/who.js` + `skills/_shared/who.js` | LMS 扩到男女童 0–60 月 + BMI + 体重-身长；`growthPct/lmsAt` 增加 sex / gestWeeks |
-| `utils/growth_interpret.js` + `skills/_shared/` | 解读按性别取表，新增 BMI 与体重-身长条目 |
+| `utils/who.js` | LMS 扩到男女童 0–60 月 + BMI + 体重-身长；`growthPct/lmsAt` 增加 sex / gestWeeks |
+| `utils/growth_interpret.js` | 解读按性别取表，新增 BMI 与体重-身长条目 |
 | `pages/grow/grow.js` | 4 处百分位调用传 `baby.gender` / `gestWeeks`；图表横轴 24 → 60 月；新增 BMI 指标与早产提示 |
 | `pages/grow/grow.wxml` `.wxss` | BMI 分段按钮、矫正月龄提示、统计卡两行两列 |
 | `pages/me/me.js` `.wxml` | 宝宝资料新增「出生孕周」 |
 | `utils/store.js` | `getGrowth()` 派生 BMI 点集（不落库） |
-| `skills/growth-skill/apis/getGrowthOverview.js` | 传 `baby.gender` |
 | `pages/me/me.js` `.wxml` | 备份面板加「立即同步」、待同步条数、导出字段补全 |
-| `work/sync_selftest.js` | **新增**：Mock wx 的端到端自测（36 项） |
 
 ---
 
 ## 八、验证记录
 
-自测脚本：`node work/sync_selftest.js [baseUrl]`（每轮自动生成独立家庭码 `TSxxxxx`，不碰真实家庭）
+自测脚本：`node work/sync_selftest.js [baseUrl]`（每轮自动生成独立家庭码 `TSxxxxx`，不碰真实家庭；`work/` 为本地开发目录，不随仓库分发）
 
 对**线上服务** `http://<server-ip>` 跑通 38 项：
 
@@ -390,10 +387,10 @@ PASS 旧 key(v1/v3) 迁移为语义 key / 语义 key 已上云
 PASS BMI 由同日体重身高派生
 ```
 
-疫苗引擎另有回归：`node work/vaccine_selftest.js` → 24 项 ALL PASS（方案剂次数 24/21/9/18、
+疫苗引擎另有回归：`node work/vaccine_selftest.js`（本地 work/ 目录）→ 24 项 ALL PASS（方案剂次数 24/21/9/18、
 接种后注意事项、就医红线、免责声明）。
 
-WHO 表回归：`node work/who_test.js` → 26 项全过（0–23 月女童与旧表逐点一致、男童中位点 P50、
+WHO 表回归：`node work/who_test.js`（本地 work/ 目录）→ 26 项全过（0–23 月女童与旧表逐点一致、男童中位点 P50、
 24–60 月可算、>60 月返回 null、24 月身长→身高平滑衔接、BMI、体重-身长、早产矫正）；
 `who_data/parity.py` → JS/Python 两端一致（488 LMS / 1464 百分位 / 1452 体重-身长）。
 
@@ -401,7 +398,7 @@ WHO 表回归：`node work/who_test.js` → 26 项全过（0–23 月女童与�
 
 ```
 GET /api/sync2/kb/context?code=YOURFAMILY&days=7
-→ 王苡茉，2 个月 13 天；近 7 天喂养 40 次 / 6830 ml；最近体重 6.30kg P89
+→ 宝宝，2 个月 13 天；近 7 天喂养 40 次 / 6830 ml；最近体重 6.30kg P89
 → 最近一次记录：2026-10-26 20:45 母乳瓶喂 20 ml
 → 待种：乙肝疫苗 第 1 剂（逾期）…（另有 3 条旧版 v1/v2/v3 接种记录，未纳入排期）
 ```

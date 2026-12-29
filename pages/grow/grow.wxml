@@ -139,6 +139,27 @@
       <view class="vd-tip">记得带接种证；具体以接种门诊安排为准</view>
     </view>
 
+    <!-- 入园必查：满 3 岁报名要交接种查验证明，缺哪几种在这儿点名 -->
+    <view class="vec-card {{vacEntry.ok ? 'ok' : ''}}">
+      <view class="vec-top">
+        <view class="vec-l">
+          <view class="vec-t">入园必查<text class="vec-tag">{{vacEntry.count}} 种 {{vacEntry.total}} 剂</text></view>
+          <view class="vec-s">{{vacEntry.ok ? '都齐了，报名直接开查验证明就行' : (vacEntry.daysLeft > 0 ? '距离满 3 岁还有 ' + vacEntry.daysLeft + ' 天，这几针要打满' : '已满 3 岁，入园报名前把这几种补齐')}}</view>
+        </view>
+        <view class="vec-n">{{vacEntry.done}}<text class="vec-n-s">/{{vacEntry.total}}</text></view>
+      </view>
+      <view class="vec-bar"><view class="vec-bar-in" style="width:{{vacEntry.pct}}%"></view></view>
+      <view class="vec-chips" wx:if="{{!vacEntry.ok}}">
+        <view class="vec-chip {{item.ok ? 'ok' : (item.gap ? 'gap' : '')}}" wx:for="{{vacEntry.groups}}" wx:key="id">{{item.name}} {{item.text}}</view>
+      </view>
+      <view class="vec-ok" wx:else>✓ {{vacEntry.count}} 种 {{vacEntry.total}} 剂都齐了，入园查验直接过</view>
+      <view class="vec-gap" wx:if="{{vacEntry.gapIds.length}}">
+        <view class="vec-gap-t">当前方案没包含 {{vacEntry.gapIds.length}} 种必查疫苗：{{vacEntry.gapText}}</view>
+        <view class="vec-gap-btn" hover-class="vec-gap-btn-h" bindtap="fillEntry">一键补进方案</view>
+      </view>
+      <view class="vec-foot" wx:if="{{!vacEntry.ok}}">漏种要先到接种门诊补种，补完才能开出查验证明 · 各地清单略有差异，以当地通知为准</view>
+    </view>
+
     <!-- 当前方案（整块可点，点开切换） -->
     <view class="vac-current" bindtap="toggleVacScheme">
       <view class="vc-main">
@@ -208,6 +229,7 @@
     <!-- 已接种 -->
     <view class="acc-head" bindtap="toggleVacOpen" wx:if="{{vacDoneList.length}}">
       <view class="ah-l">已接种（{{vacDoneList.length}}）</view>
+      <view class="ah-proof" wx:if="{{vacProofMiss}}">{{vacProofMiss}} 条缺门诊批号</view>
       <view class="ah-arrow {{vacDoneOpen ? 'open' : ''}}">›</view>
     </view>
     <block wx:if="{{vacDoneOpen}}">
@@ -216,9 +238,11 @@
                 data-k="{{item.key}}" bindchange="onVacDate">
           <view class="vac-date"><text class="vdate">{{item.doneDate}}</text></view>
         </picker>
-        <view class="vac-main">
+        <view class="vac-main" data-k="{{item.key}}" bindtap="openVacDose">
           <view class="vac-name">{{item.name}}</view>
-          <view class="vac-sub">{{item.label}}</view>
+          <view class="vac-sub">{{item.label}}<text wx:if="{{item.clinic}}"> · {{item.clinic}}</text><text wx:if="{{item.batch}}"> · 批号 {{item.batch}}</text></view>
+          <view class="vac-proof" wx:if="{{!item.clinic && !item.batch}}">＋ 补门诊 / 批号，查验时更稳</view>
+          <view class="vac-proof has" wx:elif="{{item.note}}">{{item.note}}</view>
         </view>
         <view class="vac-tag done">已接种</view>
         <view class="vac-check on" data-k="{{item.key}}" bindtap="toggleVacDone">✓</view>
@@ -228,12 +252,13 @@
     <view class="vac-notes">
       <view class="vn-title">接种提醒</view>
       <view class="vn-item">· 必带<text class="vn-strong">接种证</text>；入托、入学、出国都要用，请妥善保管</view>
+      <view class="vn-item">· <text class="vn-strong">满 3 岁入园</text>要交接种查验证明，上面「入园必查」那 8 种要在入园前打满</view>
       <view class="vn-item">· 带 ★ 的免疫规划疫苗可用自费疫苗替代；自费疫苗<text class="vn-strong">自愿自费</text>接种</view>
       <view class="vn-item">· 宝宝联系方式变更请及时在门诊更新，避免漏种通知</view>
       <view class="vn-item">· 价格与剂次以接种门诊公示为准，本页只做排期参考</view>
     </view>
 
-    <view class="plan-tip">排期依据《国家免疫规划疫苗儿童免疫程序及说明（2021 年版）》与常见疫苗说明书整理，仅作计划与提醒；上一针推迟时，后续针次按最小间隔自动顺延。具体以接种门诊安排为准，点日期可随时修改。</view>
+    <view class="plan-tip">排期依据《国家免疫规划疫苗儿童免疫程序及说明（2026 年版）》与常见疫苗说明书整理，仅作计划与提醒；上一针推迟时，后续针次按最小间隔自动顺延。具体以接种门诊安排为准，点日期可随时修改。</view>
   </view>
 </view>
 
@@ -257,6 +282,52 @@
       <view class="vp-tag {{item.free ? 'free' : 'paid'}}">{{item.free ? '免费' : '自费'}}</view>
     </view>
     <button class="btn btn-primary btn-block" bindtap="closeVacAdd">完成（已追加 {{vacCustomCount}} 种）</button>
+  </view>
+</view>
+
+<!-- 接种详情 sheet：门诊 / 批号 / 反应，用于查验时核对疫苗本 -->
+<view class="sheet-mask vac-dose-mask {{showVacDose ? 'show' : ''}}" bindtap="closeVacDose"></view>
+<view class="sheet vac-dose-sheet {{showVacDose ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">接种详情</view>
+    <view class="s-close" bindtap="closeVacDose">✕</view>
+  </view>
+  <view class="s-body" wx:if="{{vacDose}}">
+    <view class="dose-head">
+      <view class="dose-name">{{vacDose.name}}</view>
+      <view class="dose-sub">{{vacDose.label}}</view>
+    </view>
+    <view class="dose-tip">填了门诊和批号，和疫苗本对得上，入园查验或出国时更稳妥；不填也不影响排期。</view>
+
+    <view class="dose-row">
+      <view class="dose-k">接种日期</view>
+      <picker mode="date" value="{{vacDose.date}}" start="2020-01-01" end="2035-12-31" bindchange="onDoseDate">
+        <view class="dose-v">{{vacDose.date || '选择日期'}}<text class="dose-arrow">›</text></view>
+      </picker>
+    </view>
+    <view class="dose-row">
+      <view class="dose-k">接种门诊</view>
+      <input class="dose-in" value="{{vacDose.clinic}}" data-f="clinic" bindinput="onDoseInput"
+             placeholder="如 朝阳社区卫生服务中心" placeholder-class="dose-ph" maxlength="30" />
+    </view>
+    <view class="dose-row">
+      <view class="dose-k">疫苗批号</view>
+      <input class="dose-in" value="{{vacDose.batch}}" data-f="batch" bindinput="onDoseInput"
+             placeholder="疫苗本上的批号，如 20260801A" placeholder-class="dose-ph" maxlength="24" />
+    </view>
+    <view class="dose-row col">
+      <view class="dose-k">接种后反应</view>
+      <textarea class="dose-ta" value="{{vacDose.note}}" data-f="note" bindinput="onDoseInput"
+                placeholder="如 低热 37.8℃，第二天自行退；无反应可留空" placeholder-class="dose-ph"
+                maxlength="80" auto-height />
+    </view>
+
+    <view class="dose-acts">
+      <view class="dose-del" bindtap="undoVacDose">撤销接种</view>
+      <view class="dose-save" bindtap="saveVacDose">保存</view>
+    </view>
+    <view class="dose-note">撤销接种会把这剂从「已接种」里去掉，排期按参考月龄重算。</view>
   </view>
 </view>
 

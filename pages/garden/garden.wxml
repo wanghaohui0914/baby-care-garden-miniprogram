@@ -83,6 +83,11 @@
           <view class="kb-go" bindtap="doKbSearch">查询</view>
         </view>
 
+        <view class="kb-insight-entry" bindtap="openInsight">
+          <view class="kie-l">结合我的记录分析</view>
+          <view class="kie-r">近 7 天 ›</view>
+        </view>
+
         <scroll-view class="kb-hot" scroll-x enable-flex>
           <view class="kb-chip" wx:for="{{kbHot}}" wx:key="*this" data-q="{{item}}" bindtap="tapHot">{{item}}</view>
         </scroll-view>
@@ -302,6 +307,47 @@
         <view class="e-s">记满几天，这里就能看到月报</view>
       </block>
     </view>
+  </view>
+</view>
+
+<!-- 结合记录分析 sheet（近 7 天纯规则洞察，文案全部静态模板） -->
+<view class="sheet-mask {{sheetType==='insight' ? 'show' : ''}}" bindtap="closeSheet"></view>
+<view class="sheet {{sheetType==='insight' ? 'show' : ''}}">
+  <view class="grab"></view>
+  <view class="s-head">
+    <view class="s-title">近 7 天记录分析</view>
+    <view class="s-close" bindtap="closeSheet">✕</view>
+  </view>
+  <view class="s-body">
+    <!-- 无生日 / 记录太少：给引导，不显示空列表 -->
+    <view wx:if="{{insEmpty}}" class="empty">
+      <view class="e-ico"><image src="{{sproutIcon}}" /></view>
+      <view class="e-t">{{insEmpty.title}}</view>
+      <view class="e-s">{{insEmpty.text}}</view>
+      <view wx:if="{{insEmpty.btn}}" class="e-btn" hover-class="e-btn-press" bindtap="goMe">{{insEmpty.btn}}</view>
+    </view>
+
+    <block wx:else>
+      <view class="ins-sub">{{insSub}}</view>
+      <view class="ins-grid">
+        <view class="ins-cell" wx:for="{{insCards}}" wx:key="label">
+          <view class="ic-v">{{item.v}}<text wx:if="{{item.u}}" class="ic-u"> {{item.u}}</text></view>
+          <view class="ic-k">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="ins-list">
+        <view class="ins-item" wx:for="{{insList}}" wx:key="id">
+          <view class="ii-head">
+            <view class="ii-dot ii-dot-{{item.level}}"></view>
+            <view class="ii-title">{{item.title}}</view>
+          </view>
+          <view class="ii-text">{{item.text}}</view>
+          <view class="ii-tip" wx:for="{{item.tips}}" wx:for-item="tp" wx:key="*this">· {{tp}}</view>
+          <view class="ii-src" wx:if="{{item.src}}">参考：{{item.src}}</view>
+        </view>
+      </view>
+      <view class="ins-disc">以上基于你记录的推算和公开科普资料，不能替代面诊；宝宝精神差、拒奶、尿量明显减少、发热请及时就医。</view>
+    </block>
   </view>
 </view>
 

@@ -95,6 +95,18 @@ function findHardcodedBase() {
 
 function main() {
   const check = process.argv.includes('--check');
+
+  // 副本目录（独立分包）不存在时，只做硬编码检查后跳过——副本机制已停用，不算失败。
+  if (!fs.existsSync(path.dirname(TARGET))) {
+    const hardcoded = findHardcodedBase();
+    if (hardcoded.length) {
+      console.error('[config] 发现硬编码域名：' + hardcoded.join(', '));
+      process.exit(1);
+    }
+    console.log('[config] 跳过副本同步（目录不存在）：' + path.relative(ROOT, path.dirname(TARGET)) + '；请求层无硬编码域名');
+    return;
+  }
+
   const body = buildBody();
 
   if (check) {

@@ -27,7 +27,11 @@
 | snapshot | `{family}` | `{ok, ver, full:true, data:{key: ...}}` |
 | changes | `{family, since, limit}` | `{ok, ver, cursor, more, changes:[{key,id,op,data,ver}]}` |
 | push | `{family, ops}` | `{ok, ver, applied}` |
-| migrate | `{}` | 分批导入 `data/wanghh.json`，返回 `{done, imported, offset, total}` |
+| migrate | `{}` | 分批导入 `wanghh-data.js`，返回 `{done, imported, offset, total}` |
+
+> 迁移数据文件（`data/wanghh.json`、`wanghh-data.js/json`）含真实家庭数据，**不在仓库中**；
+> 需要一次性历史迁移时，把私有数据文件放回本地并配置 `MIGRATE_FAMILY` 后再部署云函数。日常同步不依赖它们。
+> 客户端目前没有调用 `migrate` 的 UI 入口（仅 `utils/cloudsync.js` 保留方法），需要时手工触发云函数。
 
 ## YOURFAMILY 历史数据（2026-10-28 更新）
 
@@ -38,9 +42,9 @@
 
 ## 原始快照
 
-- 来源：本机 `D:\dsWorkSpace\feed\backend\data\sync.db`（2026-10-26 的快照，895 行，含墓碑）
-- 已导出到 `cloudfunctions/sync/data/wanghh.json`（174 KB），随函数上传
-- 导入方式：`migrate` 每次处理 100 条（并发 10），客户端上电自动跑到 done；失败可在「我的 → 数据备份 → 导入 YOURFAMILY 历史数据」手动重试
+- 来源：本机私有快照库（2026-10-26，895 行，含墓碑）
+- 迁移文件为私有数据，不入库、不随仓库分发
+- 导入方式：`migrate` 每次处理 100 条（并发 10）；需要迁移时在部署侧手工调用云函数（客户端没有「导入历史数据」按钮，也没有自动调用 `migrate`）
 - 幂等：已存在且 `ver` 更大的记录会跳过
 
 ## 切回自建服务器
@@ -51,4 +55,4 @@
 
 ## 自检
 
-「我的 → 数据备份 → 云同步自检」会调用一次 `snapshot`，成功显示 `云端已连接 · v<版本> · N 项数据`；失败会显示具体错误（集合不存在、云函数超时等）。
+当前客户端没有单独的「云同步自检」按钮；用「我的 → 数据备份 → 立即同步」会走一次 `flush + pullNow` 并更新云端状态文案。

@@ -8,10 +8,11 @@
 /* ---------- 容器：用 flex 撑高，别在 JS 里算 height ---------- */
 /* .app 原来是 min-height:100vh（页面级滚动）。改成钉顶栏 + 滚动区后必须是定高 + flex 列，
    否则 scroll-view 撑不开；padding-bottom 从 .app 挪到 .pr-body，滚动到底才留得住底部空间。 */
-.app{height:100vh;display:flex;flex-direction:column;padding-bottom:0;}
-.topbar{flex:none;}
+.app{padding:0;height:100vh;display:flex;flex-direction:column;}
+.topbar{flex:none;padding-left:var(--gutter);padding-right:calc(94px + var(--gutter));}
 .pr-scroll{flex:1;min-height:0;}
-.pr-body{padding-bottom:calc(160rpx + env(safe-area-inset-bottom));}
+.pr-body{padding-bottom:calc(160rpx + env(safe-area-inset-bottom));padding-left:var(--gutter);padding-right:var(--gutter);padding-top:12rpx;}
+.pr-body > .section:first-child{margin-top:0;}
 
 /* ---------- 指示器 ---------- */
 .pr-band{
@@ -26,9 +27,9 @@
 /* 水珠 */
 .pr-drop{
   position:relative;width:64rpx;height:64rpx;border-radius:50%;flex:none;
-  border:2rpx solid var(--leaf-l,#A9C88C);
-  background:radial-gradient(120% 120% at 32% 26%,var(--pr-hi) 0%,var(--leaf-l,#A9C88C) 52%,var(--leaf,#7BA05B) 100%);
-  box-shadow:0 6rpx 18rpx var(--glow-3,rgba(123,160,91,.18));
+  border:2rpx solid var(--leaf-l,#98CEB4);
+  background:radial-gradient(120% 120% at 32% 26%,var(--pr-hi) 0%,var(--leaf-l,#98CEB4) 52%,var(--leaf,#378467) 100%);
+  box-shadow:0 6rpx 18rpx var(--glow-3,rgba(55,132,103,.14));
   display:flex;align-items:center;justify-content:center;
 }
 /* 芽：纯 CSS 形状（icons.js 是整张 SVG data-URI，拆不出笔画做动画，只能自己画）
@@ -39,11 +40,11 @@
 .pr-sprout{position:absolute;left:12rpx;top:12rpx;width:40rpx;height:40rpx;display:flex;align-items:flex-end;justify-content:center;}
 .pr-stem{
   width:4rpx;height:20rpx;border-radius:4rpx;transform-origin:bottom;transform:scaleY(.18);opacity:.45;
-  background:linear-gradient(180deg,var(--leaf-l,#A9C88C),var(--leaf-d,#4A6B3A));
+  background:linear-gradient(180deg,var(--leaf-l,#98CEB4),var(--leaf-d,#22694F));
 }
 .pr-leaf{
   position:absolute;bottom:14rpx;width:20rpx;height:13rpx;opacity:0;
-  background:linear-gradient(135deg,var(--leaf-l,#A9C88C),var(--leaf,#7BA05B));
+  background:linear-gradient(135deg,var(--leaf-l,#98CEB4),var(--leaf,#378467));
   border-radius:0 100% 0 100%;
 }
 .pr-leaf-l{right:50%;transform-origin:right bottom;transform:rotate(-26deg) scale(0);}
@@ -52,17 +53,17 @@
 .pr-bang{font-size:36rpx;font-weight:800;color:var(--warn,#B4553F);line-height:1;}
 .pr-ripple{
   position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;
-  border:2rpx solid var(--leaf-l,#A9C88C);
+  border:2rpx solid var(--leaf-l,#98CEB4);
   animation:pr-ripple .38s cubic-bezier(.2,.7,.3,1) forwards;
 }
 
 /* 文案 */
-.pr-text{font-size:26rpx;color:var(--ink-2,#7A8676);line-height:1.3;}
+.pr-text{font-size:26rpx;color:var(--ink-2,#50645D);line-height:1.3;}
 
 /* 藤线（进度条） */
 .pr-vine{
   position:relative;height:4rpx;border-radius:4rpx;overflow:hidden;width:0;
-  background:linear-gradient(90deg,transparent,var(--leaf-l,#A9C88C),var(--leaf,#7BA05B),var(--leaf-l,#A9C88C),transparent);
+  background:linear-gradient(90deg,transparent,var(--leaf-l,#98CEB4),var(--leaf,#378467),var(--leaf-l,#98CEB4),transparent);
 }
 .pr-shimmer{
   position:absolute;top:0;bottom:0;width:40%;
@@ -73,19 +74,19 @@
 .pr-s-idle{opacity:0;}
 .pr-s-pulling{opacity:1;}
 .pr-s-armed{opacity:1;}
-.pr-s-armed .pr-drop{border-color:var(--leaf,#7BA05B);animation:pr-pop .22s cubic-bezier(.34,1.35,.5,1);}
-.pr-s-armed .pr-text{color:var(--leaf-d,#4A6B3A);font-weight:800;transform:translateY(-8rpx);}
+.pr-s-armed .pr-drop{border-color:var(--leaf,#378467);animation:pr-pop .22s cubic-bezier(.34,1.35,.5,1);}
+.pr-s-armed .pr-text{color:var(--leaf-d,#22694F);font-weight:800;transform:translateY(-8rpx);}
 .pr-s-refreshing .pr-drop{animation:pr-breathe 1.2s ease-in-out infinite;}
 .pr-s-refreshing .pr-stem{animation:pr-stem 1.2s cubic-bezier(.4,0,.35,1) infinite;}
 .pr-s-refreshing .pr-leaf-l{opacity:1;animation:pr-leaf-l 1.2s cubic-bezier(.34,1.3,.5,1) .12s infinite;}
 .pr-s-refreshing .pr-leaf-r{opacity:1;animation:pr-leaf-r 1.2s cubic-bezier(.34,1.3,.5,1) .24s infinite;}
 .pr-s-refreshing .pr-shimmer{animation:pr-shimmer 1.4s linear infinite;}
 .pr-s-done .pr-drop{
-  background:linear-gradient(150deg,var(--leaf,#7BA05B),var(--leaf-dk,#4A6B3A));
-  border-color:var(--leaf-dk,#4A6B3A);
+  background:linear-gradient(150deg,var(--leaf,#378467),var(--leaf-dk,#22694F));
+  border-color:var(--leaf-dk,#22694F);
   animation:pr-done .32s cubic-bezier(.34,1.35,.5,1);
 }
-.pr-s-done .pr-text{color:var(--leaf-d,#4A6B3A);font-weight:800;}
+.pr-s-done .pr-text{color:var(--leaf-d,#22694F);font-weight:800;}
 .pr-s-fail .pr-drop{
   background:var(--warn-bg,#FBE7E0);border-color:var(--warn-line,#E8B4A4);
   animation:pr-shake .24s ease 2;
@@ -99,7 +100,7 @@
 @keyframes pr-stem{0%{transform:scaleY(.18);opacity:.45}42%{transform:scaleY(1);opacity:1}62%{transform:scaleY(.94)}100%{transform:scaleY(.18);opacity:.45}}
 @keyframes pr-leaf-l{0%{transform:rotate(-26deg) scale(0);opacity:0}30%{transform:rotate(0) scale(1.08);opacity:1}52%{transform:rotate(0) scale(1)}82%{transform:rotate(0) scale(1);opacity:1}100%{transform:rotate(-26deg) scale(0);opacity:0}}
 @keyframes pr-leaf-r{0%{transform:rotate(26deg) scale(0);opacity:0}30%{transform:rotate(0) scale(1.08);opacity:1}52%{transform:rotate(0) scale(1)}82%{transform:rotate(0) scale(1);opacity:1}100%{transform:rotate(26deg) scale(0);opacity:0}}
-@keyframes pr-breathe{0%,100%{transform:scale(1);box-shadow:0 6rpx 18rpx var(--glow-3,rgba(123,160,91,.18))}50%{transform:scale(1.06);box-shadow:0 10rpx 26rpx var(--glow-3,rgba(123,160,91,.18))}}
+@keyframes pr-breathe{0%,100%{transform:scale(1);box-shadow:0 6rpx 18rpx var(--glow-3,rgba(55,132,103,.14))}50%{transform:scale(1.06);box-shadow:0 10rpx 26rpx var(--glow-3,rgba(55,132,103,.14))}}
 @keyframes pr-shimmer{0%{transform:translateX(-260rpx)}100%{transform:translateX(260rpx)}}
 @keyframes pr-done{0%{transform:scale(1)}38%{transform:scale(1.24)}68%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes pr-ripple{0%{transform:scale(.7);opacity:.55}100%{transform:scale(2);opacity:0}}

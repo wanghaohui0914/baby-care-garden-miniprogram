@@ -1,3 +1,4 @@
+<page-meta page-style="background-color:{{pageBg}};" background-color="{{pageBg}}" />
 <wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
 <view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
 
@@ -39,8 +40,8 @@
     <view class="pr-body">
     <!-- 记录入口 -->
     <view class="section">
-      <view class="zone-head"><view class="t">记一笔</view><view class="link">选一项开始记录</view></view>
-      <view class="f-grid">
+      <view class="zone-head"><view class="t">记一笔</view></view>
+      <view class="f-grid rows">
         <view class="f-item f-{{item.cls}}" wx:for="{{flowers}}" wx:key="name" data-sheet="{{item.sheet}}" hover-class="f-press" bindtap="onFlower">
           <view class="f-ico"><image src="{{item.ico}}" /></view>
           <view class="f-name">{{item.name}}</view>

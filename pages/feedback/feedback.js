@@ -12,7 +12,7 @@ var MAX_B64 = 2700000;
 Page({
   data: {
     theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()),
-    sbH: 20,
+    sbH: themeCfg.statusBarHeight(),
     content: '', contact: '',
     len: 0, maxLen: MAX_LEN,
     images: [],
@@ -23,13 +23,15 @@ Page({
   },
 
   onLoad() {
-    var win = {};
-    try { win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) {}
     store.init();
+    this._applyTheme();
+  },
+
+  _applyTheme() {
     this._theme = store.getTheme();
     this._dark = store.getDark();
+    themeCfg.setWindowBg(this._dark);
     this.setData({
-      sbH: (win && win.statusBarHeight) || 20,
       theme: this._theme,
       dark: this._dark,
       pageBg: themeCfg.winBg(this._dark)

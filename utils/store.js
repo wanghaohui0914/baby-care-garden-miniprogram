@@ -107,7 +107,10 @@ function systemDark() {
     var info = wx.getAppBaseInfo ? wx.getAppBaseInfo() : wx.getSystemInfoSync();
     if (info && typeof info.theme === 'string' && info.theme) {
       var d = info.theme === 'dark';
-      try { wx.setStorageSync('bbg_sys_dark', d ? '1' : '0'); } catch (e) {}
+      var flag = d ? '1' : '0';
+      try {
+        if (wx.getStorageSync('bbg_sys_dark') !== flag) wx.setStorageSync('bbg_sys_dark', flag);
+      } catch (e) {}
       return d;
     }
   } catch (e) {}

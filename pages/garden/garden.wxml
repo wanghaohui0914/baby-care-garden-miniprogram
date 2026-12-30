@@ -1,3 +1,4 @@
+<page-meta page-style="background-color:{{pageBg}};" background-color="{{pageBg}}" />
 <wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
 <view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
 
@@ -39,7 +40,7 @@
     <view class="pr-body">
     <!-- 回顾：历史 / 今日小结 / 月报 -->
     <view class="section">
-      <view class="zone-head"><view class="t">回顾</view><view class="link">小结 · 月报</view></view>
+      <view class="zone-head"><view class="t">回顾</view></view>
 
       <!-- 加载失败：说人话 + 给重试，不能让用户以为真没记录 -->
       <view class="load-err" wx:if="{{loadError}}">
@@ -72,15 +73,15 @@
     <!-- ============ 知识库问答 ============ -->
     <view class="section">
       <view class="zone-head">
-        <view class="t">问一问 · 育儿知识库</view>
+        <view class="t">育儿知识库</view>
         <view class="link">{{kbCount}} 条 · {{kbSources}} 个权威来源</view>
       </view>
 
       <view class="card kb-card">
         <view class="kb-search">
           <input class="kb-input" value="{{kbQuery}}" bindinput="onKbInput" bindconfirm="doKbSearch"
-                 confirm-type="search" placeholder="比如：几个月加辅食 / 宝宝发烧怎么办" placeholder-class="kb-ph" />
-          <view class="kb-go" bindtap="doKbSearch">查询</view>
+                 confirm-type="search" placeholder="搜索育儿问题，如「辅食」" placeholder-class="kb-ph" />
+          <view class="btn btn-primary kb-go" bindtap="doKbSearch">查询</view>
         </view>
 
         <view class="kb-insight-entry" bindtap="openInsight">
@@ -108,7 +109,7 @@
           <view class="kb-disc">以上为一般性科普，不能替代面诊；宝宝情况异常请及时就医。</view>
         </block>
         <view class="kb-empty" wx:elif="{{kbSearched}}">这个说法没找到对应条目，换个词试试，比如「辅食」「发烧」「湿疹」。</view>
-        <view class="kb-empty" wx:else>输入关键词或点上面的热门问题，答案都带出处。</view>
+        <view class="kb-empty" wx:else>输入关键词或点选上方问题，答案附有出处。</view>
       </view>
     </view>
 
@@ -140,7 +141,7 @@
         </view>
       </view>
 
-      <button class="fa-call" bindtap="call120">拨打 120</button>
+      <button class="btn btn-block btn-danger fa-call" bindtap="call120">拨打 120</button>
       <view class="fa-disc">{{faDisclaimer}}</view>
     </view>
     </view>

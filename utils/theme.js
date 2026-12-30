@@ -1,28 +1,22 @@
-// 画布、SVG 和原生导航使用与 app.wxss 一致的颜色。
-// 固定分类色，切换主题后仍能按颜色分辨睡眠、尿布等记录。
+// 画布、SVG 和原生导航使用与 app.wxss 一致的主题色。
 var ACCENTS = {
-  spring:   { leaf:'#378467', leafD:'#22694F', night:'#8ED9B6' },
-  summer:   { leaf:'#397FB4', leafD:'#255F91', night:'#90C9F7' },
-  autumn:   { leaf:'#B16A34', leafD:'#8D4B1E', night:'#F3B880' },
-  sakura:   { leaf:'#BE607C', leafD:'#983C5E', night:'#F8ACC5' },
-  lavender: { leaf:'#816CBC', leafD:'#644B9F', night:'#CBB7FA' }
+  spring:   { leaf:'#7BA05B', leafD:'#4A6B3A', night:'#B7D49B', sky:'#A9CFE3', skyD:'#5E8BA6', blossom:'#EFC2CC', blossomD:'#CF8493', clay:'#D8A477', clayD:'#B9805A', sun:'#F2C14E', sun2:'#A8760F' },
+  summer:   { leaf:'#4E8FBF', leafD:'#2E5F83', night:'#A6CDEB', sky:'#8FCFE8', skyD:'#3E7A9E', blossom:'#EFB7C4', blossomD:'#C97A8D', clay:'#D8A477', clayD:'#B9805A', sun:'#F7C948', sun2:'#A87509' },
+  autumn:   { leaf:'#C98A4B', leafD:'#8F5E2E', night:'#E7B981', sky:'#C9A96A', skyD:'#8F7A45', blossom:'#D89B7A', blossomD:'#B0775A', clay:'#B9805A', clayD:'#8F5E2E', sun:'#E8A13A', sun2:'#A66A0E' },
+  sakura:   { leaf:'#E29AA8', leafD:'#B06777', night:'#F3B7C3', sky:'#D9B8CE', skyD:'#A87A99', blossom:'#F0B8C6', blossomD:'#C97A90', clay:'#DE9E9E', clayD:'#B87878', sun:'#F3C4A0', sun2:'#A9692F' },
+  lavender: { leaf:'#9B8FD0', leafD:'#6A5FA0', night:'#C4B9EC', sky:'#A9B8D8', skyD:'#6E7FA8', blossom:'#C9A8D8', blossomD:'#9A76B0', clay:'#B89AC0', clayD:'#8F6FA0', sun:'#E8C77A', sun2:'#98711C' }
 };
 var LIGHT = {
-  sky:'#87BBE7', skyD:'#356B9D', blossom:'#F2ADBF', blossomD:'#AB4865',
-  clay:'#DEA083', clayD:'#A45434', sun:'#EDAD44', sun2:'#905B11',
-  line:'#DFE8E4', card2:'#F2F6F4', ink3:'#637571', ink:'#1F332E', warn:'#B24438'
+  line:'#E6E0CE', card2:'#F8F4E8', ink3:'#8B9782', ink:'#3C4A3A', warn:'#B4553F'
 };
 var DARK = {
-  sky:'#75ADDF', skyD:'#A2D2FA', blossom:'#E195AB', blossomD:'#F3A4BB',
-  clay:'#D98D70', clayD:'#F5B095', sun:'#EBAC53', sun2:'#F6C77B',
-  line:'#384842', card2:'#283731', ink3:'#A1B4AE', ink:'#F0F6F3', warn:'#FFA99A'
+  skyD:'#9CC6DB', blossomD:'#E0A3B2', clayD:'#DBA87F', sun2:'#E7BE5E',
+  line:'#36412E', card2:'#293425', ink3:'#8E9A84', ink:'#EAE6D6', warn:'#FF9E86'
 };
 
 function canvasColors(theme, dark) {
   var a = ACCENTS[theme] || ACCENTS.spring;
-  return Object.assign({}, dark ? DARK : LIGHT, {
-    leaf: a.leaf, leafD: dark ? a.night : a.leafD
-  });
+  return Object.assign({}, a, dark ? DARK : LIGHT, { leafD: dark ? a.night : a.leafD });
 }
 
 // 主题显示名
@@ -34,7 +28,7 @@ Object.keys(ACCENTS).forEach(function (k) { THEME_DOTS[k] = ACCENTS[k].leaf; });
 
 /* ============ 页面"外壳"随明暗模式联动 ============ */
 var TAB_ICONS = ['home', 'log', 'grow', 'garden', 'me'];
-var WIN_BG = { light: '#F5F7F4', dark: '#121C19' }; // 与 app.wxss --bg 保持一致
+var WIN_BG = { light: '#F3EFE4', dark: '#171D14' }; // 与 app.wxss --bg 保持一致
 
 // 窗口背景色（亮/暗）：供各页面 data.pageBg 引用
 function winBg(dark) { return dark ? WIN_BG.dark : WIN_BG.light; }
@@ -85,7 +79,7 @@ function applyChrome(dark, theme, page) {
     wx.setTabBarStyle({
       color: c.ink3,
       selectedColor: c.leafD,
-      backgroundColor: dark ? '#1D2A25' : '#FFFFFF',
+      backgroundColor: dark ? '#232B21' : '#FDFBF3',
       borderStyle: dark ? 'black' : 'white'
     });
   } catch (e) {}

@@ -118,7 +118,7 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     for (const p of Object.values(pages)) {
       p.onShow();
       await new Promise(resolve => setImmediate(resolve));
-      assert.equal(p.data.pageBg, dark ? '#121C19' : '#F5F7F4');
+      assert.equal(p.data.pageBg, dark ? '#171D14' : '#F3EFE4');
       assert.equal(p.data.dark, dark);
       assert.equal(p.data.theme, theme);
       assert.equal(p.data.sbH, 42);
@@ -151,4 +151,29 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
   assert.equal(pages.log.data.totalRecords, 0);
   assert.equal(pages.garden.data.totalRecords, 0);
   assert.equal(pages.log.data.flowers[0].stat, '亲喂 · 瓶喂');
+});
+
+test('五套主题保留原配色，冷启动窗口和底栏与运行期一致', () => {
+  const theme = require('../utils/theme');
+  const app = require('../app.json');
+  const native = require('../theme.json');
+  const accents = {
+    spring: '#7BA05B', summer: '#4E8FBF', autumn: '#C98A4B',
+    sakura: '#E29AA8', lavender: '#9B8FD0'
+  };
+  assert.deepEqual(theme.THEME_DOTS, accents);
+  for (const dark of [false, true]) {
+    const mode = dark ? native.dark : native.light;
+    for (const [key, color] of Object.entries(accents)) {
+      assert.equal(theme.canvasColors(key, dark).leaf, color);
+    }
+    const spring = theme.canvasColors('spring', dark);
+    assert.equal(mode.bgColor, theme.winBg(dark));
+    assert.equal(mode.tabColor, spring.ink3);
+    assert.equal(mode.tabSelectedColor, spring.leafD);
+  }
+  assert.equal(app.window.backgroundColor, native.light.bgColor);
+  assert.equal(app.tabBar.color, native.light.tabColor);
+  assert.equal(app.tabBar.selectedColor, native.light.tabSelectedColor);
+  assert.equal(app.tabBar.backgroundColor, native.light.tabBgColor);
 });

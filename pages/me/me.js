@@ -10,6 +10,7 @@ var share = require('../../utils/share.js');
 
 Page({
   data: {
+    version: '2.1.0',
     sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()), c: {},
     themeMode: store.getThemeMode(), darkSub: '跟随系统', darkTag: '自动',

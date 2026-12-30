@@ -109,7 +109,7 @@
     <view class="card set-list">
       <view class="set-item" hover-class="set-press" bindtap="openAbout">
         <view class="si-ico i-leaf"><image src="{{aboutIcon}}" /></view>
-        <view class="si-main"><view class="si-name">关于</view><view class="si-sub">版本 2.0</view></view>
+        <view class="si-main"><view class="si-name">关于</view><view class="si-sub">版本 {{version}}</view></view>
         <view class="si-arrow"></view>
       </view>
     </view>
@@ -169,7 +169,7 @@
     <view class="about-box">
       <view class="about-logo"><image src="{{sproutIcon}}" /></view>
       <view class="about-name">生长花园</view>
-      <view class="about-sub">宝宝喂养台 · 版本 2.0</view>
+      <view class="about-sub">宝宝喂养台 · 版本 {{version}}</view>
       <view class="about-desc"><view>用浇灌记录每一次照顾</view><view>陪宝宝慢慢长大</view></view>
     </view>
   </view>

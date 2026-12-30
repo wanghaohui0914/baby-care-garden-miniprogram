@@ -83,7 +83,7 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
   const orig = cfg.SYNC_MODE;
   cfg.SYNC_MODE = 'off';
   t.after(() => { cfg.SYNC_MODE = orig; });
-  const methods = { home: ['loadRecent', 'loadTodo', 'loadDailyTip', 'drawRing'],
+  const methods = { home: ['loadRecent', 'loadTodo', 'loadDailyTip', '_renderRecords'],
     log: ['loadRecent'], grow: ['renderGrowth', 'refreshPlan'], garden: ['loadData'], me: ['_applyTheme'] };
   for (const [name, once] of Object.entries(methods)) {
     global.Page = p => { pages[name] = p; };
@@ -98,7 +98,9 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     await new Promise(resolve => setImmediate(resolve));
     spies.forEach((fn, i) => assert.equal(fn.mock.callCount(), 1, name + '.' + once[i]));
     if (name === 'home') {
-      assert.equal(p.data.feedCd.show, true);
+      assert.equal(p.data.latest.feed.detail, '母乳瓶喂 120 ml');
+      assert.equal(p.data.latest.diaper.detail, '暂无记录');
+      assert.deepEqual(p.data.quickStats.map(item => item.n), ['120', '1', '—', '0']);
       p.editRecord({ currentTarget: { dataset: { id: 'note1' } } });
     }
     if (name === 'log') {
@@ -124,6 +126,17 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     }
     assert.equal(pages.log.data.flowers[0].stat, '今天 1 次');
   }
+  // 更改同一条记录的奶量，ID、条数和首条记录都不变。
+  mem.bbg_records[1].amount = 150;
+  const home = pages.home;
+  home.onShow();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(home.data.latest.feed.detail, '母乳瓶喂 150 ml');
+  assert.equal(home.data.quickStats[0].n, '150');
+  home.sleepStart();
+  assert.equal(home.data.sleeping, true);
+  home.onHide();
+  assert.equal(home._midnightTimer, null);
   mem.bbg_test_family = 'UITEST02';
   t.mock.method(store, 'listRecordsLocal', () => []);
   t.mock.method(store, 'listRecords', async () => []);
@@ -133,6 +146,8 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     p.onHide?.();
   }
   assert.equal(pages.home.data.recent.length, 0);
+  assert.equal(pages.home.data.latest.feed.detail, '暂无记录');
+  assert.equal(pages.home.data.sleeping, false);
   assert.equal(pages.log.data.totalRecords, 0);
   assert.equal(pages.garden.data.totalRecords, 0);
   assert.equal(pages.log.data.flowers[0].stat, '亲喂 · 瓶喂');

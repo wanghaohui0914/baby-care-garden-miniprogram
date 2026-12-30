@@ -7,6 +7,7 @@ var vaccine = require('../../utils/vaccine.js');
 var todo = require('../../utils/todo.js');
 var kb = require('../../utils/kb.js');
 var timeline = require('../../utils/timeline.js');
+var overview = require('../../utils/home-overview.js');
 var poop = require('../../utils/poop.js');
 var span = require('../../utils/span.js');
 var rs = require('../../utils/record-save.js');
@@ -40,13 +41,13 @@ Page({
     dark: store.getDark(),
     pageBg: themeCfg.winBg(store.getDark()),
     c: {},
-    sproutIcon: '', clockIcon: '', themeIcon: '', feedIcon: '', sleepIcon: '', diaperIcon: '', trashIcon: '', outIcon: '',
+    sproutIcon: '', todoIcon: '', feedIcon: '', sleepIcon: '', diaperIcon: '', trashIcon: '', outIcon: '',
     breastIcon: '', bottleIcon: '', formulaIcon: '', pumpIcon: '', checkIcon: '',
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
     pull: pr.initial(),
     ageDays: 1,
     needBaby: false,
-    hasFeed: false,
+    latest: overview.latest([], Date.now()),
     todayLabel: '',
     // 录入面板：两套面板（首页 / 记录页）共用同一套保存状态机
     saveState: 'idle',
@@ -58,14 +59,7 @@ Page({
       { k: 'sleep', label: '睡眠时长', n: '—', u: 'h', cls: 'sky' },
       { k: 'diaper', label: '尿布次数', n: '0', u: '次', cls: 'blossom' }
     ],
-    feedSinceH: '2', feedSinceM: '18',
-    feedNext: '距下次约 42 分钟',
-    feedInterval: 3,
-    intervalOptions: [1.5, 2, 2.5, 3, 3.5, 4],
-    intervalCustom: '3',
-    showInterval: false,
-    todoK: '', todoV: '',
-    todoItems: [], todoDone: 0, todoTotal: 0, showTodo: false,
+    todoItems: [], todoDone: 0, todoTotal: 0,
     dailyTip: null,
     // 首页公告（管理后台可动态修改）
     announcement: babysync.announcementCached() || null,
@@ -117,10 +111,6 @@ Page({
     amountVal: '', amountL: '', amountR: '', amountHint: '',
     // 暂停/取消 确认框
     showPause: false,
-    // 喂奶倒计时卡片（与「记录」页同一个计算源）
-    feedCd: null,
-    // 倒计时轻量行（展示层：由 feedCd 转出的两段文案，纯展示，不参与计算）
-    cdMain: '', cdSide: '', cdOver: false,
     // toast
     toastShow: false, toastMsg: ''
   },
@@ -135,20 +125,9 @@ Page({
     store.init();
     this._theme = store.getTheme();
     this._applyTheme();
-    // 次要信息（小妙招 / 今日待办）的折叠状态：记住用户上次的选择
-    var baby = store.getBaby();
-    var now = new Date();
-    this.setData({
-      fold: this._loadFold(),
-      todayLabel: (now.getMonth() + 1) + '月' + now.getDate() + '日',
-      dateMax: util.todayStr(),
-      ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
-      needBaby: !baby
-    });
     this._fam = store.familyCode();
-    this.loadRecent();
-    this.loadTodo();
-    this.loadDailyTip();
+    this.setData({ fold: this._loadFold() });
+    this._refreshDay();
     // 恢复未结束的喂奶/睡眠计时（刷新/重进不丢计时，与 H5 一致）
     this._restoreFeedTimer();
     this._restoreSleep();
@@ -158,36 +137,27 @@ Page({
   },
 
   onShow() {
-    // 切换家庭后：先把上一家的页面数据清干净，再重新加载
     var fam = store.familyCode();
-    var refresh = this._shown || this._fam !== fam;
+    var switched = this._fam !== fam;
+    var refresh = this._shown || switched;
     this._shown = true;
-    if (this._fam !== fam) {
-      this._raw = [];
-      this.setData({
-        recent: [], flowers: [], totalRecords: 0, todayCount: 0, lastFeedText: '',
-        cdText: '', cdSub: '', cdOver: false, todoItems: [], todoDone: 0, todoTotal: 0
-      });
-      this.loadRecent();
+    if (switched) {
+      // 切换家庭时 store 已清理持久化状态，缓存页面也要丢弃旧计时和异步请求。
+      this._fam = fam;
+      this._refreshing = null;
+      this._sleepStartTs = null;
+      this._ft = null;
+      this.setData({ sleeping: false, sleepClock: '00:00:00', ft: { on: false }, sheetType: '', showPause: false });
     }
-    this._fam = fam;
     // 主题可能已在"我的"页切换，回来时同步
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
       this._applyTheme();
     }
-    // 首次显示沿用 onLoad 的结果，从其他页回来时才更新资料和待办。
-    if (refresh) {
-      var baby = store.getBaby();
-      this.setData({
-        ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
-        needBaby: !baby
-      });
-      this.loadTodo();
-      this.loadDailyTip();
-    }
+    // 记录页可能改了原记录，返回时即使数量和第一条 ID 没变也要刷新。
+    if (refresh) this._refreshDay();
+    this._scheduleMidnight();
     this.loadAnnouncement();
-    this._startCdTimer();
     // 从后台/其他 tab 回来：onHide 已清掉定时器，这里重新拉起并立即重算显示
     if (this._ft && this._ft.on) {
       this.ftTick();
@@ -222,8 +192,7 @@ Page({
       c: c,
       pageBg: themeCfg.winBg(dark),
       sproutIcon: icons.icon('sprout', '#ffffff'),
-      clockIcon: icons.icon('history', c.leafD),
-      themeIcon: icons.icon('theme', c.leafD),
+      todoIcon: icons.icon('summary', c.sun2),
       feedIcon: icons.icon('feed', c.leafD),
       sleepIcon: icons.icon('sleep', c.skyD),
       diaperIcon: icons.icon('diaper', c.blossomD),
@@ -236,169 +205,10 @@ Page({
       // 下拉刷新「已更新」态里的对勾
       checkIcon: icons.icon('check', '#ffffff')
     };
-    var redraw = !!this._raw;
-    this.setData(data, () => { if (redraw) this.drawRing(); });
+    this.setData(data);
   },
 
-  /* ============ 节奏环 ============ */
-  drawRing() {
-    var that = this;
-    this.createSelectorQuery().select('#ringCanvas').fields({ node: true, size: true }).exec(function (res) {
-      if (!res || !res[0] || !res[0].node) return;
-      var canvas = res[0].node;
-      var ctx = canvas.getContext('2d');
-      var dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : wx.getSystemInfoSync().pixelRatio) || 2;
-      var size = res[0].width;
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
-      ctx.scale(dpr, dpr);
-      that._drawRingScene(ctx, size);
-    });
-  },
-
-  _drawRingScene(ctx, size) {
-    var V = 260, s = size / V, cx = 130, cy = 130;
-    var c = this.data.c;
-    ctx.clearRect(0, 0, size, size);
-    function polar(r, h) {
-      var a = (h / 24) * Math.PI * 2 - Math.PI / 2;
-      return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-    }
-    // 24 个刻度对应一天。四个整点方向用长刻度标识。
-    ctx.lineCap = 'round';
-    for (var h = 0; h < 24; h++) {
-      var major = h % 6 === 0;
-      var outer = polar(122, h), inner = polar(major ? 112 : 117, h);
-      ctx.strokeStyle = major ? c.ink3 : c.line;
-      ctx.lineWidth = (major ? 3 : 2.5) * s;
-      ctx.beginPath(); ctx.moveTo(inner[0] * s, inner[1] * s);
-      ctx.lineTo(outer[0] * s, outer[1] * s); ctx.stroke();
-    }
-    ctx.strokeStyle = c.card2; ctx.lineWidth = 14 * s;
-    ctx.beginPath(); ctx.arc(cx * s, cy * s, 96 * s, 0, Math.PI * 2); ctx.stroke();
-    // 今日记录：睡眠段 / 喂奶点 / 尿布点（真实数据）
-    var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
-    var t0 = dayStart.getTime();
-    var todayKey = util.todayStr();
-    var recs = (this._raw || []).filter(function (r) {
-      if ((r.t || 0) >= t0) return true;
-      // 跨夜睡眠：入睡时间是昨晚，但今天还有一段，圆环上要画出今天这段
-      return r.type === 'sleep' && timeline.daySleepMinutes([r], todayKey) > 0;
-    });
-    function hourOf(ts) { var d = new Date(ts); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }
-    function drawArc(a, b) {
-      var large = (b - a) > 12 ? 1 : 0;
-      ctx.beginPath();
-      ctx.arc(cx * s, cy * s, 96 * s, (a / 24) * Math.PI * 2 - Math.PI / 2, (b / 24) * Math.PI * 2 - Math.PI / 2, large === 1);
-      ctx.stroke();
-    }
-    // 睡眠段（蓝色弧）：跨夜的按当天实际的那一小段画，不把昨晚整段画到今天
-    ctx.strokeStyle = c.sky; ctx.lineWidth = 14 * s;
-    recs.forEach(function (r) {
-      if (r.type !== 'sleep' || !r.dur) return;
-      timeline.sleepSegments(r).forEach(function (seg) {
-        if (seg.date !== todayKey) return;
-        var a = hourOf(seg.start), b = Math.min(24, a + seg.min / 60);
-        drawArc(a, Math.max(b, a + 0.08));
-      });
-    });
-    // 喂奶点（绿色）
-    ctx.fillStyle = c.leaf;
-    recs.forEach(function (r) {
-      if (r.type !== 'feed') return;
-      var p = polar(78, hourOf(r.t));
-      ctx.beginPath(); ctx.arc(p[0] * s, p[1] * s, 6 * s, 0, Math.PI * 2); ctx.fill();
-    });
-    // 尿布点（粉色小点）
-    ctx.fillStyle = c.blossomD;
-    recs.forEach(function (r) {
-      if (r.type !== 'diaper') return;
-      var p = polar(88, hourOf(r.t));
-      ctx.beginPath(); ctx.arc(p[0] * s, p[1] * s, 3.5 * s, 0, Math.PI * 2); ctx.fill();
-    });
-    // 当前时刻指针
-    var now = new Date(), nh = now.getHours() + now.getMinutes() / 60;
-    var hp0 = polar(80, nh), hp1 = polar(96, nh);
-    ctx.strokeStyle = c.sun2; ctx.lineWidth = 3 * s; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(hp0[0] * s, hp0[1] * s); ctx.lineTo(hp1[0] * s, hp1[1] * s); ctx.stroke();
-    ctx.fillStyle = c.sun;
-    ctx.beginPath(); ctx.arc(hp1[0] * s, hp1[1] * s, 4.5 * s, 0, Math.PI * 2); ctx.fill();
-  },
-
-  /* ============ 喂奶间隔 / 首页联动 ============ */
-  renderHomeFeed() {
-    // 与「记录」页共用同一套口径：只看真正的喂养记录（吸奶、外出不算），避免两边倒计时不一致
-    var feedInterval = store.getFeedInterval();
-    var cd = timeline.feedCountdown(this._raw || [], feedInterval, Date.now());
-    if (!cd.show) {
-      this.setData({
-        hasFeed: false,
-        feedSinceH: '--', feedSinceM: '--',
-        feedNext: '还没有喂养记录',
-        feedCd: null,
-        // 轻量倒计时行：没有任何喂养记录时的空态提示（原来写在顶部待办条里，别丢）
-        cdMain: '还没有喂养记录', cdSide: '点下方「喂奶」开始记录', cdOver: false,
-        feedInterval: feedInterval,
-        intervalCustom: String(feedInterval),
-        todoK: '记录第一次喂养',
-        todoV: '当前家庭还没有任何喂养记录，点「去记录」开始'
-      });
-      return;
-    }
-    var elapsed = Math.max(0, Date.now() - cd.lastT);
-    var e = util.durParts(elapsed);
-    var gap = cd.text || '';
-    var feedNext = cd.over ? ('已超 ' + gap.replace('已超过 ', '')) : ('距下次约 ' + gap);
-    var todoK, todoV;
-    if (!cd.over) {
-      todoK = '距下次喂奶 ' + gap;
-      todoV = '上次喂养 ' + e.h + ' 小时 ' + e.m + ' 分前 · 间隔 ' + feedInterval + ' 小时';
-    } else {
-      todoK = '该喂奶啦';
-      todoV = '距上次喂养 ' + e.h + ' 小时 ' + e.m + ' 分，宝宝可能饿了';
-    }
-    // 轻量倒计时行：左＝距下次 / 超时多久，右＝预计几点再喂 / 建议间隔
-    var cdMain, cdSide;
-    if (cd.over) {
-      cdMain = '该喂了 · ' + (cd.text || gap);
-      cdSide = '建议间隔 ' + feedInterval + ' 小时';
-    } else {
-      cdMain = '距下次约 ' + (cd.text || gap);
-      cdSide = '预计 ' + util.fmtTime((Number(cd.lastT) || Date.now()) + feedInterval * 3600000) + ' 再喂';
-    }
-    this.setData({
-      hasFeed: true,
-      feedSinceH: e.h, feedSinceM: e.m,
-      feedNext: feedNext,
-      feedCd: cd,
-      cdMain: cdMain, cdSide: cdSide, cdOver: !!cd.over,
-      feedInterval: feedInterval,
-      intervalCustom: String(feedInterval),
-      todoK: todoK, todoV: todoV
-    });
-  },
-
-  openFeedInterval() {
-    this.setData({ showInterval: true, intervalCustom: String(store.getFeedInterval()) });
-  },
-  closeInterval() { this.setData({ showInterval: false }); },
   noop() {},
-  applyInterval(e) {
-    var v = e.currentTarget.dataset.v;
-    store.setFeedInterval(v);
-    this.renderHomeFeed();
-    this.setData({ showInterval: false });
-    this.toast('喂奶间隔已设为 ' + v + ' 小时');
-  },
-  onIntervalInput(e) { this.setData({ intervalCustom: e.detail.value }); },
-  applyIntervalCustom() {
-    var v = parseFloat(this.data.intervalCustom);
-    if (!isFinite(v) || v <= 0) { this.toast('请输入有效间隔（小时）'); return; }
-    store.setFeedInterval(v);
-    this.renderHomeFeed();
-    this.setData({ showInterval: false });
-    this.toast('喂奶间隔已设为 ' + v + ' 小时');
-  },
 
   /* ============ 云端对齐（准实时） ============ */
   // 进页面/切回前台时调用：只打一个 changes 小请求问「有没有新变化」，
@@ -435,7 +245,8 @@ Page({
     // 公告与任何模式无关，下拉都强制拉一次
     this.loadAnnouncement();
     if (!babysync.enabled()) {
-      this.loadRecent();     // 本地模式：只重读本机，秒回（③ 的最短展示由状态机兜住）
+      this.loadRecent();
+      this.loadTodo();
       return;
     }
     return sync.pullNow(true).then(function () {
@@ -454,25 +265,49 @@ Page({
   onPullDisarmed() { this._ensurePull().disarmed(); },
   onPullRestore() { this._ensurePull().restore(); },
 
+  // 跨零点重算今日累计、待办和日期标签。最近记录仍从完整历史中选取。
+  _refreshDay() {
+    var now = new Date();
+    var today = util.todayStr();
+    var baby = store.getBaby();
+    this.setData({
+      todayLabel: (now.getMonth() + 1) + '月' + now.getDate() + '日',
+      dateMax: today,
+      ageDays: baby && baby.birth ? util.dayOfLife(baby.birth, today) : 0,
+      needBaby: !baby
+    });
+    this.loadRecent();
+    this.loadTodo();
+    this.loadDailyTip();
+  },
+
+  _scheduleMidnight() {
+    if (this._midnightTimer) clearTimeout(this._midnightTimer);
+    var next = new Date();
+    next.setHours(24, 0, 0, 0);
+    this._midnightTimer = setTimeout(() => {
+      this._refreshDay();
+      this._scheduleMidnight();
+    }, Math.max(1, next.getTime() - Date.now()));
+  },
+
   /* ============ 记录列表 ============ */
   // 首屏先渲染本机数据（同步、不等网络），云端对齐在后台完成后再补一次渲染
   loadRecent() {
     var local = store.listRecordsLocal();
     this._renderRecords(local);
-    this._refreshRecords(local);
-  },
-
-  _refreshRecords(prev) {
-    var that = this;
     if (this._refreshing) return;
-    this._refreshing = true;
-    store.listRecords().then(function (list) {
-      that._refreshing = false;
-      var changed = !prev || prev.length !== list.length ||
-        ((prev[0] && prev[0].id) !== (list[0] && list[0].id));
-      if (changed) that._renderRecords(list);
-    }).catch(function () {
-      that._refreshing = false;
+    var request = store.listRecords();
+    this._refreshing = request;
+    request.then(list => {
+      if (this._refreshing !== request) return;
+      this._refreshing = null;
+      // 云端修改可能只更正奶量、时间等字段。避免旧家庭或更早的请求覆盖新内容。
+      if (this._fam === store.familyCode() && list !== local && list !== this._raw) {
+        this._renderRecords(list);
+      }
+    }).catch(() => {
+      if (this._refreshing === request) this._refreshing = null;
     });
   },
 
@@ -491,7 +326,7 @@ Page({
       }
       return { id: r.id, type: r.type, title: r.title, sub: sub, t: util.fmtTime(r.t), g: util.relTime(r.t) };
     });
-    // 概览卡四个数字（纯展示口径，与花园页/倒计时保持一致）：
+    // 概览卡四个数字与花园页统计口径一致：
     //   今日奶量 = 瓶喂 + 配方奶（吸奶是吸出、不算宝宝摄入）
     //   喂奶次数 = 亲喂 / 瓶喂 / 配方奶（吸奶、外出不计入）
     //   睡眠时长 = 跨夜拆段后落在今天的部分（睡前一晚 23:00 → 今早 6:30，今天只算 6.5 小时）
@@ -511,14 +346,14 @@ Page({
     // 算不出来（当天没有对应记录 / 无瓶喂奶量）一律显示「—」，不出现 undefined / NaN
     this.setData({
       recent: view,
+      latest: overview.latest(list, Date.now()),
       quickStats: [
         { k: 'milk', label: '今日奶量', n: milk > 0 ? String(milk) : '—', u: 'ml', cls: 'sun' },
         { k: 'feed', label: '喂奶次数', n: String(feedN), u: '次', cls: 'leaf' },
         { k: 'sleep', label: '睡眠时长', n: sleepMin > 0 ? String(sleepH) : '—', u: 'h', cls: 'sky' },
         { k: 'diaper', label: '尿布次数', n: String(diaperN), u: '次', cls: 'blossom' }
       ]
-    }, () => this.drawRing());
-    this.renderHomeFeed();
+    });
   },
 
   /* ============ 首页公告 ============ */
@@ -606,6 +441,7 @@ Page({
   toggleFold(e) {
     var k = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.k) || '';
     if (k !== 'tip' && k !== 'todo') return;
+    if (k === 'todo' && !this.data.todoTotal) return;
     var fold = { tip: this.data.fold.tip, todo: this.data.fold.todo };
     fold[k] = !fold[k];
     this.setData({ fold: fold });
@@ -636,8 +472,7 @@ Page({
     this.setData({
       todoItems: res.items,
       todoDone: res.done,
-      todoTotal: res.total,
-      showTodo: res.total > 0
+      todoTotal: res.total
     });
   },
 
@@ -1109,7 +944,7 @@ Page({
         return rec;
       },
       persist: function (rec) {
-        // 记下时间戳，等真的写成功再更新「上次喂奶」（写失败不该重置倒计时）
+        // 记下时间戳，等真的写成功再更新「上次喂奶」
         this._lastFeedTs = rec.t;
         return this._persistRecord(rec);
       },
@@ -1118,9 +953,8 @@ Page({
         return (editing ? '已更新 ' : '已记录 ') + ((rec && rec.title) || FEED_NAME[this.data.feedKind]);
       },
       after: function () {
-        // 只有真正喂进去才重置「上次喂奶」和倒计时
+        // 只有真正喂进去才重置「上次喂奶」
         if (this._lastFeedTs) store.setLastFeedAt(this._lastFeedTs);
-        this.renderHomeFeed();
         this.loadRecent();
       }
     });
@@ -1177,7 +1011,6 @@ Page({
       },
       after: function () {
         // 吸奶不是「喂进去」的时间点，不刷新上次喂奶时间（与 ftSave / 记录页一致）
-        this.renderHomeFeed();
         this.loadRecent();
       }
     });
@@ -1519,7 +1352,6 @@ Page({
     if (ft.kind === 'breast' || ft.kind === 'bottle' || ft.kind === 'formula') {
       store.setLastFeedAt(endTs);
     }
-    this.renderHomeFeed();
     this.loadRecent();
     this.toast('已记录 ' + title);
   },
@@ -1657,14 +1489,10 @@ Page({
     this._clearTicker('ft');
     this._clearTicker('sleep');
     this._clearTicker('out');
-    if (this._cdTimer) { clearInterval(this._cdTimer); this._cdTimer = null; }
-  },
-
-  // 倒计时每 30s 刷新一次（只重算文案/配色，不重绘圆环）
-  _startCdTimer() {
-    var that = this;
-    if (this._cdTimer) clearInterval(this._cdTimer);
-    this._cdTimer = setInterval(function () { that.renderHomeFeed(); }, 30000);
+    if (this._midnightTimer) {
+      clearTimeout(this._midnightTimer);
+      this._midnightTimer = null;
+    }
   },
 
   /* ============ 计时器持久化（与 H5 的 ftRestore / sleepState 一致） ============ */
@@ -1694,9 +1522,9 @@ Page({
   _restoreSleep() {
     var st = wx.getStorageSync('bbg_sleepState');
     if (!st || !st.start) return;
-    var d = new Date(st.start);
-    var ds = util.pad2(d.getFullYear()) + '-' + util.pad2(d.getMonth() + 1) + '-' + util.pad2(d.getDate());
-    if (ds !== util.todayStr()) {
+    // 夜间重开小程序仍可继续本机计时，不因跨过零点丢失开始时间。
+    var age = Date.now() - st.start;
+    if (!isFinite(age) || age < 0 || age > 24 * 3600 * 1000) {
       wx.removeStorageSync('bbg_sleepState');
       return;
     }

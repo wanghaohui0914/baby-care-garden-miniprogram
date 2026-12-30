@@ -13,57 +13,43 @@
 .ann-title,.bp-t,.fold-t{font-size:28rpx;font-weight:700;color:var(--ink);}
 .ann-content{font-size:25rpx;color:var(--ink-2);line-height:1.65;margin-top:10rpx;white-space:pre-wrap;word-break:break-all;}
 .ann-more{font-size:24rpx;color:var(--leaf-d);font-weight:600;text-align:right;margin-top:8rpx;}
-.baby-prompt-press,.ov-gap-press,.u-btn-press,.r-press{opacity:.72;}
+.baby-prompt-press,.u-btn-press,.r-press{opacity:.72;}
 .bp-main{flex:1;min-width:0;}
 .bp-s{font-size:23rpx;color:var(--ink-2);margin-top:6rpx;}
 .bp-btn{flex:none;font-size:24rpx;font-weight:600;color:#fff;background:var(--leaf-dk);border-radius:999rpx;padding:14rpx 24rpx;}
 
-/* 今日概览 */
-.ov-card{padding:26rpx 26rpx 22rpx;}
-.ov-head,.ov-gap,.ov-body,.legend,.lg,.cdl{display:flex;align-items:center;}
-.ov-head{justify-content:space-between;gap:12rpx;}
-.ov-gap{gap:8rpx;flex:none;background:var(--leaf-xxl);color:var(--leaf-d);border-radius:999rpx;padding:10rpx 18rpx;}
-.og-ico{width:26rpx;height:26rpx;flex:none;}
-.og-txt{font-size:23rpx;font-weight:600;white-space:nowrap;}
-.og-arrow{width:9rpx;height:9rpx;}
-.ov-body{gap:20rpx;margin-top:18rpx;}
-.ring-wrap{position:relative;flex:none;width:300rpx;height:300rpx;}
-.ring-canvas{width:100%;height:100%;}
-.ring-center{
-  position:absolute;left:0;top:0;right:0;bottom:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-}
-.rc-label{font-size:23rpx;color:var(--ink-2);margin-bottom:4rpx;}
-.rc-value{font-size:43rpx;font-weight:700;color:var(--ink);line-height:1.2;white-space:nowrap;}
-.rc-value.long{font-size:30rpx;}
-.rc-unit{font-size:24rpx;font-weight:500;margin:0 4rpx;color:var(--ink-2);}
-.rc-sub{font-size:22rpx;color:var(--leaf-d);font-weight:600;margin-top:4rpx;}
-/* 两列各留 2rpx 的取整余量 */
-.ov-grid{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:12rpx;}
+/* 今日概览：四项统计等宽，下面的时间和详情按列对齐 */
+.ov-card{padding:24rpx var(--inset) 10rpx;}
+.ov-grid{display:flex;gap:12rpx;margin:20rpx 0 12rpx;}
 .ov-cell{
-  flex:1 1 calc(50% - 8rpx);box-sizing:border-box;min-width:0;
+  flex:1 1 0;box-sizing:border-box;min-width:0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6rpx;
-  min-height:122rpx;border-radius:22rpx;transition:transform .12s ease;
+  min-height:116rpx;border-radius:22rpx;transition:transform .12s ease;
 }
-.oc-v{display:flex;align-items:baseline;gap:4rpx;}
-.oc-n{font-size:36rpx;font-weight:700;line-height:1.15;white-space:nowrap;}
+.oc-v{display:flex;align-items:baseline;gap:4rpx;white-space:nowrap;line-height:1.15;}
+.oc-n{font-size:38rpx;font-weight:700;}
+.oc-compact{font-size:32rpx;}
 .oc-u{font-size:22rpx;font-weight:600;}
-.oc-l{font-size:22rpx;color:var(--ink-2);white-space:nowrap;}
+.oc-l{font-size:23rpx;color:var(--ink-2);white-space:nowrap;}
 .ov-cell-press{transform:scale(.96);}
 .sp-sun{background:var(--sun-l);color:var(--sun-dk);}
 .sp-leaf{background:var(--leaf-xxl);color:var(--leaf-d);}
 .sp-sky{background:var(--sky-l);color:var(--sky-d);}
 .sp-blossom{background:var(--blossom-l);color:var(--blossom-d);}
-.legend{justify-content:center;gap:36rpx;margin:10rpx 0 20rpx;font-size:22rpx;color:var(--ink-2);}
-.lg{gap:10rpx;}
-.lg-dot,.cdl-dot{width:14rpx;height:14rpx;border-radius:50%;flex:none;}
-.cdl{gap:12rpx;flex-wrap:wrap;padding:16rpx 20rpx;border-radius:18rpx;background:var(--card-2);color:var(--leaf-d);}
-.cdl-dot{background:var(--leaf);}
-.cdl-main{font-size:24rpx;font-weight:600;}
-.cdl-side{margin-left:auto;font-size:22rpx;color:var(--ink-2);}
-.cdl.over{background:var(--warn-bg);color:var(--warn);}
-.cdl.over .cdl-dot{background:var(--warn);}
-.cdl.over .cdl-side{color:var(--warn);}
+.care-row{
+  display:flex;align-items:center;gap:12rpx;min-height:80rpx;
+  font-size:26rpx;line-height:1.4;box-sizing:border-box;padding:10rpx 0;
+}
+.care-row + .care-row{border-top:1rpx solid var(--line);}
+.care-icon{width:34rpx;height:34rpx;flex:none;}
+.care-label{width:146rpx;flex:none;color:var(--ink);font-weight:600;}
+.care-time{flex:1;min-width:0;color:var(--ink-2);font-size:25rpx;overflow-wrap:anywhere;}
+.care-detail,.care-todo-status{flex:none;text-align:right;font-weight:500;color:var(--ink);}
+.care-detail.active{color:var(--sky-d);font-weight:600;font-variant-numeric:tabular-nums;}
+.care-todo{min-height:88rpx;}
+.care-todo-status{margin-left:auto;font-size:24rpx;color:var(--leaf-d);}
+.care-row .muted{font-weight:400;color:var(--ink-3);}
+.care-todo .fold-arrow{flex:none;}
 
 /* 快捷记录和计时都是四列，计时用更紧凑的一行。 */
 .quick .q,.ft-kind{flex:1;min-width:0;margin:0;padding:20rpx 0;background:transparent;border:none;}
@@ -88,16 +74,12 @@
 .sleep-clock{font-size:88rpx;font-weight:800;color:var(--leaf-d);line-height:1;}
 .sleep-hint{font-size:25rpx;color:var(--ink-2);margin:20rpx 0 30rpx;}
 
-/* 间隔 grid */
-.interval-grid{display:flex;flex-wrap:wrap;gap:16rpx;margin-bottom:24rpx;justify-content:center;}
-.interval-grid .chip{padding:18rpx 34rpx;}
-
 /* 奶量输入 */
 .amt-hint{font-size:22rpx;color:var(--ink-3);margin-top:16rpx;}
 .amt-btns{margin-top:28rpx;}
 
 /* ---------- 今日待办（补剂 + 疫苗） ---------- */
-.todo-card{padding:0;border:none;box-shadow:none;}
+.todo-card{border-top:1rpx solid var(--line);padding-bottom:8rpx;}
 .td-item{
   display:flex;align-items:center;gap:20rpx;padding:22rpx 0;
   border-bottom:1rpx dashed var(--line-2);

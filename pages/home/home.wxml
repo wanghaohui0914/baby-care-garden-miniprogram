@@ -54,79 +54,68 @@
     <view class="baby-prompt" wx:if="{{needBaby}}" hover-class="baby-prompt-press" bindtap="goMe">
       <view class="bp-main">
         <view class="bp-t">当前家庭还没有宝宝资料</view>
-        <view class="bp-s">录入出生日期后，才能显示月龄、生长曲线和喂养节奏</view>
+        <view class="bp-s">录入出生日期后，才能显示月龄、生长曲线和疫苗计划</view>
       </view>
       <view class="bp-btn">去录入 ›</view>
     </view>
 
-    <!-- 今日概览：左＝节奏环（宝宝「此刻」的状态），右＝今日四个累积数字（2×2，数字即入口） -->
+    <!-- 统计数字仍可打开录入面板，下方四行常驻，最近记录可跨天。 -->
     <view class="card ov-card">
-      <view class="ov-head">
-        <view class="ov-t">今日概览</view>
-        <!-- 喂奶间隔入口（原独立一行并入此处，点开仍是同一个间隔设置弹窗） -->
-        <view class="ov-gap" hover-class="ov-gap-press" bindtap="openFeedInterval">
-          <image class="og-ico" src="{{clockIcon}}" />
-          <text class="og-txt">每 {{feedInterval}} 小时提醒</text>
-          <view class="og-arrow"></view>
-        </view>
-      </view>
-      <view class="ov-body">
-        <view class="ring-wrap">
-          <canvas type="2d" id="ringCanvas" class="ring-canvas"></canvas>
-          <view class="ring-center">
-            <view class="rc-label">上次喂奶</view>
-            <view class="rc-value mono {{feedSinceH >= 100 ? 'long' : ''}}" wx:if="{{hasFeed}}">{{feedSinceH}}<text class="rc-unit">h</text>{{feedSinceM}}<text class="rc-unit">m</text></view>
-            <view class="rc-value mono" wx:else>--</view>
-            <view class="rc-sub" wx:if="{{!hasFeed}}" bindtap="openFeedInterval">还没有记录</view>
+      <view class="ov-t">今日概览</view>
+      <view class="ov-grid">
+        <view class="ov-cell sp-{{item.cls}}" wx:for="{{quickStats}}" wx:key="k"
+              hover-class="ov-cell-press" bindtap="onQuickStat" data-k="{{item.k}}">
+          <view class="oc-v mono">
+            <text class="oc-n {{item.n.length > 3 ? 'oc-compact' : ''}}">{{item.n}}</text>
+            <text class="oc-u">{{item.u}}</text>
           </view>
+          <view class="oc-l">{{item.label}}</view>
         </view>
-        <view class="ov-grid">
-          <view class="ov-cell sp-{{item.cls}}" wx:for="{{quickStats}}" wx:key="k"
-                hover-class="ov-cell-press" bindtap="onQuickStat" data-k="{{item.k}}">
-            <view class="oc-v">
-              <text class="oc-n">{{item.n}}</text>
-              <text class="oc-u" wx:if="{{item.u}}">{{item.u}}</text>
-            </view>
-            <view class="oc-l">{{item.label}}</view>
+      </view>
+      <view class="care-list">
+        <view class="care-row">
+          <image class="care-icon" src="{{feedIcon}}" />
+          <text class="care-label">最近喂奶</text>
+          <text class="care-time mono">{{latest.feed.time}}</text>
+          <text class="care-detail {{latest.feed.time ? '' : 'muted'}}">{{latest.feed.detail}}</text>
+        </view>
+        <view class="care-row">
+          <image class="care-icon" src="{{sleepIcon}}" />
+          <text class="care-label">最近睡眠</text>
+          <text class="care-time mono">{{sleeping ? '计时中' : latest.sleep.time}}</text>
+          <text class="care-detail {{sleeping ? 'active' : (latest.sleep.time ? '' : 'muted')}}">{{sleeping ? sleepClock : latest.sleep.detail}}</text>
+        </view>
+        <view class="care-row">
+          <image class="care-icon" src="{{diaperIcon}}" />
+          <text class="care-label">最近换尿布</text>
+          <text class="care-time mono">{{latest.diaper.time}}</text>
+          <text class="care-detail {{latest.diaper.time ? '' : 'muted'}}">{{latest.diaper.detail}}</text>
+        </view>
+        <view class="care-row care-todo" hover-class="{{todoTotal ? 'fold-head-press' : 'none'}}"
+              bindtap="toggleFold" data-k="todo" aria-expanded="{{todoTotal > 0 && !fold.todo}}">
+          <image class="care-icon" src="{{todoIcon}}" />
+          <text class="care-label">今日待办</text>
+          <block wx:if="{{todoTotal}}">
+            <view class="fold-badge">已完成 {{todoDone}}/{{todoTotal}}</view>
+            <text class="care-todo-status">{{todoDone === todoTotal ? '全部完成' : '剩余 ' + (todoTotal - todoDone) + ' 项'}}</text>
+            <view class="fold-arrow {{fold.todo ? '' : 'on'}}"></view>
+          </block>
+          <text wx:else class="care-todo-status muted">暂无待办</text>
+        </view>
+      </view>
+      <view class="todo-card" wx:if="{{todoTotal && !fold.todo}}">
+        <view class="td-item {{item.done ? 'done' : ''}}" wx:for="{{todoItems}}" wx:key="key"
+              data-type="{{item.type}}" data-id="{{item.refId}}" hover-class="td-press"
+              bindtap="onTodoTap" bindlongpress="onTodoUndo">
+          <view class="td-check {{item.done ? 'on' : ''}}">{{item.done ? '✓' : ''}}</view>
+          <view class="td-main">
+            <view class="td-name">{{item.name}}</view>
+            <view class="td-sub">{{item.sub}}</view>
           </view>
+          <view class="td-tag {{item.type}}">{{item.tag}}</view>
+          <view class="td-arrow">{{item.type === 'vac' ? '去接种 ›' : ''}}</view>
         </view>
-      </view>
-      <view class="legend">
-        <view class="lg"><view class="lg-dot" style="background:{{c.leaf}}"></view>喂奶</view>
-        <view class="lg"><view class="lg-dot" style="background:{{c.sky}}"></view>睡眠</view>
-        <view class="lg"><view class="lg-dot" style="background:{{c.blossomD}}"></view>尿布</view>
-      </view>
-      <!-- 距下次喂奶 -->
-      <view class="cdl {{cdOver ? 'over' : ''}}">
-        <view class="cdl-dot"></view>
-        <text class="cdl-main">{{cdMain}}</text>
-        <text class="cdl-side">{{cdSide}}</text>
-      </view>
-    </view>
-
-    <!-- 今日待办：补剂 + 疫苗（进度写在标题上，收起也不丢信息；位置＝倒计时下方） -->
-    <view class="section fold-card" wx:if="{{showTodo}}">
-      <view class="fold-head" hover-class="fold-head-press" bindtap="toggleFold" data-k="todo">
-        <view class="fold-t">今日待办</view>
-        <view class="fold-badge">{{todoDone}}/{{todoTotal}} 已完成</view>
-        <view class="fold-hint">{{fold.todo ? '展开' : '收起'}}</view>
-        <view class="fold-arrow {{fold.todo ? '' : 'on'}}"></view>
-      </view>
-      <view class="fold-body" wx:if="{{!fold.todo}}">
-        <view class="card todo-card">
-          <view class="td-item {{item.done ? 'done' : ''}}" wx:for="{{todoItems}}" wx:key="key"
-                data-type="{{item.type}}" data-id="{{item.refId}}" hover-class="td-press"
-                bindtap="onTodoTap" bindlongpress="onTodoUndo">
-            <view class="td-check {{item.done ? 'on' : ''}}">{{item.done ? '✓' : ''}}</view>
-            <view class="td-main">
-              <view class="td-name">{{item.name}}</view>
-              <view class="td-sub">{{item.sub}}</view>
-            </view>
-            <view class="td-tag {{item.type}}">{{item.tag}}</view>
-            <view class="td-arrow">{{item.type === 'vac' ? '去接种 ›' : ''}}</view>
-          </view>
-          <view class="td-tip" wx:if="{{todoDone === todoTotal && todoTotal > 0}}">今天的待办都完成啦 🎉</view>
-        </view>
+        <view class="td-tip" wx:if="{{todoDone === todoTotal && todoTotal > 0}}">今天的待办都完成啦 🎉</view>
       </view>
     </view>
 
@@ -673,25 +662,6 @@
       <button class="ft-btn ghost" bindtap="ftPause">暂停</button>
       <button class="ft-btn ghost" bindtap="amountBackToRun">继续计时</button>
       <button class="ft-btn done" bindtap="amountSave">保存</button>
-    </view>
-  </view>
-</view>
-
-<!-- 喂奶间隔 modal -->
-<view class="modal-mask {{showInterval ? 'show' : ''}}" bindtap="closeInterval">
-  <view class="modal" wx:if="{{showInterval}}" catchtap="noop">
-    <view class="m-title">喂奶间隔</view>
-    <view class="m-body">两次喂奶之间的建议间隔，到点后首页会提醒</view>
-    <view class="interval-grid">
-      <view class="chip {{feedInterval===item ? 'on' : ''}}" wx:for="{{intervalOptions}}" wx:key="*this" data-v="{{item}}" bindtap="applyInterval">{{item}} 小时</view>
-    </view>
-    <view class="field">
-      <text class="label">自定义（0.5 ~ 24 小时）</text>
-      <input class="input mono" type="digit" value="{{intervalCustom}}" bindinput="onIntervalInput" />
-    </view>
-    <view class="m-btns">
-      <button class="btn cancel" bindtap="closeInterval">取消</button>
-      <button class="btn confirm" bindtap="applyIntervalCustom">应用自定义</button>
     </view>
   </view>
 </view>

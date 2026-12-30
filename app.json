@@ -10,13 +10,13 @@
   "window": {
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F3EFE4",
+    "backgroundColor": "#F5F7F4",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#AAB39F",
-    "selectedColor": "#4A6B3A",
-    "backgroundColor": "#FDFBF3",
+    "color": "#637571",
+    "selectedColor": "#22694F",
+    "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       { "pagePath": "pages/home/home", "text": "今天", "iconPath": "images/tab/home.png", "selectedIconPath": "images/tab/home_on.png" },

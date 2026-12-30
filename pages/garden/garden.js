@@ -21,6 +21,7 @@ function fmt1(x) { return (Math.round((x || 0) * 10) / 10).toFixed(1); }
 
 Page({
   data: {
+    sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()), c: {},
     sproutIcon: '', historyIcon: '', summaryIcon: '', reportIcon: '', checkIcon: '',
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
@@ -47,18 +48,18 @@ Page({
   },
 
   onLoad() {
-    var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    this.setData({ sbH: win.statusBarHeight || 20 });
     store.init();
+    this._fam = store.familyCode();
     this._theme = store.getTheme();
-    this._dark = store.getDark();
     this._applyTheme();
     this.loadData();
   },
 
   onShow() {
-    themeCfg.syncWindowBg();
+    // onLoad 已加载首次内容，首次 onShow 只处理入口和同步。
     var fam = store.familyCode();
+    var refresh = this._shown || this._fam !== fam;
+    this._shown = true;
     if (this._fam !== fam) {
       this._records = [];
       this.setData({ history: [], historyGroups: [], historyTotal: 0, report: null, trend: null, sumFeed: 0, sumDiaper: 0, sumSleep: '—', sumMilk: '—', sumGap: '—', sumPoop: '' });
@@ -66,10 +67,9 @@ Page({
     this._fam = fam;
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
-      this._dark = store.getDark();
       this._applyTheme();
     }
-    this.loadData();
+    if (refresh) this.loadData();
     // 准实时同步：记录数/回顾数据来自云端，拉到新数据后重新加载一次
     var that2 = this;
     sync.poke().then(function (changed) {
@@ -131,11 +131,12 @@ Page({
   onPullRestore() { this._ensurePull().restore(); },
 
   _applyTheme() {
-    themeCfg.applyChrome(store.getDark());
     var dark = store.getDark();
+    this._dark = dark;
+    themeCfg.applyChrome(dark, this._theme, this);
     var c = themeCfg.canvasColors(this._theme, dark);
     // 急救图需要随主题换线稿颜色，深色下用浅色描边
-    var artColors = { ink: dark ? '#EAE6D6' : '#3C4A3A', accent: dark ? '#E08A72' : '#C0654F' };
+    var artColors = { ink: c.ink, accent: c.warn };
     this._fa = {
       infant: firstaid.stepsFor('infant', artColors),
       child: firstaid.stepsFor('child', artColors)
@@ -151,7 +152,7 @@ Page({
       sproutIcon: icons.icon('sprout', '#ffffff'),
       historyIcon: icons.icon('history', c.leafD),
       summaryIcon: icons.icon('summary', c.skyD),
-      reportIcon: icons.icon('report', c.sunD),
+      reportIcon: icons.icon('report', c.sun2),
       faSteps: this._fa[this.data.faTab],
       faArt: art ? art.icon : '',
       faCaption: art ? art.caption : '',
@@ -181,7 +182,7 @@ Page({
       title: '拨打急救电话',
       content: '确认要拨打 120 吗？如果宝宝已经失去反应，请立即开始心肺复苏。',
       confirmText: '拨打',
-      confirmColor: '#C0654F',
+      confirmColor: this.data.c.warn,
       success: function (res) {
         if (!res.confirm) return;
         wx.makePhoneCall({
@@ -215,20 +216,6 @@ Page({
 
   /* ============ 数据 ============ */
   async loadData() {
-    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
-    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
-    if (!this._firstPaint) {
-      this._firstPaint = 1;
-      var _that = this;
-      var _run = function () { _that.loadData(); };
-      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
-      return;
-    }
-    var baby = store.getBaby();
-    var hasBaby = !!(baby && baby.birth);
-    var today = util.todayStr();
-    var ageDays = hasBaby ? util.daysBetween(baby.birth, today) : 0;
-
     var list = [];
     try {
       list = await store.listRecords();

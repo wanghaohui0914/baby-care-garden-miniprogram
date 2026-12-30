@@ -21,6 +21,7 @@ var CARE_DEFAULT = [
 
 Page({
   data: {
+    sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()), c: {},
     sproutIcon: '', trashIcon: '', checkIcon: '',
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
@@ -105,11 +106,10 @@ Page({
       var m = /(?:^|&)sheet=([^&]+)/.exec(q);
       q = m ? { sheet: decodeURIComponent(m[1]) } : {};
     }
-    var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    this.setData({ sbH: win.statusBarHeight || 20, dateMax: util.todayStr() });
+    this.setData({ dateMax: util.todayStr() });
     store.init();
+    this._fam = store.familyCode();
     this._theme = store.getTheme();
-    this._dark = store.getDark();
     this._applyTheme();
     this.loadRecent();
     // AI 卡片 handoff：按 query.sheet 打开对应录入面板 / 回顾
@@ -126,8 +126,10 @@ Page({
   },
 
   onShow() {
-    themeCfg.syncWindowBg();
+    // onLoad 已加载首次内容，首次 onShow 只处理入口和同步。
     var fam = store.familyCode();
+    var refresh = this._shown || this._fam !== fam;
+    this._shown = true;
     if (this._fam !== fam) {
       this._records = [];
       this.setData({ timeline: [], summary: { label: '今天', rows: [], total: 0 }, recentCount: 0, flowers: [], totalRecords: 0 });
@@ -136,10 +138,9 @@ Page({
     // 主题可能已在"我的"页切换，回来时同步
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
-      this._dark = store.getDark();
-      this._applyTheme();
+      this._applyTheme(refresh);
     }
-    this.loadRecent();
+    if (refresh) this.loadRecent();
     // 首页带过来的「改这条记录」：打开对应类型的编辑面板
     var editId = '';
     try {
@@ -194,10 +195,11 @@ Page({
   onPullDisarmed() { this._ensurePull().disarmed(); },
   onPullRestore() { this._ensurePull().restore(); },
 
-  _applyTheme() {
+  _applyTheme(willRender) {
     // 暗色模式下同步 tabBar 配色/图标与窗口背景（theme.js 统一处理，防切页闪白）
-    themeCfg.applyChrome(store.getDark());
     var dark = store.getDark();
+    this._dark = dark;
+    themeCfg.applyChrome(dark, this._theme, this);
     var c = themeCfg.canvasColors(this._theme, dark);
     this.setData({
       theme: this._theme, dark: dark, c: c, pageBg: themeCfg.winBg(dark),
@@ -208,7 +210,7 @@ Page({
       summaryIcon: icons.icon('summary', c.skyD),
       reportIcon: icons.icon('book', c.sun2)
     });
-    this._buildFlowers();
+    if (!willRender && this._records) this._buildFlowers(this._flowerCounts);
   },
 
   _buildFlowers(counts) {
@@ -223,7 +225,7 @@ Page({
       { name: '尿布', stat: stat(counts.diaper, '尿 · 便'), sheet: 'diaper', cls: 'blossom', ico: icons.icon('diaper', c.blossomD) },
       { name: '护理', stat: '抚触 · 洗澡', sheet: 'care', cls: 'clay', ico: icons.icon('care', c.clayD) },
       { name: '补剂', stat: 'AD · D3', sheet: 'supp', cls: 'sun', ico: icons.icon('supp', c.sun2) },
-      { name: '辅食', stat: stat(counts.food, '米粉 · 果泥'), sheet: 'food', cls: 'blossom', ico: icons.icon('food', c.blossomD) },
+      { name: '辅食', stat: stat(counts.food, '米粉 · 果泥'), sheet: 'food', cls: 'clay', ico: icons.icon('food', c.clayD) },
       { name: '外出', stat: stat(counts.out, '遛弯 · 晒太阳'), sheet: 'out', cls: 'sun', ico: icons.icon('sun', c.sun2) },
       { name: '随手记', stat: '体温 · 便便 · 观察', sheet: 'note', cls: 'sky', ico: icons.icon('summary', c.skyD) }
     ];
@@ -702,15 +704,6 @@ Page({
   /* ============ 记录列表 ============ */
   // 首屏先渲染本机数据，云端对齐在后台完成后再补一次
   loadRecent() {
-    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
-    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
-    if (!this._firstPaint) {
-      this._firstPaint = 1;
-      var _that = this;
-      var _run = function () { _that.loadRecent(); };
-      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
-      return;
-    }
     this._renderRecords(store.listRecordsLocal());
     var that = this;
     if (this._refreshing) return;
@@ -741,6 +734,7 @@ Page({
       }
       counts[r.type] = (counts[r.type] || 0) + 1;
     });
+    this._flowerCounts = counts;
     this._buildFlowers(counts);
     list = list.map(function (r) {
       return { id: r.id, type: r.type, title: r.title, sub: r.sub, t: util.fmtTime(r.t), g: util.relTime(r.t) };
@@ -795,7 +789,7 @@ Page({
       title: '删除这条记录？',
       content: '「' + (rec.title || '这条记录') + '」删除后无法恢复',
       confirmText: '删除',
-      confirmColor: '#C0654F',
+      confirmColor: this.data.c.warn,
       cancelText: '取消',
       success: function (res) {
         if (!res.confirm) return;
@@ -1031,7 +1025,7 @@ Page({
       title: '删除「' + item.name + '」？',
       content: '删除后这一项的历史打卡不再显示，且无法恢复',
       confirmText: '删除',
-      confirmColor: '#C0654F',
+      confirmColor: this.data.c.warn,
       cancelText: '取消',
       success: function (res) {
         if (!res.confirm) return;

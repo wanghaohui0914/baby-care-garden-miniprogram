@@ -1,3 +1,4 @@
+<page-meta page-style="background-color:{{pageBg}};" background-color="{{pageBg}}" />
 <wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
 <view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
 
@@ -39,7 +40,7 @@
     <view class="pr-body">
     <!-- 记录与计划：生长数据 / 疫苗 / 运动发育（最上面） -->
     <view class="section">
-      <view class="zone-head"><view class="t">记录与计划</view><view class="link">点一下录入或查看</view></view>
+      <view class="zone-head"><view class="t">记录与计划</view></view>
       <view class="f-grid">
         <view class="f-item f-leaf" bindtap="openGrowth">
           <view class="f-ico"><image src="{{growthEntryIcon}}" /></view>
@@ -65,22 +66,23 @@
     </view>
     <view class="who-hint" wx:if="{{whoHint}}">{{whoHint}}</view>
 
-    <!-- 结论 banner（未录入资料时点击进入录入） -->
-    <view class="banner" hover-class="banner-press" bindtap="openGrowth">
-      <view class="b-ico"><image src="{{growthIcon}}" /></view>
-      <view>
-        <view class="b-t">{{bannerT}}</view>
-        <view class="b-s">{{bannerS}}</view>
+    <!-- 结论与曲线共用一张卡，未建档时不留空白画布。 -->
+    <view class="chart-box">
+      <view class="banner" hover-class="banner-press" bindtap="openGrowth">
+        <view class="b-ico"><image src="{{growthIcon}}" /></view>
+        <view class="banner-main">
+          <view class="b-t">{{bannerT}}</view>
+          <view class="b-s">{{bannerS}}</view>
+        </view>
+        <view class="banner-arrow"></view>
+      </view>
+      <view class="chart-inner" wx:if="{{growStats.length}}">
+        <canvas type="2d" id="growCanvas" class="grow-canvas"></canvas>
       </view>
     </view>
 
-    <!-- 生长曲线 -->
-    <view class="chart-box">
-      <canvas type="2d" id="growCanvas" class="grow-canvas"></canvas>
-    </view>
-
-    <!-- 三指标统计卡 -->
-    <view class="stat-cards">
+    <!-- 四项指标 -->
+    <view class="stat-cards" wx:if="{{growStats.length}}">
       <view class="stat-card" wx:for="{{growStats}}" wx:key="label">
         <view class="sc-label">{{item.label}}</view>
         <view class="sc-value">{{item.value}}<text class="sc-unit">{{item.unit}}</text></view>
@@ -92,7 +94,7 @@
     <!-- 生长解读 -->
     <view class="section" wx:if="{{interp}}">
       <view class="zone-head"><view class="t">生长解读</view><view class="link">仅供辅助参考</view></view>
-      <view class="interp-card">
+      <view class="card interp-card">
         <view class="interp-summary">{{interp.summary}}</view>
 
         <view class="interp-item" wx:for="{{interp.items}}" wx:key="key">
@@ -324,8 +326,8 @@
     </view>
 
     <view class="dose-acts">
-      <view class="dose-del" bindtap="undoVacDose">撤销接种</view>
-      <view class="dose-save" bindtap="saveVacDose">保存</view>
+      <view class="btn dose-del" bindtap="undoVacDose">撤销接种</view>
+      <view class="btn btn-primary dose-save" bindtap="saveVacDose">保存</view>
     </view>
     <view class="dose-note">撤销接种会把这剂从「已接种」里去掉，排期按参考月龄重算。</view>
   </view>

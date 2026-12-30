@@ -10,6 +10,7 @@ var share = require('../../utils/share.js');
 
 Page({
   data: {
+    sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()), c: {},
     themeMode: store.getThemeMode(), darkSub: '跟随系统', darkTag: '自动',
     darkModes: [
@@ -22,13 +23,9 @@ Page({
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
     pull: pr.initial(),
     famCode: '', famInput: '',
-    themes: [
-      { k: 'spring', name: '春日新绿', dot: '#7BA05B' },
-      { k: 'summer', name: '夏日晴空', dot: '#4E8FBF' },
-      { k: 'autumn', name: '秋日暖阳', dot: '#C98A4B' },
-      { k: 'sakura', name: '樱花粉雾', dot: '#E29AA8' },
-      { k: 'lavender', name: '薰衣草暮色', dot: '#9B8FD0' }
-    ],
+    themes: Object.keys(themeCfg.THEME_NAMES).map(function (k) {
+      return { k: k, name: themeCfg.THEME_NAMES[k], dot: themeCfg.THEME_DOTS[k] };
+    }),
     // 宝宝资料编辑
     babyForm: {}, monthAge: '',
     // 数据备份
@@ -38,25 +35,18 @@ Page({
   },
 
   onLoad() {
-    var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    this.setData({ sbH: win.statusBarHeight || 20 });
     store.init();
     this._theme = store.getTheme();
-    this._dark = store.getDark();
     this._applyTheme();
   },
 
   onShow() {
-    themeCfg.syncWindowBg();
-    // 从其他页回来，主题/暗色可能已变
-    if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
+    // onLoad 已提交过完整的首帧，返回本页时再读取资料。
+    if (this._shown) {
       this._theme = store.getTheme();
-      this._dark = store.getDark();
-      this._applyTheme();
-    } else {
-      // 家庭/宝宝资料可能在别处变化，刷新一次展示
       this._applyTheme();
     }
+    this._shown = true;
     // 从「生长」等页面引导过来：直接打开宝宝资料表单
     try {
       if (wx.getStorageSync('bbg_open_baby') === '1') {
@@ -110,8 +100,9 @@ Page({
 
   _applyTheme() {
     // 暗色模式下同步 tabBar 配色/图标与窗口背景（theme.js 统一处理，防切页闪白）
-    themeCfg.applyChrome(store.getDark());
     var dark = store.getDark();
+    this._dark = dark;
+    themeCfg.applyChrome(dark, this._theme, this);
     var c = themeCfg.canvasColors(this._theme, dark);
     var baby = store.getBaby();
     var mode = store.getThemeMode();
@@ -136,11 +127,12 @@ Page({
       cloudText: cloudText,
       famCode: babysync.getFamily(),
       sproutIcon: icons.icon('sprout', '#ffffff'),
-      babyIcon: icons.icon('family', '#ffffff'),
+      babyIcon: icons.icon('baby', '#ffffff'),
+      profileIcon: icons.icon('baby', c.blossomD),
       themeIcon: icons.icon('theme', c.leafD),
-      darkIcon: icons.icon('theme', c.leafD),
-      familyIcon: icons.icon('family', c.leafD),
-      backupIcon: icons.icon('backup', c.leafD),
+      darkIcon: icons.icon('sleep', c.skyD),
+      familyIcon: icons.icon('family', c.clayD),
+      backupIcon: icons.icon('backup', c.sun2),
       aboutIcon: icons.icon('about', c.leafD),
       checkIcon: icons.icon('check', '#ffffff')
     });
@@ -234,7 +226,7 @@ Page({
       title: '切换家庭码',
       content: '将切换到 ' + c + '，记录会切到该家庭；不同家庭的宝宝资料、生长、疫苗、打卡互相独立。确定切换吗？',
       confirmText: '切换',
-      confirmColor: '#4A6B3A',
+      confirmColor: this.data.c.leafD,
       success: function (res) {
         if (!res.confirm) return;
         var applied = babysync.setFamily(c);
@@ -382,7 +374,7 @@ Page({
         : '将清空本机现有记录，替换为备份里的 ' + n + ' 条，宝宝资料、生长、疫苗、打卡一并覆盖。')
         + fam,
       confirmText: '导入',
-      confirmColor: '#4A6B3A',
+      confirmColor: this.data.c.leafD,
       success: function (res) { if (res.confirm) that._runImport(mode); }
     });
   },
@@ -413,7 +405,7 @@ Page({
       title: '清空全部记录',
       content: '将删除本家庭码下的全部喂养/睡眠/尿布/辅食记录（宝宝资料、生长曲线、打卡保留），且不可撤销。确定清空吗？',
       confirmText: '清空',
-      confirmColor: '#C0654F',
+      confirmColor: this.data.c.warn,
       success: async function (res) {
         if (!res.confirm) return;
         var n = await store.clearAllRecords();

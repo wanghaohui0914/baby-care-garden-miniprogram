@@ -13,6 +13,7 @@ var share = require('../../utils/share.js');
 
 Page({
   data: {
+    sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(), dark: store.getDark(), pageBg: themeCfg.winBg(store.getDark()), c: {},
     sproutIcon: '', growthIcon: '', growthEntryIcon: '', vaccineIcon: '', motorIcon: '', checkIcon: '',
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
@@ -47,11 +48,9 @@ Page({
       var m = /(?:^|&)sheet=([^&]+)/.exec(q);
       q = m ? { sheet: decodeURIComponent(m[1]) } : {};
     }
-    var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    this.setData({ sbH: win.statusBarHeight || 20 });
     store.init();
+    this._fam = store.familyCode();
     this._theme = store.getTheme();
-    this._dark = store.getDark();
     this._applyTheme();
     this.renderGrowth();
     this.refreshPlan();
@@ -64,8 +63,10 @@ Page({
   },
 
   onShow() {
-    themeCfg.syncWindowBg();
+    // onLoad 已加载首次内容，首次 onShow 只处理入口和同步。
     var fam = store.familyCode();
+    var refresh = this._shown || this._fam !== fam;
+    this._shown = true;
     if (this._fam !== fam) {
       this.setData({ vacItems: [], vacStats: null, motorCats: [], items: [] });
     }
@@ -73,12 +74,12 @@ Page({
     // 主题可能已在"我的"页切换，回来时同步
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
-      this._dark = store.getDark();
-      this._applyTheme();
+      this._applyTheme(refresh);
     }
-    // 宝宝资料可能刚在「我的」录入，回来重算
-    this.renderGrowth();
-    this.refreshPlan();
+    if (refresh) {
+      this.renderGrowth();
+      this.refreshPlan();
+    }
     // 今天正好是接种日 → 弹一次提醒（同一天只弹一次）
     this.checkVaccineDue();
     // 从首页「今日待办」点疫苗过来：直接打开疫苗面板
@@ -135,10 +136,12 @@ Page({
   onPullDisarmed() { this._ensurePull().disarmed(); },
   onPullRestore() { this._ensurePull().restore(); },
 
-  _applyTheme() {
+  _applyTheme(willRender) {
     // 暗色模式下同步 tabBar 配色/图标与窗口背景（theme.js 统一处理，防切页闪白）
-    themeCfg.applyChrome(store.getDark());
     var dark = store.getDark();
+    var redraw = this.data.dark !== dark && this.data.growStats.length > 0;
+    this._dark = dark;
+    themeCfg.applyChrome(dark, this._theme, this);
     var c = themeCfg.canvasColors(this._theme, dark);
     this.setData({
       theme: this._theme, dark: dark, c: c, pageBg: themeCfg.winBg(dark),
@@ -150,6 +153,8 @@ Page({
       // 下拉刷新「已更新」态里的对勾
       checkIcon: icons.icon('check', '#ffffff')
     });
+    // 跟随系统切换时，当前页的 canvas 不会自动重绘。
+    if (redraw && !willRender) this.renderGrowth();
   },
 
   switchGrow(e) {
@@ -158,15 +163,6 @@ Page({
   },
 
   renderGrowth() {
-    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
-    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
-    if (!this._firstPaint) {
-      this._firstPaint = 1;
-      var _that = this;
-      var _run = function () { _that.renderGrowth(); };
-      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
-      return;
-    }
     var baby = store.getBaby();
     if (!baby || !baby.birth) {
       this.setData({
@@ -190,7 +186,11 @@ Page({
     }
     this.setData({ whoHint: hint });
     var growth = store.getGrowth();
-    this._calcStats(baby, growth);
+    // 首次建档时，等 wx:if 创建画布后再查询实际尺寸。
+    this._calcStats(baby, growth, () => this._renderChart(baby, growth));
+  },
+
+  _renderChart(baby, growth) {
     var that = this;
     this.createSelectorQuery().select('#growCanvas').fields({ node: true, size: true }).exec(function (res) {
       if (!res || !res[0] || !res[0].node) return;
@@ -204,7 +204,7 @@ Page({
     });
   },
 
-  _calcStats(baby, growth) {
+  _calcStats(baby, growth, onRendered) {
     var labels = { weight: '体重', height: '身高', head: '头围', bmi: 'BMI' };
     var stats = ['weight', 'height', 'head', 'bmi'].map(function (k) {
       var meta = growth[k];
@@ -233,7 +233,7 @@ Page({
       bannerS = r ? (meta.label + ' ' + last[1] + meta.unit + ' · 生长' + r.band) : '请先记录生长数据';
     }
     var interp = interpret.interpret(baby, growth);
-    this.setData({ growStats: stats, bannerT: bannerT, bannerS: bannerS, interp: interp });
+    this.setData({ growStats: stats, bannerT: bannerT, bannerS: bannerS, interp: interp }, onRendered);
   },
 
   _drawGrowth(ctx, W, H, baby, meta) {
@@ -278,7 +278,7 @@ Page({
     // 网格线（3 段）
     ctx.strokeStyle = c.line; ctx.lineWidth = 1;
     // 轴文字颜色走主题变量（原来写死 #AAB39F，个别主题下发灰看不清）
-    ctx.fillStyle = c.ink3 || '#AAB39F'; ctx.font = Math.round(9 * sx) + 'px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillStyle = c.ink3 || '#AAB39F'; ctx.font = Math.max(10, Math.round(12 * sx)) + 'px sans-serif'; ctx.textAlign = 'right';
     for (var gi = 0; gi <= 3; gi++) {
       var gv = mn + (mx - mn) * gi / 3;
       var gy = Y(gv, mn, mx) * sy;
@@ -289,8 +289,8 @@ Page({
     // 5 条曲线
     curves.forEach(function (cv) {
       ctx.strokeStyle = cv.p === 50 ? c.leaf : c.line;
-      ctx.lineWidth = (cv.p === 50 ? 2 : 1) * sx;
-      if (cv.p !== 50) ctx.setLineDash([3 * sx, 3 * sx]); else ctx.setLineDash([]);
+      ctx.lineWidth = (cv.p === 50 ? 1.5 : 1) * sx;
+      ctx.setLineDash(cv.p === 50 ? [5 * sx, 4 * sx] : [3 * sx, 3 * sx]);
       ctx.beginPath();
       cv.seg.forEach(function (s, i) {
         var px = X(s[0]) * sx, py = Y(s[1], mn, mx) * sy;
@@ -300,23 +300,23 @@ Page({
       ctx.setLineDash([]);
       // 右端标签
       var lastSeg = cv.seg[cv.seg.length - 1];
-      ctx.fillStyle = cv.p === 50 ? c.leaf : (c.ink3 || '#AAB39F');
+      ctx.fillStyle = cv.p === 50 ? c.leafD : (c.ink3 || '#AAB39F');
       ctx.textAlign = 'left';
       ctx.fillText('P' + cv.p, (VW - padR + 4) * sx, Y(lastSeg[1], mn, mx) * sy + 3 * sy);
     });
 
     // 数据折线 + 点
     if (pts.length) {
-      ctx.strokeStyle = c.leafD; ctx.lineWidth = 2 * sx; ctx.setLineDash([]);
+      ctx.strokeStyle = c.leafD; ctx.lineWidth = 2.5 * sx; ctx.setLineDash([]);
       ctx.beginPath();
       pts.forEach(function (p, i) {
         var px = X(p.x) * sx, py = Y(p.v, mn, mx) * sy;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
-      ctx.fillStyle = c.leafD;
+      ctx.fillStyle = c.leafD; ctx.strokeStyle = c.card2; ctx.lineWidth = 1.5 * sx;
       pts.forEach(function (p) {
-        ctx.beginPath(); ctx.arc(X(p.x) * sx, Y(p.v, mn, mx) * sy, 3.5 * sx, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(X(p.x) * sx, Y(p.v, mn, mx) * sy, 4 * sx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
     }
 
@@ -360,7 +360,7 @@ Page({
       var entry0 = vaccine.entryCheck({ items: sched.items, doneMap: ctx.done, birth: baby.birth });
       if (due.length) vacStat = '今天该打 · ' + shortName(due[0].name);
       else if (entry0.gapIds.length) vacStat = '入园必查缺 ' + entry0.gapIds.length + ' 种';
-      else if (nd) vacStat = '下次 · ' + shortName(nd.name) + ' ' + md(nd.dueDate);
+      else if (nd) vacStat = '下次 · ' + shortName(nd.name) + '\n' + md(nd.dueDate);
       else vacStat = '全部完成';
     } catch (e) {
       console.warn('[grow] 疫苗排期失败', e);
@@ -374,7 +374,7 @@ Page({
     // 生长数据统计：最近一次体重 + 测量日期
     var wpts = growth.weight.pts || [];
     var growthStat = wpts.length
-      ? ('最近 ' + wpts[wpts.length - 1][1] + 'kg · ' + md(util.addDays(baby.birth, wpts[wpts.length - 1][0])))
+      ? ('最近 ' + wpts[wpts.length - 1][1] + 'kg\n' + md(util.addDays(baby.birth, wpts[wpts.length - 1][0])))
       : '未记录';
 
     this.setData({ growthStat: growthStat, vacStat: vacStat, motorStat: motorStat });
@@ -684,8 +684,7 @@ Page({
   openMotorHow(e) {
     var key = e.currentTarget.dataset.k;
     var c = this.data.c || {};
-    var dark = store.getDark();
-    var colors = { ink: dark ? '#EAE6D6' : '#3C4A3A', accent: dark ? '#EBC269' : '#E8B13A' };
+    var colors = { ink: c.ink, accent: c.sun2 };
     var how = motor.trainingFor(key, colors);
     if (how) this.setData({ motorHow: how, showMotorHow: true });
   },

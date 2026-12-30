@@ -1,3 +1,4 @@
+<page-meta page-style="background-color:{{pageBg}};" background-color="{{pageBg}}" />
 <wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
 <view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
 
@@ -53,15 +54,16 @@
         <view class="b-s">当前家庭独立存储，点击这里录入宝宝信息</view>
         <view class="b-tags"><text class="b-tag">去录入 ›</text></view>
       </view>
+      <view class="banner-arrow"></view>
     </view>
 
     <!-- 宝宝 -->
     <view class="group-title">宝宝</view>
     <view class="card set-list">
       <view class="set-item" hover-class="set-press" bindtap="editBaby">
-        <view class="si-ico i-blossom"><image src="{{familyIcon}}" /></view>
+        <view class="si-ico i-blossom"><image src="{{profileIcon}}" /></view>
         <view class="si-main"><view class="si-name">宝宝资料</view><view class="si-sub">{{monthAgeText}}</view></view>
-        <view class="si-arrow">›</view>
+        <view class="si-arrow"></view>
       </view>
     </view>
 
@@ -71,12 +73,12 @@
       <view class="set-item" hover-class="set-press" bindtap="openFamily">
         <view class="si-ico i-clay"><image src="{{familyIcon}}" /></view>
         <view class="si-main"><view class="si-name">家庭码</view><view class="si-sub">{{cloudOn ? '多人同步' : '本机存档'}} · {{famCode}}</view></view>
-        <view class="si-arrow">›</view>
+        <view class="si-arrow"></view>
       </view>
       <view class="set-item" hover-class="set-press" bindtap="openBackup">
         <view class="si-ico i-sun"><image src="{{backupIcon}}" /></view>
         <view class="si-main"><view class="si-name">数据备份</view><view class="si-sub">{{cloudText}}</view></view>
-        <view class="si-arrow">›</view>
+        <view class="si-arrow"></view>
       </view>
     </view>
 
@@ -89,7 +91,7 @@
           <view class="si-name">主题配色</view>
           <view class="si-sub">{{themeName}}</view>
         </view>
-        <view class="si-arrow">›</view>
+        <view class="si-arrow"></view>
       </view>
       <view class="set-item" hover-class="set-press" bindtap="openDark">
         <view class="si-ico i-sky"><image src="{{darkIcon}}" /></view>
@@ -98,7 +100,7 @@
           <view class="si-sub">{{darkSub}}</view>
         </view>
         <text class="si-tag">{{darkTag}}</text>
-        <view class="si-arrow">›</view>
+        <view class="si-arrow"></view>
       </view>
     </view>
 
@@ -108,7 +110,7 @@
       <view class="set-item" hover-class="set-press" bindtap="openAbout">
         <view class="si-ico i-leaf"><image src="{{aboutIcon}}" /></view>
         <view class="si-main"><view class="si-name">关于</view><view class="si-sub">版本 2.0</view></view>
-        <view class="si-arrow">›</view>
+        <view class="si-arrow"></view>
       </view>
     </view>
     </view>
@@ -186,14 +188,14 @@
       <view class="fam-label">当前家庭码（点按复制）</view>
       <view class="fam-code" bindtap="copyFam">{{famCode}}<text class="fam-copy">复制</text></view>
       <view class="fam-tip" wx:if="{{cloudOn}}">同一家庭码的设备共享同一份记录（与 H5 版互通）。把家庭码告诉家人，在他们的设备上打开此页面输入即可加入。</view>
-      <view class="fam-tip" wx:else>当前是<b>本地模式</b>：家庭码只用来区分本机的不同存档，换手机不会自动同步。需要迁移时用「数据备份 → 导出 JSON」。</view>
+      <view class="fam-tip" wx:else>当前是<text class="fam-key">本地模式</text>：家庭码只用来区分本机的不同存档，换手机不会自动同步。需要迁移时用「数据备份 → 导出 JSON」。</view>
       <view class="fam-tip fam-key">安全提示：家庭码相当于这个家庭的房间钥匙，只分享给家人；公开截图或录屏前请先打码。</view>
 
       <view class="fam-label fam-gap">加入其他家庭</view>
       <input class="fam-input" value="{{famInput}}" bindinput="inputFam" placeholder="输入 4-16 位字母或数字家庭码" placeholder-class="fam-ph" />
       <view class="fam-actions">
-        <view class="fam-btn ghost" bindtap="genFam">生成新家庭码</view>
-        <view class="fam-btn main" bindtap="switchFam">切换</view>
+        <view class="btn fam-btn ghost" bindtap="genFam">生成新家庭码</view>
+        <view class="btn fam-btn main" bindtap="switchFam">切换</view>
       </view>
       <view class="fam-warn">切换后本机将展示新家庭码对应的记录，原记录仍完整保留在原家庭码中，可随时切回。</view>
     </view>

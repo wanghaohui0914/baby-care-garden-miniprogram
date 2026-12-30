@@ -35,6 +35,7 @@ var FEED_DESC = {
 
 Page({
   data: {
+    sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(),
     dark: store.getDark(),
     pageBg: themeCfg.winBg(store.getDark()),
@@ -131,26 +132,23 @@ Page({
       var m = /(?:^|&)sheet=([^&]+)/.exec(q);
       q = m ? { sheet: decodeURIComponent(m[1]) } : {};
     }
-    var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    this.setData({ sbH: win.statusBarHeight || 20 });
     store.init();
     this._theme = store.getTheme();
-    this._dark = store.getDark();
     this._applyTheme();
     // 次要信息（小妙招 / 今日待办）的折叠状态：记住用户上次的选择
-    this.setData({ fold: this._loadFold() });
     var baby = store.getBaby();
+    var now = new Date();
     this.setData({
+      fold: this._loadFold(),
+      todayLabel: (now.getMonth() + 1) + '月' + now.getDate() + '日',
+      dateMax: util.todayStr(),
       ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
       needBaby: !baby
     });
-    var now = new Date();
-    this.setData({ todayLabel: (now.getMonth() + 1) + '月' + now.getDate() + '日', dateMax: util.todayStr() });
     this._fam = store.familyCode();
     this.loadRecent();
     this.loadTodo();
     this.loadDailyTip();
-    this.renderHomeFeed();
     // 恢复未结束的喂奶/睡眠计时（刷新/重进不丢计时，与 H5 一致）
     this._restoreFeedTimer();
     this._restoreSleep();
@@ -160,9 +158,10 @@ Page({
   },
 
   onShow() {
-    themeCfg.syncWindowBg();
     // 切换家庭后：先把上一家的页面数据清干净，再重新加载
     var fam = store.familyCode();
+    var refresh = this._shown || this._fam !== fam;
+    this._shown = true;
     if (this._fam !== fam) {
       this._raw = [];
       this.setData({
@@ -175,18 +174,18 @@ Page({
     // 主题可能已在"我的"页切换，回来时同步
     if (this._theme !== store.getTheme() || this._dark !== store.getDark()) {
       this._theme = store.getTheme();
-      this._dark = store.getDark();
       this._applyTheme();
     }
-    // 从「我的」录完宝宝资料回来：同步月龄与引导态
-    var baby = store.getBaby();
-    this.setData({
-      ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
-      needBaby: !baby
-    });
-    // 补剂/疫苗状态可能在别的页改过，回到首页重算待办
-    this.loadTodo();
-    this.loadDailyTip();
+    // 首次显示沿用 onLoad 的结果，从其他页回来时才更新资料和待办。
+    if (refresh) {
+      var baby = store.getBaby();
+      this.setData({
+        ageDays: (baby && baby.birth) ? util.dayOfLife(baby.birth, util.todayStr()) : 0,
+        needBaby: !baby
+      });
+      this.loadTodo();
+      this.loadDailyTip();
+    }
     this.loadAnnouncement();
     this._startCdTimer();
     // 从后台/其他 tab 回来：onHide 已清掉定时器，这里重新拉起并立即重算显示
@@ -213,8 +212,9 @@ Page({
   /* ============ 主题 ============ */
   _applyTheme() {
     // 暗色模式下同步 tabBar 配色/图标与窗口背景（theme.js 统一处理，防切页闪白）
-    themeCfg.applyChrome(store.getDark());
     var dark = store.getDark();
+    this._dark = dark;
+    themeCfg.applyChrome(dark, this._theme, this);
     var c = themeCfg.canvasColors(this._theme, dark);
     var data = {
       theme: this._theme,
@@ -236,7 +236,8 @@ Page({
       // 下拉刷新「已更新」态里的对勾
       checkIcon: icons.icon('check', '#ffffff')
     };
-    this.setData(data, () => this.drawRing());
+    var redraw = !!this._raw;
+    this.setData(data, () => { if (redraw) this.drawRing(); });
   },
 
   /* ============ 节奏环 ============ */
@@ -263,18 +264,17 @@ Page({
       var a = (h / 24) * Math.PI * 2 - Math.PI / 2;
       return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
     }
-    function seg(a, b) {
-      var p1 = polar(96, a), p2 = polar(96, b);
-      var large = (b - a) > 12 ? 1 : 0;
-      ctx.beginPath();
-      ctx.arc(cx * s, cy * s, 96 * s, (a / 24) * Math.PI * 2 - Math.PI / 2, (b / 24) * Math.PI * 2 - Math.PI / 2, large === 1);
-      ctx.stroke();
+    // 24 个刻度对应一天。四个整点方向用长刻度标识。
+    ctx.lineCap = 'round';
+    for (var h = 0; h < 24; h++) {
+      var major = h % 6 === 0;
+      var outer = polar(122, h), inner = polar(major ? 112 : 117, h);
+      ctx.strokeStyle = major ? c.ink3 : c.line;
+      ctx.lineWidth = (major ? 3 : 2.5) * s;
+      ctx.beginPath(); ctx.moveTo(inner[0] * s, inner[1] * s);
+      ctx.lineTo(outer[0] * s, outer[1] * s); ctx.stroke();
     }
-    // 外圈
-    ctx.strokeStyle = c.line; ctx.lineWidth = 1.5 * s;
-    ctx.beginPath(); ctx.arc(cx * s, cy * s, 120 * s, 0, Math.PI * 2); ctx.stroke();
-    // 内圈轨道
-    ctx.strokeStyle = c.card2; ctx.lineWidth = 12 * s;
+    ctx.strokeStyle = c.card2; ctx.lineWidth = 14 * s;
     ctx.beginPath(); ctx.arc(cx * s, cy * s, 96 * s, 0, Math.PI * 2); ctx.stroke();
     // 今日记录：睡眠段 / 喂奶点 / 尿布点（真实数据）
     var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -293,7 +293,7 @@ Page({
       ctx.stroke();
     }
     // 睡眠段（蓝色弧）：跨夜的按当天实际的那一小段画，不把昨晚整段画到今天
-    ctx.strokeStyle = c.sky; ctx.lineWidth = 12 * s; ctx.lineCap = 'round'; ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = c.sky; ctx.lineWidth = 14 * s;
     recs.forEach(function (r) {
       if (r.type !== 'sleep' || !r.dur) return;
       timeline.sleepSegments(r).forEach(function (seg) {
@@ -302,7 +302,6 @@ Page({
         drawArc(a, Math.max(b, a + 0.08));
       });
     });
-    ctx.globalAlpha = 1;
     // 喂奶点（绿色）
     ctx.fillStyle = c.leaf;
     recs.forEach(function (r) {
@@ -319,7 +318,7 @@ Page({
     });
     // 当前时刻指针
     var now = new Date(), nh = now.getHours() + now.getMinutes() / 60;
-    var hp0 = polar(62, nh), hp1 = polar(96, nh);
+    var hp0 = polar(80, nh), hp1 = polar(96, nh);
     ctx.strokeStyle = c.sun2; ctx.lineWidth = 3 * s; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(hp0[0] * s, hp0[1] * s); ctx.lineTo(hp1[0] * s, hp1[1] * s); ctx.stroke();
     ctx.fillStyle = c.sun;
@@ -338,7 +337,7 @@ Page({
         feedNext: '还没有喂养记录',
         feedCd: null,
         // 轻量倒计时行：没有任何喂养记录时的空态提示（原来写在顶部待办条里，别丢）
-        cdMain: '还没有喂养记录', cdSide: '在上面选一种喂奶方式开始', cdOver: false,
+        cdMain: '还没有喂养记录', cdSide: '点下方「喂奶」开始记录', cdOver: false,
         feedInterval: feedInterval,
         intervalCustom: String(feedInterval),
         todoK: '记录第一次喂养',
@@ -350,16 +349,6 @@ Page({
     var e = util.durParts(elapsed);
     var gap = cd.text || '';
     var feedNext = cd.over ? ('已超 ' + gap.replace('已超过 ', '')) : ('距下次约 ' + gap);
-    // 超时态配色直接算好，内联下发，避免 WXSS 变量/选择器不生效
-    if (cd.over) {
-      var isDark = store.getDark();
-      cd.bg = isDark
-        ? 'linear-gradient(150deg,rgba(224,108,84,.18),#222A1D)'
-        : 'linear-gradient(150deg,#FBE7E0,#FDFBF3)';
-      cd.line = isDark ? 'rgba(224,108,84,.42)' : '#E8B4A4';
-      cd.ink = isDark ? '#FFA791' : '#B4553F';
-      cd.pillBg = isDark ? 'rgba(255,167,145,.14)' : 'rgba(255,255,255,.7)';
-    }
     var todoK, todoV;
     if (!cd.over) {
       todoK = '距下次喂奶 ' + gap;
@@ -468,15 +457,6 @@ Page({
   /* ============ 记录列表 ============ */
   // 首屏先渲染本机数据（同步、不等网络），云端对齐在后台完成后再补一次渲染
   loadRecent() {
-    // 首帧优先：onLoad/onShow 里同步读表会拖慢首帧，客户端那层系统底色会先露出来，
-    // 表现为「切到新页面闪一下」。首次调用推迟到首帧之后，之后照常同步执行。
-    if (!this._firstPaint) {
-      this._firstPaint = 1;
-      var _that = this;
-      var _run = function () { _that.loadRecent(); };
-      if (wx.nextTick) wx.nextTick(_run); else setTimeout(_run, 0);
-      return;
-    }
     var local = store.listRecordsLocal();
     this._renderRecords(local);
     this._refreshRecords(local);
@@ -537,8 +517,7 @@ Page({
         { k: 'sleep', label: '睡眠时长', n: sleepMin > 0 ? String(sleepH) : '—', u: 'h', cls: 'sky' },
         { k: 'diaper', label: '尿布次数', n: String(diaperN), u: '次', cls: 'blossom' }
       ]
-    });
-    this.drawRing();
+    }, () => this.drawRing());
     this.renderHomeFeed();
   },
 
@@ -709,7 +688,7 @@ Page({
       title: '删除这条记录？',
       content: '「' + (rec.title || '这条记录') + '」删除后无法恢复',
       confirmText: '删除',
-      confirmColor: '#C0654F',
+      confirmColor: this.data.c.warn,
       cancelText: '取消',
       success: function (res) {
         if (!res.confirm) return;
@@ -779,7 +758,8 @@ Page({
       sheetType: 'feed',
       saveState: 'idle',
       editing: false,
-      feedKind: kind === 'pump' ? 'breast' : (kind || 'breast'),
+      // 从快捷记录点击时，微信传入的是事件对象，默认打开亲喂。
+      feedKind: FEED_KINDS.some(item => item.kind === kind) ? kind : 'breast',
       feedDate: util.todayStr(),
       feedTime: this._nowHM(),
       feedNote: '',

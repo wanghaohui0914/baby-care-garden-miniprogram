@@ -1,223 +1,90 @@
 @import "../../utils/pull-refresh.wxss";
-/* 首页特有样式 */
-.topbar-main{flex:1;min-width:0;}
 
-/* 首页公告 */
-.ann-card{
-  margin-top:24rpx;padding:22rpx 26rpx;
-  background:linear-gradient(135deg,var(--sun-l),var(--card));
-  border:1rpx solid var(--line);border-radius:28rpx;
-  box-shadow:var(--shadow-s);animation:fadeUp .3s ease both;
+.with-timer .pr-body{padding-bottom:calc(400rpx + env(safe-area-inset-bottom));}
+
+/* 公告与首次设置 */
+.ann-card,.baby-prompt{padding:24rpx var(--inset);margin-bottom:20rpx;}
+.ann-head,.baby-prompt{display:flex;align-items:center;gap:16rpx;}
+.ann-tag,.rec-tag,.fold-badge{
+  flex:none;font-size:22rpx;font-weight:600;padding:5rpx 16rpx;
+  border-radius:999rpx;background:var(--leaf-xxl);color:var(--leaf-d);
 }
-.ann-head{display:flex;align-items:center;gap:12rpx;}
-.ann-tag{
-  flex:none;font-size:20rpx;font-weight:800;color:#fff;
-  background:var(--sun);border-radius:999rpx;padding:4rpx 14rpx;
-}
-.ann-title{font-size:28rpx;font-weight:800;color:var(--ink);line-height:1.4;}
+.ann-tag{background:var(--sun-l);color:var(--sun-dk);}
+.ann-title,.bp-t,.fold-t{font-size:28rpx;font-weight:700;color:var(--ink);}
 .ann-content{font-size:25rpx;color:var(--ink-2);line-height:1.65;margin-top:10rpx;white-space:pre-wrap;word-break:break-all;}
-.ann-more{font-size:22rpx;color:var(--sun-dk);font-weight:700;text-align:right;margin-top:8rpx;}
-
-/* 新家庭：宝宝资料引导 */
-.baby-prompt{
-  display:flex;align-items:center;gap:20rpx;margin-top:24rpx;
-  background:linear-gradient(135deg,var(--sun-l),var(--card));
-  border:1rpx solid var(--line);border-radius:32rpx;padding:26rpx 28rpx;
-  box-shadow:var(--shadow-s);animation:fadeUp .3s ease both;
-}
-.baby-prompt-press{opacity:.8;}
+.ann-more{font-size:24rpx;color:var(--leaf-d);font-weight:600;text-align:right;margin-top:8rpx;}
+.baby-prompt-press,.ov-gap-press,.u-btn-press,.r-press{opacity:.72;}
 .bp-main{flex:1;min-width:0;}
-.bp-t{font-size:28rpx;font-weight:800;color:var(--ink);}
-.bp-s{font-size:22rpx;color:var(--ink-2);margin-top:6rpx;line-height:1.5;}
-.bp-btn{
-  flex:none;font-size:24rpx;font-weight:800;color:#fff;
-  background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));
-  border-radius:999rpx;padding:12rpx 24rpx;
-}
-.dark-toggle{
-  width:72rpx;height:72rpx;border-radius:50%;background:var(--card-2);
-  display:flex;align-items:center;justify-content:center;flex:none;
-}
-.dark-toggle image{width:36rpx;height:36rpx;}
+.bp-s{font-size:23rpx;color:var(--ink-2);margin-top:6rpx;}
+.bp-btn{flex:none;font-size:24rpx;font-weight:600;color:#fff;background:var(--leaf-dk);border-radius:999rpx;padding:14rpx 24rpx;}
 
-/* ---------- 今日概览卡：左＝节奏环（当下状态），右＝今日四个累积数字 ---------- */
-.ov-card{margin-top:28rpx;padding:26rpx 26rpx 18rpx;animation:fadeUp .4s ease both;}
-.ov-head{display:flex;align-items:center;justify-content:space-between;gap:16rpx;}
-.ov-t{font-size:28rpx;font-weight:800;color:var(--leaf-d);letter-spacing:.01em;flex:none;}
-/* 喂奶间隔入口（原独立一行的入口并入卡头，点开同一个间隔弹窗） */
-.ov-gap{
-  display:flex;align-items:center;gap:8rpx;flex:none;min-width:0;
-  background:var(--card-2);border:1rpx solid var(--line);
-  border-radius:999rpx;padding:8rpx 16rpx;
-}
-.ov-gap-press{opacity:.7;}
-.og-ico{width:24rpx;height:24rpx;flex:none;}
-.og-txt{font-size:21rpx;font-weight:700;color:var(--leaf-d);white-space:nowrap;}
-.og-arrow{font-size:24rpx;line-height:1;color:var(--ink-3);flex:none;}
-/* 环放大后右侧空间收紧：gap 20→16，四格整体再往右压一点（用户要求「右边的框往右边靠」） */
-.ov-body{display:flex;align-items:center;gap:16rpx;margin-top:14rpx;}
-
-/* 节奏环：放大到 300rpx（用户要求「左边的图拉大一点」），右侧四格随之变窄、整体往右靠。
-   canvas 绘制按实际 CSS 尺寸缩放（_drawRingScene 里 s = size / V），所以只改这里即可，不用改 home.js */
+/* 今日概览 */
+.ov-card{padding:26rpx 26rpx 22rpx;}
+.ov-head,.ov-gap,.ov-body,.legend,.lg,.cdl{display:flex;align-items:center;}
+.ov-head{justify-content:space-between;gap:12rpx;}
+.ov-gap{gap:8rpx;flex:none;background:var(--leaf-xxl);color:var(--leaf-d);border-radius:999rpx;padding:10rpx 18rpx;}
+.og-ico{width:26rpx;height:26rpx;flex:none;}
+.og-txt{font-size:23rpx;font-weight:600;white-space:nowrap;}
+.og-arrow{width:9rpx;height:9rpx;}
+.ov-body{gap:20rpx;margin-top:18rpx;}
 .ring-wrap{position:relative;flex:none;width:300rpx;height:300rpx;}
-.ring-canvas{width:300rpx;height:300rpx;}
+.ring-canvas{width:100%;height:100%;}
 .ring-center{
   position:absolute;left:0;top:0;right:0;bottom:0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
 }
-.rc-label{font-size:21rpx;color:var(--ink-3);}
-.rc-value{font-size:44rpx;font-weight:800;color:var(--leaf-d);line-height:1.15;}
-.rc-unit{font-size:23rpx;font-weight:700;margin:0 1rpx;}
-.rc-sub{font-size:21rpx;color:var(--leaf-d);font-weight:700;margin-top:4rpx;}
-
-/* 今日四个累积数字：2×2，数字即入口 */
-.ov-grid{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:12rpx;justify-content:flex-end;}
-/* 环放大后格子区变窄：内边距与字号同步收一档，保证「1200 ml」「今日总奶量」不折行不截断。
-   ★ basis 用 50%-8rpx 而不是 50%-6rpx：gap 12rpx 下两格 50%-6+50%-6+12 正好等于 100%，
-   真机上亚像素取整会让第二格差 1px 放不下而整列换行（真机出现过四格竖排一列就是这个），
-   留 4rpx 余量 + grow 撑满，保证稳定两列。 */
+.rc-label{font-size:23rpx;color:var(--ink-2);margin-bottom:4rpx;}
+.rc-value{font-size:43rpx;font-weight:700;color:var(--ink);line-height:1.2;white-space:nowrap;}
+.rc-value.long{font-size:30rpx;}
+.rc-unit{font-size:24rpx;font-weight:500;margin:0 4rpx;color:var(--ink-2);}
+.rc-sub{font-size:22rpx;color:var(--leaf-d);font-weight:600;margin-top:4rpx;}
+/* 两列各留 2rpx 的取整余量 */
+.ov-grid{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:12rpx;}
 .ov-cell{
   flex:1 1 calc(50% - 8rpx);box-sizing:border-box;min-width:0;
-  display:flex;flex-direction:column;justify-content:center;gap:2rpx;
-  padding:12rpx 12rpx;border-radius:20rpx;
-  background:var(--card-2);border:1rpx solid var(--line);
-  transition:transform .12s ease,opacity .12s ease;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6rpx;
+  min-height:122rpx;border-radius:22rpx;transition:transform .12s ease;
 }
-.oc-v{display:flex;align-items:baseline;gap:4rpx;min-width:0;}
-.oc-n{
-  font-size:32rpx;font-weight:800;line-height:1.1;color:var(--ink);
-  font-variant-numeric:tabular-nums;
-  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.oc-u{font-size:17rpx;font-weight:700;color:var(--ink-2);flex:none;}
-.oc-l{font-size:18rpx;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ov-cell-press{transform:scale(.96);opacity:.9;}
-.sp-sun{background:var(--sun-l);border-color:transparent;}
-.sp-leaf{background:var(--leaf-xxl);border-color:transparent;}
-.sp-sky{background:var(--sky-l);border-color:transparent;}
-.sp-blossom{background:var(--blossom-l);border-color:transparent;}
-
-/* 圆环图例：说明环上三类圆点的含义（跟着概览卡走，缩成一行小字） */
-.legend{display:flex;justify-content:center;gap:30rpx;margin-top:14rpx;font-size:19rpx;color:var(--ink-3);}
-.lg{display:flex;align-items:center;gap:8rpx;}
-.lg-dot{width:14rpx;height:14rpx;border-radius:50%;}
-
-/* ---------- 距下次喂奶：轻量一行（原大色块卡改轻，位置在喂奶计时下方） ---------- */
-/* 正常态也给一层极浅容器：控件两种状态必须同形，否则一到超时就凭空多出一块底色和边框，
-   看起来像换了另一个组件；区别只放在「底色 + 文字色 + 圆点」上 */
-.cdl{
-  display:flex;align-items:center;gap:12rpx;margin-top:20rpx;padding:14rpx 22rpx;border-radius:20rpx;
-  background:var(--card-2);border:1rpx solid var(--line);
-}
-.cdl-dot{flex:none;width:12rpx;height:12rpx;border-radius:50%;background:var(--leaf);}
-.cdl-main{flex:none;font-size:24rpx;font-weight:700;color:var(--ink-2);}
-.cdl-side{
-  flex:1;min-width:0;text-align:right;font-size:20rpx;color:var(--ink-3);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-/* 超时态：只换底色/描边/文字色，几何尺寸与正常态完全一致（边框宽度也保持 1rpx） */
-.cdl.over{background:var(--warn-bg);border-color:var(--warn-line);}
+.oc-v{display:flex;align-items:baseline;gap:4rpx;}
+.oc-n{font-size:36rpx;font-weight:700;line-height:1.15;white-space:nowrap;}
+.oc-u{font-size:22rpx;font-weight:600;}
+.oc-l{font-size:22rpx;color:var(--ink-2);white-space:nowrap;}
+.ov-cell-press{transform:scale(.96);}
+.sp-sun{background:var(--sun-l);color:var(--sun-dk);}
+.sp-leaf{background:var(--leaf-xxl);color:var(--leaf-d);}
+.sp-sky{background:var(--sky-l);color:var(--sky-d);}
+.sp-blossom{background:var(--blossom-l);color:var(--blossom-d);}
+.legend{justify-content:center;gap:36rpx;margin:10rpx 0 20rpx;font-size:22rpx;color:var(--ink-2);}
+.lg{gap:10rpx;}
+.lg-dot,.cdl-dot{width:14rpx;height:14rpx;border-radius:50%;flex:none;}
+.cdl{gap:12rpx;flex-wrap:wrap;padding:16rpx 20rpx;border-radius:18rpx;background:var(--card-2);color:var(--leaf-d);}
+.cdl-dot{background:var(--leaf);}
+.cdl-main{font-size:24rpx;font-weight:600;}
+.cdl-side{margin-left:auto;font-size:22rpx;color:var(--ink-2);}
+.cdl.over{background:var(--warn-bg);color:var(--warn);}
 .cdl.over .cdl-dot{background:var(--warn);}
-.cdl.over .cdl-main{color:var(--warn);font-weight:800;}
-.cdl.over .cdl-side{color:var(--warn);opacity:.8;}
+.cdl.over .cdl-side{color:var(--warn);}
 
-/* 快捷操作（位于「快捷记录」区块内，margin 由 .section 提供） */
-.quick{display:flex;gap:20rpx;}
-.quick .q{
-  flex:1;display:flex;flex-direction:column;align-items:center;gap:12rpx;
-  background:var(--card);border:1rpx solid var(--line);border-radius:30rpx;
-  padding:26rpx 0;box-shadow:var(--shadow-s);
-  transition:transform .12s ease,background .12s ease;
-}
+/* 快捷记录和计时都是四列，计时用更紧凑的一行。 */
+.quick .q,.ft-kind{flex:1;min-width:0;margin:0;padding:20rpx 0;background:transparent;border:none;}
 .quick .q::after{border:none;}
-.quick .q image{width:48rpx;height:48rpx;}
-.quick .q text{font-size:26rpx;font-weight:700;color:var(--ink);}
-.quick .q.feed image{opacity:1;}
-.q-press{transform:scale(.96);background:var(--card-2);}
-
-/* 尿布：便便性状 / 颜色（可选补充区，放在「尿/便」一键选择下方） */
-.poop-extra{margin-top:26rpx;padding-top:22rpx;border-top:1rpx dashed var(--line-2);}
-.poop-label2{margin-top:24rpx;}
-.food-quick{display:flex;flex-wrap:wrap;gap:12rpx;margin-top:16rpx;}
-.food-chip{
-  font-size:24rpx;color:var(--ink-2);background:var(--card-2);
-  border:1rpx solid var(--line);border-radius:999rpx;padding:10rpx 22rpx;
-}
-.food-chip:active{background:var(--leaf-xxl);border-color:var(--leaf-l);color:var(--leaf-d);}
-.food-chip.on{background:var(--leaf-xxl);border-color:var(--leaf-l);color:var(--leaf-d);font-weight:700;}
-
-/* 记录条目删除 */
-.r-del{width:48rpx;height:48rpx;display:flex;align-items:center;justify-content:center;flex:none;opacity:.5;}
+.q-press{opacity:.7;}
+.ft-kind image{width:46rpx;height:46rpx;}
+.ft-kind .f-name{font-size:25rpx;}
+.record-card{padding:4rpx var(--inset);}
+.r-del{width:60rpx;height:64rpx;display:flex;align-items:center;justify-content:center;flex:none;}
 .r-del image{width:32rpx;height:32rpx;}
-
-/* sheet 内表单 */
 .feed-kind-desc{font-size:24rpx;color:var(--ink-3);margin:16rpx 0 20rpx;}
-
-/* 喂养记录录入表单 */
-.field-row{display:flex;gap:20rpx;}
-.field.half{flex:1;}
-/* 数值输入：单位放进输入框内做后缀，输入区不再被右边的单位挤窄 */
-.input-unit{
-  display:flex;align-items:center;gap:14rpx;
-  background:var(--card-2);border:2rpx solid var(--line);border-radius:24rpx;
-  padding:0 28rpx;height:96rpx;box-sizing:border-box;
-}
-.input-unit:focus-within{border-color:var(--leaf);}
-.input-unit .input{
-  flex:1;min-width:0;width:auto;height:92rpx;
-  background:transparent;border:none;padding:0;
-  font-size:32rpx;font-weight:700;color:var(--ink);
-}
-.input-unit .unit{font-size:24rpx;color:var(--ink-3);flex:none;font-weight:600;}
-.picker-val{display:flex;align-items:center;color:var(--ink);}
-/* 日期 / 时间 / 此刻 一行：三个控件底边对齐，按钮与输入框等高（96rpx）才不歪 */
-.time-row{align-items:flex-end;gap:16rpx;}
-.time-field{flex:1;min-width:0;margin-bottom:0;}
-/* 日期比时间宽一点（2026-10-30 比 15:30 长） */
-.date-field{flex:1.3;min-width:0;margin-bottom:0;}
-/* 格子里的日期/时间不换行：320pt 小屏也只占一行，长了才省略号 */
-.time-row .picker-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-/* 「此刻」的容器：不参与 flex 伸缩、也不许被挤瘦，宽度死死等于按钮的 96rpx */
-.now-btn-wrap{flex:none;}
-/* 日期/时间格固定 96rpx 高：.input 自己的 padding 26+行高会把实际高度撑到 102.5rpx，
-   那样「此刻」按 96rpx 做就会比输入框矮 6.5rpx（顶边不齐），这里拉平 */
-.time-row .input{height:96rpx;min-height:96rpx;padding:0 24rpx;}
-/* 「此刻」＝辅助操作，不抢日期/时间的版面：宽 96rpx（2 字约 46rpx，左右各留 25rpx 余量）、高 96rpx 与 .input 齐平。
-   ★ 必须用 <view> 而不是 <button>：微信 button 组件有内置默认宽度（约 184px），
-   在真机上会压过我们写的 width:96rpx（浏览器渲染稿看不出来，真机才暴露）——
-   这就是此前几轮「真机上看不到变窄」的根因。换 view 后宽度才真正生效。 */
-.now-btn{
-  position:relative;
-  width:96rpx;height:96rpx;box-sizing:border-box;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--leaf-xxl);color:var(--leaf-d);
-  border-radius:18rpx;
-  font-size:23rpx;font-weight:700;line-height:1;
-}
-.now-btn::after{border:none;}
-/* 触控热区：视觉 96×96，真机可点范围向外扩到 100×128rpx（≈50×64pt；320pt 小屏 42.2×54.6pt）
-   横向只往左扩 4rpx：左边是 time 格的 16rpx gap，按钮加宽 24rpx 后左边缘已向左移 24rpx，
-   热区若再按旧值往左扩 20rpx 会越过 gap 压到「时间」输入框抢走点击，故只吃进 gap 内的空白；
-   右边不动：这一行的右边缘就是 .s-body 的内容右边缘，而 .s-body{overflow-y:auto} 会让 overflow-x 的计算值
-   一并变成 auto，超出 padding-box 的部分既画不出来也点不到，等于白扩。
-   纵向只往上扩 32rpx：按钮上方那一列是空的（行高 141rpx - 按钮 96rpx ≈ 45rpx 空隙，没有可点元素）；
-   向下不动：「此刻」行下面紧贴 <save-feedback>（无上边距）或备注 label，往下扩会抢保存/备注输入框的点击 */
-.now-btn::before{content:'';position:absolute;left:-4rpx;right:0;top:-32rpx;bottom:0;}
-/* 点下去要有回应（view 用 hover-class 提供按下反馈，比 :active 在真机更可靠） */
-.now-btn-press{opacity:.6;background:var(--leaf-l);}
-/* 撤销条按钮按下态（首页 / 记录页共用） */
-.u-btn-press{opacity:.6;}
 
 /* 侧别选择（喂奶计时卡片入口） */
 .side-seg{padding:8rpx;}
-.side-seg button{padding:26rpx 0;font-size:28rpx;}
+.side-seg button{min-height:88rpx;padding:0;font-size:28rpx;}
 
 /* 睡眠计时 */
 .sleep-idle{padding:20rpx 0;}
 .sleep-running{text-align:center;padding:20rpx 0;}
 /* 面板里的主推路径标题（只记入睡 / 只记出发）＋ 推荐角标 */
 .quick-lead{display:flex;align-items:center;gap:12rpx;font-size:30rpx;font-weight:800;color:var(--ink);margin-top:4rpx;}
-.rec-tag{font-size:20rpx;font-weight:800;color:var(--leaf-d);background:var(--leaf-xxl);border-radius:999rpx;padding:4rpx 14rpx;}
 .sleep-clock{font-size:88rpx;font-weight:800;color:var(--leaf-d);line-height:1;}
 .sleep-hint{font-size:25rpx;color:var(--ink-2);margin:20rpx 0 30rpx;}
 
@@ -225,36 +92,12 @@
 .interval-grid{display:flex;flex-wrap:wrap;gap:16rpx;margin-bottom:24rpx;justify-content:center;}
 .interval-grid .chip{padding:18rpx 34rpx;}
 
-/* 喂养方式切换：下方内容滑动过渡 */
-.feed-sub{min-height:150rpx;}
-.feed-slide{animation:feedSlide .26s ease both;}
-@keyframes feedSlide{from{transform:translateX(36rpx);opacity:0;}to{transform:translateX(0);opacity:1;}}
-
-/* 喂奶计时（与「快捷记录」同款 section 布局，无外框，标题在外） */
-.ft-kinds{display:flex;gap:16rpx;}
-/* 只有 2 个入口时（吸奶区块）用占位撑出第 3 格，保证与 3 个入口同宽、左对齐，右侧留空 */
-.ft-kinds.two::after{content:'';flex:1;}
-.ft-kind{
-  flex:1;display:flex;flex-direction:column;align-items:center;gap:12rpx;
-  background:var(--card);border:1rpx solid var(--line);border-radius:30rpx;
-  padding:24rpx 6rpx;box-shadow:var(--shadow-s);
-}
-.ft-kind image{width:48rpx;height:48rpx;}
-.ft-kind text{font-size:23rpx;font-weight:700;color:var(--ink);}
-.ft-kind:active{transform:scale(.96);background:var(--leaf-xxl);border-color:var(--leaf);}
-
-/* 奶量输入 sheet（左右侧改为整行输入框，单位放入框内） */
+/* 奶量输入 */
 .amt-hint{font-size:22rpx;color:var(--ink-3);margin-top:16rpx;}
-.ft-quick{display:flex;gap:16rpx;margin-top:20rpx;}
-.ft-q{
-  flex:1;text-align:center;background:var(--card-2);border:1rpx solid var(--line);
-  border-radius:20rpx;padding:18rpx 0;font-size:26rpx;font-weight:700;color:var(--leaf-d);
-}
-.ft-q:active{background:var(--leaf-xxl);}
 .amt-btns{margin-top:28rpx;}
 
 /* ---------- 今日待办（补剂 + 疫苗） ---------- */
-.todo-card{padding:8rpx 30rpx 14rpx;}
+.todo-card{padding:0;border:none;box-shadow:none;}
 .td-item{
   display:flex;align-items:center;gap:20rpx;padding:22rpx 0;
   border-bottom:1rpx dashed var(--line-2);
@@ -270,34 +113,27 @@
 .td-main{flex:1;min-width:0;}
 .td-name{font-size:27rpx;font-weight:700;color:var(--ink);}
 .td-item.done .td-name{color:var(--ink-3);text-decoration:line-through;}
-.td-sub{font-size:21rpx;color:var(--ink-3);margin-top:2rpx;}
-.td-tag{flex:none;font-size:19rpx;border-radius:999rpx;padding:3rpx 14rpx;}
+.td-sub{font-size:22rpx;color:var(--ink-3);margin-top:2rpx;}
+.td-tag{flex:none;font-size:22rpx;border-radius:999rpx;padding:3rpx 14rpx;}
 .td-tag.supp{color:var(--sun-dk);background:var(--sun-l);}
 .td-tag.vac{color:var(--blossom-d);background:var(--blossom-l);}
-.td-arrow{flex:none;font-size:20rpx;color:var(--ink-3);min-width:80rpx;text-align:right;}
-.td-tip{font-size:21rpx;color:var(--leaf-d);text-align:center;padding:14rpx 0 8rpx;}
+.td-arrow{flex:none;font-size:22rpx;color:var(--ink-3);min-width:80rpx;text-align:right;}
+.td-arrow:empty{display:none;}
+.td-tip{font-size:22rpx;color:var(--leaf-d);text-align:center;padding:14rpx 0 8rpx;}
 
 /* ---------- 次要信息收纳区（今日小妙招 / 今日待办：默认收起，点标题展开） ---------- */
-.fold-card{
-  background:var(--card);border:1rpx solid var(--line);
-  border-radius:30rpx;overflow:hidden;box-shadow:var(--shadow-s);
-}
+.fold-card{overflow:hidden;}
 .fold-head{display:flex;align-items:center;gap:14rpx;padding:26rpx 28rpx;}
 .fold-head-press{background:var(--card-2);}
-.fold-t{font-size:27rpx;font-weight:800;color:var(--ink);}
-.fold-badge{
-  font-size:20rpx;font-weight:700;color:var(--leaf-d);
-  background:var(--leaf-xxl);border-radius:999rpx;padding:4rpx 16rpx;
-}
-.fold-hint{flex:1;text-align:right;font-size:21rpx;color:var(--ink-3);}
-.fold-arrow{font-size:22rpx;color:var(--ink-3);transform:rotate(-90deg);transition:transform .18s ease;}
-.fold-arrow.on{transform:rotate(0deg);}
-.fold-body{padding:20rpx 28rpx 26rpx;border-top:1rpx dashed var(--line-2);}
-.tip-foot{margin-top:14rpx;}
+.fold-hint{flex:1;text-align:right;font-size:22rpx;color:var(--ink-3);}
+.fold-arrow{width:12rpx;height:12rpx;border:solid var(--ink-3);border-width:3rpx 3rpx 0 0;margin:0 6rpx 0 0;transform:rotate(45deg);transition:transform .18s ease;}
+.fold-arrow.on{transform:rotate(135deg);}
+.fold-body{padding:0 var(--inset) 12rpx;border-top:1rpx solid var(--line);}
+.tip-foot{margin:14rpx 0;text-align:right;}
 
 /* ---------- 今日小妙招（收纳在下方折叠区里） ---------- */
 .tip-head{display:flex;align-items:center;justify-content:space-between;}
 .tip-k{font-size:26rpx;font-weight:800;color:var(--ink);}
-.tip-next{font-size:22rpx;color:var(--leaf);font-weight:700;}
+.tip-next{font-size:22rpx;color:var(--leaf-d);font-weight:600;}
 .tip-text{font-size:27rpx;color:var(--ink);line-height:1.7;margin-top:12rpx;}
-.tip-src{font-size:19rpx;color:var(--ink-3);margin-top:10rpx;}
+.tip-src{font-size:22rpx;color:var(--ink-3);margin-top:10rpx;}

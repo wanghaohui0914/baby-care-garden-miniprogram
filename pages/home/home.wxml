@@ -1,13 +1,14 @@
+<page-meta page-style="background-color:{{pageBg}};" background-color="{{pageBg}}" />
 <wxs module="prwxs" src="../../utils/pull-refresh.wxs" />
-<view class="app theme-{{theme}} {{dark ? 'dark' : ''}}">
+<view class="app theme-{{theme}} {{dark ? 'dark' : ''}} {{ft.on ? 'with-timer' : ''}}">
 
   <!-- 顶栏 -->
   <view class="topbar" style="padding-top:{{sbH}}px">
     <view class="sprout"><image src="{{sproutIcon}}" /></view>
     <view class="topbar-main">
       <view class="brand-name">生长花园</view>
-      <view class="brand-sub" wx:if="{{needBaby}}">宝宝喂养台 · 待完善宝宝资料</view>
-      <view class="brand-sub" wx:else>宝宝喂养台 · 第 {{ageDays}} 天 · {{todayLabel}}</view>
+      <view class="brand-sub" wx:if="{{needBaby}}">待完善宝宝资料</view>
+      <view class="brand-sub" wx:else>{{todayLabel}} · 宝宝第 {{ageDays}} 天</view>
     </view>
   </view>
 
@@ -66,7 +67,7 @@
         <view class="ov-gap" hover-class="ov-gap-press" bindtap="openFeedInterval">
           <image class="og-ico" src="{{clockIcon}}" />
           <text class="og-txt">每 {{feedInterval}} 小时提醒</text>
-          <text class="og-arrow">›</text>
+          <view class="og-arrow"></view>
         </view>
       </view>
       <view class="ov-body">
@@ -74,7 +75,7 @@
           <canvas type="2d" id="ringCanvas" class="ring-canvas"></canvas>
           <view class="ring-center">
             <view class="rc-label">上次喂奶</view>
-            <view class="rc-value mono" wx:if="{{hasFeed}}">{{feedSinceH}}<text class="rc-unit">h</text>{{feedSinceM}}<text class="rc-unit">m</text></view>
+            <view class="rc-value mono {{feedSinceH >= 100 ? 'long' : ''}}" wx:if="{{hasFeed}}">{{feedSinceH}}<text class="rc-unit">h</text>{{feedSinceM}}<text class="rc-unit">m</text></view>
             <view class="rc-value mono" wx:else>--</view>
             <view class="rc-sub" wx:if="{{!hasFeed}}" bindtap="openFeedInterval">还没有记录</view>
           </view>
@@ -92,16 +93,15 @@
       </view>
       <view class="legend">
         <view class="lg"><view class="lg-dot" style="background:{{c.leaf}}"></view>喂奶</view>
-        <view class="lg"><view class="lg-dot" style="background:{{c.skyD}}"></view>睡眠</view>
+        <view class="lg"><view class="lg-dot" style="background:{{c.sky}}"></view>睡眠</view>
         <view class="lg"><view class="lg-dot" style="background:{{c.blossomD}}"></view>尿布</view>
       </view>
-    </view>
-
-    <!-- 距下次喂奶：轻量一行（原大色块倒计时卡改轻；位置＝今日概览下方、喂奶计时上方；超时只换色 + 圆点，不做大色块） -->
-    <view class="cdl {{cdOver ? 'over' : ''}}">
-      <view class="cdl-dot"></view>
-      <text class="cdl-main">{{cdMain}}</text>
-      <text class="cdl-side">{{cdSide}}</text>
+      <!-- 距下次喂奶 -->
+      <view class="cdl {{cdOver ? 'over' : ''}}">
+        <view class="cdl-dot"></view>
+        <text class="cdl-main">{{cdMain}}</text>
+        <text class="cdl-side">{{cdSide}}</text>
+      </view>
     </view>
 
     <!-- 今日待办：补剂 + 疫苗（进度写在标题上，收起也不丢信息；位置＝倒计时下方） -->
@@ -110,7 +110,7 @@
         <view class="fold-t">今日待办</view>
         <view class="fold-badge">{{todoDone}}/{{todoTotal}} 已完成</view>
         <view class="fold-hint">{{fold.todo ? '展开' : '收起'}}</view>
-        <view class="fold-arrow {{fold.todo ? '' : 'on'}}">▾</view>
+        <view class="fold-arrow {{fold.todo ? '' : 'on'}}"></view>
       </view>
       <view class="fold-body" wx:if="{{!fold.todo}}">
         <view class="card todo-card">
@@ -134,13 +134,13 @@
     <view class="section">
       <view class="zone-head">
         <view class="t">快捷记录</view>
-        <view class="link">一键记一笔</view>
+        <view class="link action" bindtap="goLog">更多 ›</view>
       </view>
-      <view class="quick">
-        <button class="q feed" hover-class="q-press" bindtap="openFeed"><image src="{{feedIcon}}" /><text>喂奶</text></button>
-        <button class="q sleep" hover-class="q-press" bindtap="openSleep"><image src="{{sleepIcon}}" /><text>睡眠</text></button>
-        <button class="q diaper" hover-class="q-press" bindtap="openDiaper"><image src="{{diaperIcon}}" /><text>尿布</text></button>
-        <button class="q out" hover-class="q-press" bindtap="openOut"><image src="{{outIcon}}" /><text>外出</text></button>
+      <view class="f-grid quick">
+        <button class="f-item q feed f-leaf" hover-class="q-press" bindtap="openFeed"><view class="f-ico"><image src="{{feedIcon}}" /></view><text class="f-name">喂奶</text></button>
+        <button class="f-item q sleep f-sky" hover-class="q-press" bindtap="openSleep"><view class="f-ico"><image src="{{sleepIcon}}" /></view><text class="f-name">睡眠</text></button>
+        <button class="f-item q diaper f-blossom" hover-class="q-press" bindtap="openDiaper"><view class="f-ico"><image src="{{diaperIcon}}" /></view><text class="f-name">尿布</text></button>
+        <button class="f-item q out f-sun" hover-class="q-press" bindtap="openOut"><view class="f-ico"><image src="{{outIcon}}" /></view><text class="f-name">外出</text></button>
       </view>
     </view>
 
@@ -148,20 +148,20 @@
     <view class="section ft-card">
       <view class="zone-head">
         <view class="t">喂奶计时</view>
-        <view class="link">点一下开始 · 结束自动记一条</view>
+        <view class="link">结束计时后自动记录</view>
       </view>
-      <view class="ft-kinds">
-        <view class="ft-kind" data-kind="breast" bindtap="onFeedTimerKind">
-          <image src="{{breastIcon}}" /><text>母乳亲喂</text>
+      <view class="f-grid ft-kinds">
+        <view class="f-item ft-kind" data-kind="breast" bindtap="onFeedTimerKind">
+          <image src="{{breastIcon}}" /><text class="f-name">母乳亲喂</text>
         </view>
-        <view class="ft-kind" data-kind="bottle" bindtap="onFeedTimerKind">
-          <image src="{{bottleIcon}}" /><text>母乳瓶喂</text>
+        <view class="f-item ft-kind" data-kind="bottle" bindtap="onFeedTimerKind">
+          <image src="{{bottleIcon}}" /><text class="f-name">母乳瓶喂</text>
         </view>
-        <view class="ft-kind" data-kind="formula" bindtap="onFeedTimerKind">
-          <image src="{{formulaIcon}}" /><text>配方奶</text>
+        <view class="f-item ft-kind" data-kind="formula" bindtap="onFeedTimerKind">
+          <image src="{{formulaIcon}}" /><text class="f-name">配方奶</text>
         </view>
-        <view class="ft-kind" data-kind="pump" bindtap="onFeedTimerKind">
-          <image src="{{pumpIcon}}" /><text>吸奶</text>
+        <view class="f-item ft-kind" data-kind="pump" bindtap="onFeedTimerKind">
+          <image src="{{pumpIcon}}" /><text class="f-name">吸奶</text>
         </view>
       </view>
     </view>
@@ -170,9 +170,9 @@
     <view class="section">
       <view class="zone-head">
         <view class="t">今日记录</view>
-        <view class="link" bindtap="goLog">全部</view>
+        <view class="link action" bindtap="goLog">全部 ›</view>
       </view>
-      <view class="card">
+      <view class="card record-card">
         <block wx:if="{{recent.length}}">
           <view class="r-item" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" hover-class="r-press" bindtap="editRecord">
             <view class="r-ico {{item.type}}"><view class="dot"></view></view>
@@ -201,7 +201,7 @@
       <view class="fold-head" hover-class="fold-head-press" bindtap="toggleFold" data-k="tip">
         <view class="fold-t">今日小妙招</view>
         <view class="fold-hint">{{fold.tip ? '展开' : '收起'}}</view>
-        <view class="fold-arrow {{fold.tip ? '' : 'on'}}">▾</view>
+        <view class="fold-arrow {{fold.tip ? '' : 'on'}}"></view>
       </view>
       <view class="fold-body" wx:if="{{!fold.tip}}">
         <view class="tip-text">{{dailyTip.tip}}</view>

@@ -74,7 +74,7 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     spies.forEach((fn, i) => assert.equal(fn.mock.callCount(), 1, name + '.' + once[i]));
     if (name === 'home') {
       assert.equal(p.data.latest.feed.detail, '母乳瓶喂 120 ml');
-      assert.equal(p.data.latest.diaper.detail, '暂无记录');
+      assert.equal(p.data.latest.diaper.elapsed, '暂无记录');
       assert.deepEqual(p.data.quickStats.map(item => item.n), ['120', '1', '—', '0']);
       p.editRecord({ currentTarget: { dataset: { id: 'note1' } } });
     }
@@ -109,22 +109,52 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
   assert.equal(home.data.quickStats[0].n, '150');
   home.sleepStart();
   assert.equal(home.data.sleeping, true);
+  assert.equal(home.data.latest.sleep.elapsed, '刚入睡');
+  assert.equal(home.data.latest.sleep.detail, '计时中');
+  assert.ok(home._overviewTimer);
   home.onHide();
-  assert.equal(home._midnightTimer, null);
+  assert.equal(home._overviewTimer, null);
   mem.bbg_test_family = 'UITEST02';
-  t.mock.method(store, 'listRecordsLocal', () => []);
-  t.mock.method(store, 'listRecords', async () => []);
+  const familyRecords = [];
+  t.mock.method(store, 'listRecordsLocal', () => familyRecords);
+  t.mock.method(store, 'listRecords', async () => familyRecords);
   for (const p of [pages.home, pages.log, pages.garden]) {
     p.onShow();
     await new Promise(resolve => setImmediate(resolve));
     p.onHide?.();
   }
   assert.equal(pages.home.data.recent.length, 0);
-  assert.equal(pages.home.data.latest.feed.detail, '暂无记录');
+  assert.equal(pages.home.data.latest.feed.elapsed, '暂无记录');
   assert.equal(pages.home.data.sleeping, false);
+  assert.equal(pages.home.data.latest.sleep.elapsed, '暂无记录');
   assert.equal(pages.log.data.totalRecords, 0);
   assert.equal(pages.garden.data.totalRecords, 0);
   assert.equal(pages.log.data.flowers[0].stat, '亲喂 · 瓶喂');
+
+  await t.test('整分钟只刷新概览，跨零点重算当天数据，离开首页停止更新', async ctx => {
+    const start = +new Date(2026, 7, 20, 23, 58, 50);
+    ctx.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
+    familyRecords.push({ id: 'night', type: 'feed', kind: 'bottle', amount: 90, t: start });
+    home.onShow();
+    await new Promise(resolve => setImmediate(resolve));
+    const loads = home.loadRecent.mock.callCount();
+    assert.equal(home.data.asOf, '23:58');
+    assert.equal(home.data.latest.feed.elapsed, '刚刚');
+    ctx.mock.timers.tick(10000);
+    assert.equal(home.data.asOf, '23:59');
+    assert.equal(home.data.latest.feed.elapsed, '1分钟前');
+    assert.equal(home.loadRecent.mock.callCount(), loads);
+    assert.equal(home.data.quickStats[0].n, '90');
+    ctx.mock.timers.tick(60000);
+    assert.equal(home.data.asOf, '00:00');
+    assert.equal(home.data.latest.feed.time, '昨天 23:58');
+    assert.equal(home.data.latest.feed.elapsed, '2分钟前');
+    assert.equal(home.loadRecent.mock.callCount(), loads + 1);
+    assert.equal(home.data.quickStats[0].n, '—');
+    home.onHide();
+    ctx.mock.timers.tick(60000);
+    assert.equal(home.data.asOf, '00:00');
+  });
 });
 
 test('五套主题保留原配色，冷启动窗口和底栏与运行期一致', () => {

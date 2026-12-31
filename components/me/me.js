@@ -10,7 +10,7 @@ var tabPanel = require('../../utils/tab-panel.js');
 
 Component(tabPanel({
   data: {
-    version: '2.1.1',
+    version: '2.1.2',
     sbH: themeCfg.statusBarHeight(),
     theme: store.getTheme(), dark: store.getDark(), c: {},
     themeMode: store.getThemeMode(), darkSub: '跟随系统', darkTag: '自动',

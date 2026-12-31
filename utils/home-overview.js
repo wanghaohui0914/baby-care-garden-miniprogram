@@ -28,25 +28,58 @@ function diaperDetail(r) {
   return '已更换';
 }
 
-function describe(r, now) {
-  if (!r) return { time: '', detail: '暂无记录' };
+// 按首页可见的 HH:mm 计算，避免记录里隐藏的秒数让间隔少一分钟。
+function elapsedText(ts, now) {
+  var minutes = Math.floor(now / 60000) - Math.floor(ts / 60000);
+  if (minutes < 1) return '';
+  if (minutes >= 1440) return Math.floor(minutes / 1440) + '天';
+  return timeline.gapText(minutes * 60000);
+}
+
+function ago(ts, now) {
+  var text = elapsedText(ts, now);
+  return text ? text + '前' : '刚刚';
+}
+
+function describe(r, now, timing) {
+  if (!r) return { time: '', detail: '', elapsed: '暂无记录' };
   var start = Number(r.t);
   var time = dateLabel(start, now) + util.fmtTime(start);
-  if (r.type === 'feed') return { time: time, detail: feedDetail(r) };
-  if (r.type === 'diaper') return { time: time, detail: diaperDetail(r) };
-  if (!(r.dur > 0)) return { time: time, detail: '待补醒来时间' };
+  if (r.type !== 'sleep') {
+    return {
+      time: time,
+      detail: r.type === 'feed' ? feedDetail(r) : diaperDetail(r),
+      elapsed: ago(start, now)
+    };
+  }
 
-  // 保留整段入睡和醒来的时间；只有今日统计按零点拆分。
+  // 本机计时与手动记录的「还在睡」都从入睡时间开始算。
+  if (!(r.dur > 0) || !isFinite(r.dur)) {
+    var asleep = elapsedText(start, now);
+    return {
+      time: time + ' 入睡',
+      detail: timing ? '计时中' : '待补醒来时间',
+      elapsed: asleep ? '已睡 ' + asleep : '刚入睡',
+      active: true
+    };
+  }
+  // 保留整段入睡和醒来的时间，只有今日统计按零点拆分。
   var end = start + r.dur * 60000;
   if (new Date(start).toDateString() !== new Date(end).toDateString()) {
     time = time.replace('昨天 ', '昨 ') + '–' + (dateLabel(end, now) || '今 ');
   } else {
     time += '–';
   }
-  return { time: time + util.fmtTime(end), detail: timeline.gapText(r.dur * 60000) };
+  var awake = elapsedText(end, now);
+  return {
+    time: time + util.fmtTime(end),
+    detail: '睡了 ' + timeline.gapText(r.dur * 60000),
+    elapsed: awake ? '已醒 ' + awake : '刚刚醒来'
+  };
 }
 
-function latest(records, now) {
+// 只在记录变动时查找，分钟刷新可以直接用选出的三条记录。
+function pick(records, now) {
   var last = {};
   records.forEach(function (r) {
     if (!r || !(r.t > 0 && r.t <= now)) return;
@@ -56,11 +89,27 @@ function latest(records, now) {
     var prev = last[r.type];
     if (!prev || Number(r.t) > Number(prev.t)) last[r.type] = r;
   });
+  return last;
+}
+
+function latest(last, now, sleepStart) {
+  var sleep = sleepStart ? { type: 'sleep', t: sleepStart } : last.sleep;
   return {
     feed: describe(last.feed, now),
-    sleep: describe(last.sleep, now),
+    sleep: describe(sleep, now, sleepStart),
     diaper: describe(last.diaper, now)
   };
 }
 
-module.exports = { latest: latest };
+function todoStatus(todo, now) {
+  if (!todo || !todo.total) return { time: '', elapsed: '暂无待办' };
+  var ts = todo.lastCheckAt;
+  if (!ts) return { time: '', elapsed: '尚未打卡' };
+  // 旧版只有打卡日期，迁移时用当地零点占位，不展示虚构的精确时间。
+  if (ts === new Date(now).setHours(0, 0, 0, 0) || ts > now) {
+    return { time: '', elapsed: '今日已打卡' };
+  }
+  return { time: util.fmtTime(ts), elapsed: ago(ts, now) + '打卡' };
+}
+
+module.exports = { pick: pick, latest: latest, todoStatus: todoStatus };

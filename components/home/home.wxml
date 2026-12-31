@@ -60,7 +60,10 @@
 
     <!-- 统计数字仍可打开录入面板，下方四行常驻，最近记录可跨天。 -->
     <view class="card ov-card">
-      <view class="ov-t">今日概览</view>
+      <view class="ov-head">
+        <view class="ov-t">今日概览</view>
+        <text class="ov-asof mono" wx:if="{{asOf}}">截至 {{asOf}}</text>
+      </view>
       <view class="ov-grid">
         <view class="ov-cell sp-{{item.cls}}" wx:for="{{quickStats}}" wx:key="k"
               hover-class="ov-cell-press" bindtap="onQuickStat" data-k="{{item.k}}">
@@ -72,34 +75,27 @@
         </view>
       </view>
       <view class="care-list">
-        <view class="care-row">
-          <image class="care-icon" src="{{feedIcon}}" />
-          <text class="care-label">最近喂奶</text>
-          <text class="care-time mono">{{latest.feed.time}}</text>
-          <text class="care-detail {{latest.feed.time ? '' : 'muted'}}">{{latest.feed.detail}}</text>
-        </view>
-        <view class="care-row">
-          <image class="care-icon" src="{{sleepIcon}}" />
-          <text class="care-label">最近睡眠</text>
-          <text class="care-time mono">{{sleeping ? '计时中' : latest.sleep.time}}</text>
-          <text class="care-detail {{sleeping ? 'active' : (latest.sleep.time ? '' : 'muted')}}">{{sleeping ? sleepClock : latest.sleep.detail}}</text>
-        </view>
-        <view class="care-row">
-          <image class="care-icon" src="{{diaperIcon}}" />
-          <text class="care-label">最近换尿布</text>
-          <text class="care-time mono">{{latest.diaper.time}}</text>
-          <text class="care-detail {{latest.diaper.time ? '' : 'muted'}}">{{latest.diaper.detail}}</text>
+        <view class="care-row" wx:for="{{careRows}}" wx:key="k">
+          <view class="care-icon sp-{{item.cls}}"><image src="{{careIcons[item.k]}}" /></view>
+          <view class="care-main">
+            <view class="care-head">
+              <text class="care-label">{{item.label}}</text>
+              <text class="care-elapsed mono {{latest[item.k].active ? 'active' : ''}} {{latest[item.k].time ? '' : 'muted'}}">{{latest[item.k].elapsed}}</text>
+            </view>
+            <view wx:if="{{latest[item.k].time}}" class="care-detail mono">{{latest[item.k].time}} · {{latest[item.k].detail}}</view>
+          </view>
         </view>
         <view class="care-row care-todo" hover-class="{{todoTotal ? 'fold-head-press' : 'none'}}"
               bindtap="toggleFold" data-k="todo" aria-expanded="{{todoTotal > 0 && !fold.todo}}">
-          <image class="care-icon" src="{{todoIcon}}" />
-          <text class="care-label">今日待办</text>
-          <block wx:if="{{todoTotal}}">
-            <view class="fold-badge">已完成 {{todoDone}}/{{todoTotal}}</view>
-            <text class="care-todo-status">{{todoDone === todoTotal ? '全部完成' : '剩余 ' + (todoTotal - todoDone) + ' 项'}}</text>
-            <view class="fold-arrow {{fold.todo ? '' : 'on'}}"></view>
-          </block>
-          <text wx:else class="care-todo-status muted">暂无待办</text>
+          <view class="care-icon sp-sun"><image src="{{todoIcon}}" /></view>
+          <view class="care-main">
+            <view class="care-head">
+              <text class="care-label">今日待办</text>
+              <view wx:if="{{todoTotal}}" class="fold-arrow {{fold.todo ? '' : 'on'}}"></view>
+              <text class="care-elapsed mono {{todoStatus.time ? '' : 'muted'}}">{{todoStatus.elapsed}}</text>
+            </view>
+            <view wx:if="{{todoTotal}}" class="care-detail mono">{{todoStatus.time ? todoStatus.time + ' · ' : ''}}已完成 {{todoDone}}/{{todoTotal}} · {{todoDone === todoTotal ? '全部完成' : '剩余 ' + (todoTotal - todoDone) + ' 项'}}</view>
+          </view>
         </view>
       </view>
       <view class="todo-card" wx:if="{{todoTotal && !fold.todo}}">
@@ -125,9 +121,9 @@
         <view class="link action" bindtap="goLog">更多 ›</view>
       </view>
       <view class="f-grid quick">
-        <button class="f-item q feed f-leaf" hover-class="q-press" bindtap="openFeed"><view class="f-ico"><image src="{{feedIcon}}" /></view><text class="f-name">喂奶</text></button>
-        <button class="f-item q sleep f-sky" hover-class="q-press" bindtap="openSleep"><view class="f-ico"><image src="{{sleepIcon}}" /></view><text class="f-name">睡眠</text></button>
-        <button class="f-item q diaper f-blossom" hover-class="q-press" bindtap="openDiaper"><view class="f-ico"><image src="{{diaperIcon}}" /></view><text class="f-name">尿布</text></button>
+        <button class="f-item q feed f-leaf" hover-class="q-press" bindtap="openFeed"><view class="f-ico"><image src="{{careIcons.feed}}" /></view><text class="f-name">喂奶</text></button>
+        <button class="f-item q sleep f-sky" hover-class="q-press" bindtap="openSleep"><view class="f-ico"><image src="{{careIcons.sleep}}" /></view><text class="f-name">睡眠</text></button>
+        <button class="f-item q diaper f-blossom" hover-class="q-press" bindtap="openDiaper"><view class="f-ico"><image src="{{careIcons.diaper}}" /></view><text class="f-name">尿布</text></button>
         <button class="f-item q out f-sun" hover-class="q-press" bindtap="openOut"><view class="f-ico"><image src="{{outIcon}}" /></view><text class="f-name">外出</text></button>
       </view>
     </view>

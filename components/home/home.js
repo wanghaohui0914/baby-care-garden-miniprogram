@@ -41,13 +41,20 @@ Component(tabPanel({
     theme: store.getTheme(),
     dark: store.getDark(),
     c: {},
-    sproutIcon: '', todoIcon: '', feedIcon: '', sleepIcon: '', diaperIcon: '', trashIcon: '', outIcon: '',
+    sproutIcon: '', todoIcon: '', careIcons: {}, trashIcon: '', outIcon: '',
     breastIcon: '', bottleIcon: '', formulaIcon: '', pumpIcon: '', checkIcon: '',
     // 自绘下拉刷新（状态机在 utils/pull-refresh.js，跟随手势的动画在 utils/pull-refresh.wxs）
     pull: pr.initial(),
     ageDays: 1,
     needBaby: false,
-    latest: overview.latest([], Date.now()),
+    careRows: [
+      { k: 'feed', label: '最近喂奶', cls: 'leaf' },
+      { k: 'sleep', label: '最近睡眠', cls: 'sky' },
+      { k: 'diaper', label: '最近换尿布', cls: 'blossom' }
+    ],
+    asOf: '',
+    latest: overview.latest({}, Date.now()),
+    todoStatus: overview.todoStatus(null),
     todayLabel: '',
     // 录入面板：两套面板（首页 / 记录页）共用同一套保存状态机
     saveState: 'idle',
@@ -144,6 +151,7 @@ Component(tabPanel({
     if (switched) {
       // 切换家庭时 store 已清理持久化状态，缓存页面也要丢弃旧计时和异步请求。
       this._fam = fam;
+      this._todo = null;
       this._refreshing = null;
       this._sleepStartTs = null;
       this._ft = null;
@@ -156,7 +164,7 @@ Component(tabPanel({
     }
     // 记录页可能改了原记录，返回时即使数量和第一条 ID 没变也要刷新。
     if (refresh) this._refreshDay();
-    this._scheduleMidnight();
+    this._scheduleOverview();
     this.loadAnnouncement();
     // 从后台/其他 tab 回来：onHide 已清掉定时器，这里重新拉起并立即重算显示
     if (this._ft && this._ft.on) {
@@ -190,9 +198,11 @@ Component(tabPanel({
       c: c,
       sproutIcon: icons.icon('sprout', '#ffffff'),
       todoIcon: icons.icon('summary', c.sun2),
-      feedIcon: icons.icon('feed', c.leafD),
-      sleepIcon: icons.icon('sleep', c.skyD),
-      diaperIcon: icons.icon('diaper', c.blossomD),
+      careIcons: {
+        feed: icons.icon('feed', c.leafD),
+        sleep: icons.icon('sleep', c.skyD),
+        diaper: icons.icon('diaper', c.blossomD)
+      },
       trashIcon: icons.icon('trash', c.ink3),
       breastIcon: icons.icon('breast', c.leafD),
       bottleIcon: icons.icon('bottle', c.skyD),
@@ -278,14 +288,23 @@ Component(tabPanel({
     this.loadDailyTip();
   },
 
-  _scheduleMidnight() {
-    if (this._midnightTimer) clearTimeout(this._midnightTimer);
-    var next = new Date();
-    next.setHours(24, 0, 0, 0);
-    this._midnightTimer = setTimeout(() => {
-      this._refreshDay();
-      this._scheduleMidnight();
-    }, Math.max(1, next.getTime() - Date.now()));
+  _updateOverview(fields) {
+    var now = Date.now();
+    this.setData(Object.assign({
+      asOf: util.fmtTime(now),
+      latest: overview.latest(this._lastCare, now, this._sleepStartTs),
+      todoStatus: overview.todoStatus(this._todo, now)
+    }, fields));
+  },
+
+  // 仅首页可见时对齐到下一整分钟。跨天才重算今日统计和待办。
+  _scheduleOverview() {
+    if (this._overviewTimer) clearTimeout(this._overviewTimer);
+    this._overviewTimer = setTimeout(() => {
+      if (this.data.dateMax !== util.todayStr()) this._refreshDay();
+      else this._updateOverview();
+      this._scheduleOverview();
+    }, 60000 - Date.now() % 60000);
   },
 
   /* ============ 记录列表 ============ */
@@ -341,9 +360,9 @@ Component(tabPanel({
     var sleepMin = timeline.daySleepMinutes(list, util.todayStr()) || 0;
     var sleepH = sleepMin > 0 ? Math.round(sleepMin / 6) / 10 : 0;
     // 算不出来（当天没有对应记录 / 无瓶喂奶量）一律显示「—」，不出现 undefined / NaN
-    this.setData({
+    this._lastCare = overview.pick(list, Date.now());
+    this._updateOverview({
       recent: view,
-      latest: overview.latest(list, Date.now()),
       quickStats: [
         { k: 'milk', label: '今日奶量', n: milk > 0 ? String(milk) : '—', u: 'ml', cls: 'sun' },
         { k: 'feed', label: '喂奶次数', n: String(feedN), u: '次', cls: 'leaf' },
@@ -468,7 +487,9 @@ Component(tabPanel({
       }
     }
     var res = todo.build(store.getChecks('supp'), sched, today);
+    this._todo = res;
     this.setData({
+      todoStatus: overview.todoStatus(res, Date.now()),
       todoItems: res.items,
       todoDone: res.done,
       todoTotal: res.total
@@ -1359,7 +1380,7 @@ Component(tabPanel({
   sleepStart() {
     this._sleepStartTs = Date.now();
     wx.setStorageSync('bbg_sleepState', { start: this._sleepStartTs });
-    this.setData({ sleeping: true });
+    this._updateOverview({ sleeping: true });
     this.sleepTick();
     this._startTicker('sleep');
   },
@@ -1388,7 +1409,7 @@ Component(tabPanel({
   sleepCancel() {
     this._sleepStartTs = null;
     wx.removeStorageSync('bbg_sleepState');
-    this.setData({ sleeping: false, sheetType: '' });
+    this._updateOverview({ sleeping: false, sheetType: '' });
     this._clearTicker('sleep');
     this.toast('已取消本次睡眠');
   },
@@ -1488,9 +1509,9 @@ Component(tabPanel({
     this._clearTicker('ft');
     this._clearTicker('sleep');
     this._clearTicker('out');
-    if (this._midnightTimer) {
-      clearTimeout(this._midnightTimer);
-      this._midnightTimer = null;
+    if (this._overviewTimer) {
+      clearTimeout(this._overviewTimer);
+      this._overviewTimer = null;
     }
   },
 
@@ -1528,7 +1549,7 @@ Component(tabPanel({
       return;
     }
     this._sleepStartTs = st.start;
-    this.setData({ sleeping: true });
+    this._updateOverview({ sleeping: true });
     this.sleepTick();
     this._startTicker('sleep');
   },

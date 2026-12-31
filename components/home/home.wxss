@@ -5,7 +5,7 @@
 /* 公告与首次设置 */
 .ann-card,.baby-prompt{padding:24rpx var(--inset);margin-bottom:20rpx;}
 .ann-head,.baby-prompt{display:flex;align-items:center;gap:16rpx;}
-.ann-tag,.rec-tag,.fold-badge{
+.ann-tag,.rec-tag{
   flex:none;font-size:22rpx;font-weight:600;padding:5rpx 16rpx;
   border-radius:999rpx;background:var(--leaf-xxl);color:var(--leaf-d);
 }
@@ -18,8 +18,10 @@
 .bp-s{font-size:23rpx;color:var(--ink-2);margin-top:6rpx;}
 .bp-btn{flex:none;font-size:24rpx;font-weight:600;color:#fff;background:var(--leaf-dk);border-radius:999rpx;padding:14rpx 24rpx;}
 
-/* 今日概览：四项统计等宽，下面的时间和详情按列对齐 */
+/* 今日概览：四项统计等宽，首行间隔靠右，次行显示时间和详情 */
 .ov-card{padding:24rpx var(--inset) 10rpx;}
+.ov-head{display:flex;align-items:center;justify-content:space-between;}
+.ov-asof{color:var(--ink-2);font-size:24rpx;}
 .ov-grid{display:flex;gap:12rpx;margin:20rpx 0 12rpx;}
 .ov-cell{
   flex:1 1 0;box-sizing:border-box;min-width:0;
@@ -37,19 +39,29 @@
 .sp-sky{background:var(--sky-l);color:var(--sky-d);}
 .sp-blossom{background:var(--blossom-l);color:var(--blossom-d);}
 .care-row{
-  display:flex;align-items:center;gap:12rpx;min-height:80rpx;
-  font-size:26rpx;line-height:1.4;box-sizing:border-box;padding:10rpx 0;
+  display:flex;align-items:center;gap:16rpx;min-height:116rpx;
+  line-height:1.4;box-sizing:border-box;padding:16rpx 0;
 }
 .care-row + .care-row{border-top:1rpx solid var(--line);}
-.care-icon{width:34rpx;height:34rpx;flex:none;}
-.care-label{width:146rpx;flex:none;color:var(--ink);font-weight:600;}
-.care-time{flex:1;min-width:0;color:var(--ink-2);font-size:25rpx;overflow-wrap:anywhere;}
-.care-detail,.care-todo-status{flex:none;text-align:right;font-weight:500;color:var(--ink);}
-.care-detail.active{color:var(--sky-d);font-weight:600;font-variant-numeric:tabular-nums;}
-.care-todo{min-height:88rpx;}
-.care-todo-status{margin-left:auto;font-size:24rpx;color:var(--leaf-d);}
-.care-row .muted{font-weight:400;color:var(--ink-3);}
-.care-todo .fold-arrow{flex:none;}
+.care-icon{
+  flex:none;width:58rpx;height:58rpx;border-radius:19rpx;
+  display:flex;align-items:center;justify-content:center;
+}
+.care-icon image{width:37rpx;height:37rpx;}
+.care-main{flex:1;min-width:0;}
+.care-head{display:flex;align-items:center;gap:12rpx;font-size:27rpx;}
+.care-label{flex:none;color:var(--ink);font-weight:600;}
+.care-elapsed{margin-left:auto;text-align:right;font-weight:700;color:var(--leaf-d);}
+.care-elapsed.active{color:var(--sky-d);}
+.care-elapsed.muted{font-weight:400;color:var(--ink-2);}
+.care-detail{margin-top:5rpx;font-size:24rpx;color:var(--ink-2);overflow-wrap:anywhere;}
+.care-todo .fold-arrow{flex:none;transform:rotate(135deg);margin:-5rpx 0 0 2rpx;}
+.care-todo .fold-arrow.on{transform:rotate(-45deg);margin-top:5rpx;}
+@media (max-width:350px){
+  .care-head{font-size:13px;}
+  .care-detail,.ov-asof{font-size:11px;}
+  .care-row{min-height:55px;}
+}
 
 /* 快捷记录和计时都是四列，计时用更紧凑的一行。 */
 .quick .q,.ft-kind{flex:1;min-width:0;margin:0;padding:20rpx 0;background:transparent;border:none;}

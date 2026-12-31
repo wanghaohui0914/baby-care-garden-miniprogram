@@ -1,3 +1,4 @@
+var nav = require('./utils/navigation.js');
 // 生长花园 · 宝宝喂养台 小程序入口
 App({
   globalData: {
@@ -30,8 +31,6 @@ App({
     } catch (e) { /* 云开发不可用时降级为本地 */ }
     // 尽早把窗口背景同步成当前明暗。手动切深浅时若等到
     // 页面 onLoad 才同步，冷启动第一帧会和页面底色不一致（闪一下）。
-    // 注意这里只设窗口背景、不设 tabBar：启动瞬间 tabBar 还没创建，设了也是空写，
-    // 而且会占用 applyChrome 的短路标记，导致页面 onLoad 那次真正该设的图标被跳过。
     try {
       var store = require('./utils/store.js');
       var themeCfg = require('./utils/theme.js');
@@ -41,7 +40,7 @@ App({
   },
 
   onShow() {
-    // 启动时保持微信选中的入口。switchTab 是可见导航，不能用作后台预热。
+    // 保持入口和当前标签。后台同步无需触发页面跳转。
     // 从后台切回前台：先轻量问一句云端有没有新变化（有才拉全量）。
     // 冷启动那一次交给页面 onShow + store.init，这里只管「切回来」的场景；
     // 页面随后自己的 poke 会与这一次的请求合并，不会多打一次网络。
@@ -73,7 +72,7 @@ App({
         confirmText: '去填写',
         cancelText: '稍后',
         success: function (res) {
-          if (res.confirm) wx.switchTab({ url: '/pages/me/me' });
+          if (res.confirm) nav.go('me');
         }
       });
     } catch (e) {
@@ -114,7 +113,7 @@ App({
         success: function (res) {
           if (!res.confirm) return;
           if (r.kind === 'gate') { try { wx.setStorageSync('bbg_open_vaccine', '1'); } catch (e) {} }
-          wx.switchTab({ url: '/pages/grow/grow' });
+          nav.go('grow');
         }
       });
     } catch (e) {

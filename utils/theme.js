@@ -27,7 +27,6 @@ var THEME_DOTS = {};
 Object.keys(ACCENTS).forEach(function (k) { THEME_DOTS[k] = ACCENTS[k].leaf; });
 
 /* ============ 页面"外壳"随明暗模式联动 ============ */
-var TAB_ICONS = ['home', 'log', 'grow', 'garden', 'me'];
 var WIN_BG = { light: '#F3EFE4', dark: '#171D14' }; // 与 app.wxss --bg 保持一致
 
 // 窗口背景色（亮/暗）：供各页面 data.pageBg 引用
@@ -41,9 +40,6 @@ function statusBarHeight() {
   } catch (e) {}
   return 20;
 }
-
-var _chromeTheme = null;
-var _chromeDark = null;
 
 function setWindowBg(dark) {
   if (typeof wx === 'undefined') return;
@@ -63,38 +59,4 @@ function setWindowBg(dark) {
   } catch (e) {}
 }
 
-// 导航栏和窗口属于单个页面，tabBar 为整个小程序共享。
-// 显示缓存页面时不要重复写原生颜色，避免触发导航栏的过渡动画。
-function applyChrome(dark, theme, page) {
-  if (!page || page._windowDark !== dark) {
-    setWindowBg(dark);
-    if (page) page._windowDark = dark;
-  }
-  var modeChanged = _chromeDark !== !!dark;
-  if (!modeChanged && _chromeTheme === theme) return;
-  _chromeTheme = theme;
-  _chromeDark = !!dark;
-  var c = canvasColors(theme, dark);
-  try {
-    wx.setTabBarStyle({
-      color: c.ink3,
-      selectedColor: c.leafD,
-      backgroundColor: dark ? '#232B21' : '#FDFBF3',
-      borderStyle: dark ? 'black' : 'white'
-    });
-  } catch (e) {}
-  try {
-    var dir = dark ? 'images/tab-dark/' : 'images/tab/';
-    // 微信原生 tabBar 使用本地 PNG。默认主题和未选中图标共用原目录。
-    var selectedDir = dir + (theme !== 'spring' && THEME_NAMES[theme] ? theme + '/' : '');
-    TAB_ICONS.forEach(function (name, i) {
-      wx.setTabBarItem({
-        index: i,
-        iconPath: dir + name + '.png',
-        selectedIconPath: selectedDir + name + '_on.png'
-      });
-    });
-  } catch (e) {}
-}
-
-module.exports = { canvasColors: canvasColors, THEME_NAMES: THEME_NAMES, THEME_DOTS: THEME_DOTS, applyChrome: applyChrome, setWindowBg: setWindowBg, statusBarHeight: statusBarHeight, winBg: winBg };
+module.exports = { canvasColors: canvasColors, THEME_NAMES: THEME_NAMES, THEME_DOTS: THEME_DOTS, setWindowBg: setWindowBg, statusBarHeight: statusBarHeight, winBg: winBg };

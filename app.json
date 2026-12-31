@@ -13,20 +13,14 @@
     "backgroundColor": "#F3EFE4",
     "backgroundTextStyle": "dark"
   },
-  "tabBar": {
-    "color": "#8B9782",
-    "selectedColor": "#4A6B3A",
-    "backgroundColor": "#FDFBF3",
-    "borderStyle": "white",
-    "list": [
-      { "pagePath": "pages/home/home", "text": "今天", "iconPath": "images/tab/home.png", "selectedIconPath": "images/tab/home_on.png" },
-      { "pagePath": "pages/log/log", "text": "记录", "iconPath": "images/tab/log.png", "selectedIconPath": "images/tab/log_on.png" },
-      { "pagePath": "pages/grow/grow", "text": "生长", "iconPath": "images/tab/grow.png", "selectedIconPath": "images/tab/grow_on.png" },
-      { "pagePath": "pages/garden/garden", "text": "花园", "iconPath": "images/tab/garden.png", "selectedIconPath": "images/tab/garden_on.png" },
-      { "pagePath": "pages/me/me", "text": "我的", "iconPath": "images/tab/me.png", "selectedIconPath": "images/tab/me_on.png" }
-    ]
-  },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "panel-home": "/components/home/home",
+    "panel-log": "/components/log/log",
+    "panel-grow": "/components/grow/grow",
+    "panel-garden": "/components/garden/garden",
+    "panel-me": "/components/me/me"
+  }
 }

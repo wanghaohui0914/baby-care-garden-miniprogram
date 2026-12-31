@@ -30,33 +30,8 @@ test('冷启动和回前台不会抢走用户所在的标签页', () => {
   assert.deepEqual(routes, []);
 });
 
-test('每个页面首次应用窗口色，同一明暗与配色不重复设置导航', () => {
-  const theme = require('../utils/theme');
-  const calls = { window: 0, nav: 0, tab: 0, icons: 0 };
-  const prev = global.wx;
-  global.wx = {
-    setBackgroundColor() { calls.window++; },
-    setNavigationBarColor() { calls.nav++; },
-    setTabBarStyle() { calls.tab++; },
-    setTabBarItem() { calls.icons++; }
-  };
-  try {
-    const tabs = Array.from({length: 5}, () => ({}));
-    for (let round = 0; round < 3; round++) {
-      for (const tab of tabs) theme.applyChrome(true, 'summer', tab);
-    }
-    assert.deepEqual(calls, { window: 5, nav: 5, tab: 1, icons: 5 });
-    theme.applyChrome(true, 'lavender', tabs[4]);
-    assert.deepEqual(calls, { window: 5, nav: 5, tab: 2, icons: 10 });
-    for (const tab of tabs) theme.applyChrome(false, 'lavender', tab);
-    assert.deepEqual(calls, { window: 10, nav: 10, tab: 3, icons: 15 });
-  } finally {
-    global.wx = prev;
-  }
-});
-
 test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷新', async t => {
-  const prev = { wx: global.wx, Page: global.Page };
+  const prev = { wx: global.wx, Component: global.Component, getCurrentPages: global.getCurrentPages };
   const mem = { bbg_test_family: 'UITEST01', bbg_themeMode: 'light', bbg_records: [
     { id: 'note1', type: 'note', title: '随手记', sub: '测试', t: Date.now() },
     { id: 'milk1', type: 'feed', kind: 'bottle', amount: 120, t: Date.now() }
@@ -69,13 +44,13 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     removeStorageSync(k) { delete mem[k]; },
     getWindowInfo: () => ({ statusBarHeight: 42, pixelRatio: 2 }),
     setBackgroundColor: noop, setNavigationBarColor: noop,
-    setTabBarStyle: noop, setTabBarItem: noop, nextTick: queueMicrotask,
-    switchTab({ url }) { calls.push(url); }
+    nextTick: queueMicrotask
   };
   t.after(() => {
     for (const p of Object.values(pages)) p.onUnload?.();
     Object.assign(global, prev);
   });
+  global.getCurrentPages = () => [{ showTab: key => calls.push(key) }];
   const cfg = require('../utils/config.js');
   const sync = require('../utils/babysync.js');
   const store = require('../utils/store.js');
@@ -86,8 +61,8 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
   const methods = { home: ['loadRecent', 'loadTodo', 'loadDailyTip', '_renderRecords'],
     log: ['loadRecent'], grow: ['renderGrowth', 'refreshPlan'], garden: ['loadData'], me: ['_applyTheme'] };
   for (const [name, once] of Object.entries(methods)) {
-    global.Page = p => { pages[name] = p; };
-    require('../pages/' + name + '/' + name + '.js');
+    global.Component = p => { pages[name] = { data: p.data, ...p.methods }; };
+    require('../components/' + name + '/' + name + '.js');
     const p = pages[name];
     assert.equal(p.data.sbH, 42);
     p.setData = (patch, cb) => { Object.assign(p.data, patch); cb?.(); };
@@ -111,14 +86,13 @@ test('首次加载只渲染一次，跨页编辑、返回与切换家庭仍刷�
     }
     p.onHide?.();
   }
-  assert.deepEqual(calls, ['/pages/log/log']);
+  assert.deepEqual(calls, ['log']);
   for (const [dark, theme] of [[true,'autumn'], [false,'summer'], [true,'spring']]) {
     store.setTheme(theme);
     store.setDark(dark);
     for (const p of Object.values(pages)) {
       p.onShow();
       await new Promise(resolve => setImmediate(resolve));
-      assert.equal(p.data.pageBg, dark ? '#171D14' : '#F3EFE4');
       assert.equal(p.data.dark, dark);
       assert.equal(p.data.theme, theme);
       assert.equal(p.data.sbH, 42);
@@ -173,7 +147,5 @@ test('五套主题保留原配色，冷启动窗口和底栏与运行期一致',
     assert.equal(mode.tabSelectedColor, spring.leafD);
   }
   assert.equal(app.window.backgroundColor, native.light.bgColor);
-  assert.equal(app.tabBar.color, native.light.tabColor);
-  assert.equal(app.tabBar.selectedColor, native.light.tabSelectedColor);
-  assert.equal(app.tabBar.backgroundColor, native.light.tabBgColor);
+  assert.equal(app.tabBar, undefined);
 });

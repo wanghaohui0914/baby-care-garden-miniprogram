@@ -24,7 +24,8 @@
 
 ```
 app.js / app.json / app.wxss    小程序入口与全局样式
-pages/                          5 个 tab 页 + feedback 页
+pages/                          5 个兼容旧链接的页面入口和独立的意见反馈页
+components/                     所有标签的页面内容、样式和业务逻辑
 components/save-feedback/       保存反馈动画组件
 utils/                          配置、本地存储、同步、生长/疫苗/知识库等模块
 images/                         亮色/暗色 tab 图标
@@ -93,6 +94,10 @@ docs/                           功能、数据模型、配置等说明
 > `MIGRATE_FAMILY` 后再部署。日常同步不依赖这些文件。若历史版本曾提交过这些数据，请删除历史记录中的对应对象。
 
 ## 开发与校验
+
+底栏五个标签共用 `utils/tab-page.js` 和 `utils/tab-page.wxml`。首次进入时挂载对应的组件，等本地数据渲染完成后再切换，返回时保留滚动和表单状态。业务内跳转调用 `utils/navigation.js` 的 `go(key)`。分享路径仍使用原有页面入口。
+
+运行 `node --test scripts/navigation.test.js scripts/tab-page.test.js scripts/home-overview.test.js` 检查切页、画布复用和今日概览。
 
 - 配置检查：`npm run check:config`（`scripts/sync-config.js --check`，检查请求层是否存在硬编码域名；
   AI skills 分包已停用，脚本会自动跳过副本同步）。

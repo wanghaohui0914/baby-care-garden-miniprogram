@@ -1,17 +1,22 @@
 /* ============================================================
-   自绘下拉刷新 · 共用样式（5 个页面的 wxss 各自 @import 本文件）
+   自绘下拉刷新 · 共用样式（5 个标签组件的 wxss 各自 @import 本文件）
    视觉规格：docs/pull-refresh-design.md（郝美琳）
    ★ 所有 var() 都写了兜底字面色：万一 refresher 插槽继承不到 .app 上的主题变量
      （官方文档没写明），也不会掉成一堆黑块。
    ============================================================ */
 
-/* ---------- 容器：用 flex 撑高，别在 JS 里算 height ---------- */
-/* .app 原来是 min-height:100vh（页面级滚动）。改成钉顶栏 + 滚动区后必须是定高 + flex 列，
-   否则 scroll-view 撑不开；padding-bottom 从 .app 挪到 .pr-body，滚动到底才留得住底部空间。 */
-.app{padding:0;height:100vh;display:flex;flex-direction:column;}
+/* 页签共用底色，滚动区域和弹层都约束在底栏上方。 */
+.app{
+  height:var(--pane-height,calc(100vh - 50px - env(safe-area-inset-bottom)));min-height:0;
+  position:relative;overflow:hidden;display:flex;flex-direction:column;
+  padding:0;background:transparent;
+}
+.app .sheet,.app .sheet-mask,.app .modal-mask,.app .ftbar,.app .toast{position:absolute;}
+.app .sheet{padding-bottom:24rpx;}
+.app .ftbar{bottom:24rpx;}
 .topbar{flex:none;padding-left:var(--gutter);padding-right:calc(94px + var(--gutter));}
 .pr-scroll{flex:1;min-height:0;}
-.pr-body{padding-bottom:calc(160rpx + env(safe-area-inset-bottom));padding-left:var(--gutter);padding-right:var(--gutter);padding-top:12rpx;}
+.pr-body{padding:12rpx var(--gutter) 160rpx;}
 .pr-body > .section:first-child{margin-top:0;}
 
 /* ---------- 指示器 ---------- */

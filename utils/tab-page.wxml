@@ -1,0 +1,30 @@
+<page-meta page-style="background-color:{{pageBg}};" background-color="{{pageBg}}" />
+<view class="app tab-shell theme-{{theme}} {{dark ? 'dark' : ''}}">
+  <view wx:if="{{mounted.home}}" class="tab-panel {{active === 'home' ? 'tab-current' : ''}}" aria-hidden="{{active !== 'home'}}">
+    <panel-home id="pane-home" data-key="home" bind:paneready="onPaneReady" />
+  </view>
+  <view wx:if="{{mounted.log}}" class="tab-panel {{active === 'log' ? 'tab-current' : ''}}" aria-hidden="{{active !== 'log'}}">
+    <panel-log id="pane-log" data-key="log" bind:paneready="onPaneReady" />
+  </view>
+  <view wx:if="{{mounted.grow}}" class="tab-panel {{active === 'grow' ? 'tab-current' : ''}}" aria-hidden="{{active !== 'grow'}}">
+    <panel-grow id="pane-grow" data-key="grow" bind:paneready="onPaneReady" />
+  </view>
+  <view wx:if="{{mounted.garden}}" class="tab-panel {{active === 'garden' ? 'tab-current' : ''}}" aria-hidden="{{active !== 'garden'}}">
+    <panel-garden id="pane-garden" data-key="garden" bind:paneready="onPaneReady" />
+  </view>
+  <view wx:if="{{mounted.me}}" class="tab-panel {{active === 'me' ? 'tab-current' : ''}}" aria-hidden="{{active !== 'me'}}">
+    <panel-me id="pane-me" data-key="me" bind:paneready="onPaneReady" bind:appearance="_applyTheme" />
+  </view>
+
+  <view class="tab-bar">
+    <view wx:for="{{tabs}}" wx:key="key" class="tab-link {{active === item.key ? 'tab-selected' : ''}}"
+          data-key="{{item.key}}" bindtap="onTabTap" aria-role="button"
+          aria-label="{{item.text}}{{active === item.key ? '，已选中' : ''}}">
+      <view class="tab-icon">
+        <image class="tab-idle" src="{{iconDir}}{{item.key}}.png" />
+        <image class="tab-on" src="{{selectedDir}}{{item.key}}_on.png" />
+      </view>
+      <text>{{item.text}}</text>
+    </view>
+  </view>
+</view>

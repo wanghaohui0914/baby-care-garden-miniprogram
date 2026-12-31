@@ -1,0 +1,27 @@
+/* 背景和底栏始终属于同一窗口。隐藏页保留布局，画布不会在切换时被量成零宽。 */
+.app.tab-shell{
+  position:relative;overflow:hidden;height:100vh;padding:0;
+  --bar-height:calc(50px + env(safe-area-inset-bottom));
+  --pane-height:calc(100vh - var(--bar-height));
+}
+.tab-panel{
+  /* 原生 2D 画布不会随祖先的 visibility 一起隐藏，保留尺寸并将非活动内容放到屏外。 */
+  position:absolute;top:0;left:-200%;width:100%;bottom:var(--bar-height);overflow:hidden;
+  visibility:hidden;pointer-events:none;
+}
+.tab-panel.tab-current{left:0;visibility:visible;pointer-events:auto;}
+.tab-bar{
+  position:absolute;left:0;right:0;bottom:0;
+  display:flex;height:50px;padding-bottom:env(safe-area-inset-bottom);
+  border-top:1rpx solid var(--line);background:var(--card);color:var(--ink-3);
+}
+.dark .tab-bar{background:#232B21;}
+.tab-link{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:11px;line-height:15px;gap:1px;
+}
+.tab-selected{color:var(--leaf-d);}
+.tab-icon{position:relative;width:27px;height:27px;}
+.tab-icon image{position:absolute;top:0;left:0;width:100%;height:100%;}
+.tab-on,.tab-selected .tab-idle{visibility:hidden;}
+.tab-selected .tab-on{visibility:visible;}

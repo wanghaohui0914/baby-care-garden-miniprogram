@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "save-feedback": "/components/save-feedback/index"
+  }
+}

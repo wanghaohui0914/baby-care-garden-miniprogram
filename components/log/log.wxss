@@ -1,0 +1,99 @@
+@import "../../utils/pull-refresh.wxss";
+/* 打卡项 */
+.check-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:24rpx 28rpx;border-radius:26rpx;background:var(--card-2);
+  border:2rpx solid var(--line);margin-bottom:16rpx;
+}
+.check-item.done{background:var(--leaf-xxl);border-color:var(--leaf-l);}
+.ci-name{font-size:28rpx;font-weight:700;color:var(--ink);flex:1;}
+.ci-btn{
+  width:56rpx;height:56rpx;border-radius:50%;background:var(--card);
+  display:flex;align-items:center;justify-content:center;flex:none;
+  border:2rpx solid var(--line);
+}
+.ci-btn.done{background:linear-gradient(150deg,var(--leaf),var(--leaf-dk));border-color:transparent;}
+.ci-btn image{width:30rpx;height:30rpx;}
+.check-del-list{margin-top:8rpx;}
+.check-del-item{
+  padding:20rpx 28rpx;font-size:26rpx;color:var(--warn);border-bottom:1rpx solid var(--line);
+}
+
+.food-input,.food-note{display:block;width:100%;}
+.food-input{font-weight:600;}
+
+/* ---------- 补剂：间隔管理 ---------- */
+.ci-main{flex:1;min-width:0;}
+.ci-sub{font-size:22rpx;color:var(--ink-3);margin-top:4rpx;line-height:1.5;}
+.check-tip{font-size:22rpx;color:var(--ink-3);line-height:1.6;padding:6rpx 4rpx 18rpx;}
+.check-mgr{margin-top:10rpx;background:var(--card-2);border-radius:22rpx;padding:8rpx 20rpx;}
+.cm-row{padding:18rpx 0;border-bottom:1rpx dashed var(--line-2);}
+.cm-row:last-of-type{border-bottom:none;}
+.cm-line1{display:flex;align-items:center;gap:16rpx;}
+.cm-line2{display:flex;flex-wrap:wrap;align-items:center;gap:12rpx;margin-top:14rpx;}
+.cm-name{flex:1;min-width:0;font-size:26rpx;color:var(--ink);font-weight:700;}
+.cm-pick{
+  flex:none;font-size:23rpx;font-weight:700;color:var(--leaf-d);
+  background:var(--leaf-xxl);border-radius:999rpx;padding:8rpx 20rpx;
+}
+/* 撤回今天一次：改错后的退路，不做成删除那种危险色 */
+.cm-undo{
+  flex:none;font-size:22rpx;font-weight:700;color:var(--ink-2);
+  background:var(--card);border:1rpx dashed var(--line-2);border-radius:999rpx;padding:8rpx 18rpx;
+}
+.cm-undo:active{opacity:.6;}
+.cm-del{flex:none;font-size:22rpx;color:var(--warn);padding:6rpx 8rpx;}
+.cm-tip{font-size:22rpx;color:var(--ink-3);line-height:1.6;padding:14rpx 0 6rpx;}
+
+/* 最近记录的时间范围和类型 */
+.rec-filter{margin:20rpx 0 16rpx;}
+.rec-chips{white-space:nowrap;margin-bottom:20rpx;}
+.rc-chip{margin-right:12rpx;background:var(--card);}
+.tl-card{padding:0;}
+/* 记录列表限高：超出后在卡片内惯性滚动，页面长度不再随记录数增长 */
+.tl-scroll{max-height:58vh;}
+.tl-inner{padding:24rpx var(--inset);}
+.tl-day{display:flex;align-items:baseline;gap:10rpx;margin:10rpx 0 6rpx;}
+.tl-day:first-child{margin-top:0;}
+.tl-dlabel{font-size:26rpx;font-weight:800;color:var(--ink);}
+.tl-dcount{font-size:22rpx;color:var(--ink-3);}
+.tl-item{display:flex;align-items:flex-start;gap:12rpx;padding:8rpx 0;}
+.tl-time{flex:none;width:82rpx;font-size:24rpx;color:var(--ink-3);padding-top:6rpx;}
+.tl-rail{flex:none;width:24rpx;display:flex;justify-content:center;position:relative;align-self:stretch;}
+.tl-rail::before{
+  content:'';position:absolute;top:30rpx;bottom:-10rpx;width:3rpx;
+  background:var(--leaf-l);
+}
+.tl-item:last-child .tl-rail::before{display:none;}
+.tl-node{
+  width:14rpx;height:14rpx;border-radius:50%;margin-top:12rpx;
+  background:var(--leaf);border:3rpx solid var(--card);
+  box-shadow:0 0 0 1rpx var(--leaf-l);
+}
+.tl-node.sleep,.tl-node.note{background:var(--sky-d);box-shadow:0 0 0 1rpx var(--sky);}
+.tl-node.diaper{background:var(--blossom-d);box-shadow:0 0 0 1rpx var(--blossom);}
+.tl-node.food,.tl-node.care{background:var(--clay-d);box-shadow:0 0 0 1rpx var(--clay);}
+.tl-node.supp,.tl-node.out{background:var(--sun-2);box-shadow:0 0 0 1rpx var(--sun);}
+.tl-body{flex:1;min-width:0;word-break:break-all;}
+.tl-title{font-size:28rpx;color:var(--ink);font-weight:600;line-height:1.4;}
+.tl-sub{font-size:22rpx;color:var(--ink-2);margin-top:2rpx;}
+.tl-meta{font-size:22rpx;color:var(--ink-3);margin-top:4rpx;}
+.tl-gap{margin-left:4rpx;}
+.tl-del{flex:none;width:56rpx;height:56rpx;display:flex;align-items:center;justify-content:center;}
+.tl-del image{width:32rpx;height:32rpx;}
+
+/* ---------- 当日汇总 ---------- */
+.sum-card{padding:24rpx var(--inset);}
+.sum-head{display:flex;align-items:baseline;justify-content:space-between;}
+.sum-t{font-size:27rpx;font-weight:800;color:var(--ink);}
+.sum-c{font-size:22rpx;color:var(--ink-3);}
+.sum-grid{display:flex;flex-wrap:wrap;gap:12rpx;margin-top:18rpx;}
+.sum-chip{display:flex;align-items:baseline;gap:8rpx;background:var(--card-2);border-radius:14rpx;padding:10rpx 16rpx;}
+.sum-chip-k{font-size:22rpx;color:var(--ink-2);}
+.sum-chip-v{font-size:24rpx;font-weight:700;color:var(--leaf-d);}
+.sum-empty{font-size:22rpx;color:var(--ink-3);margin-top:12rpx;}
+
+/* ---------- 时间轴：记录之间的间隔 ---------- */
+.tl-gap-row{display:flex;align-items:center;gap:12rpx;margin:6rpx 0 6rpx 100rpx;}
+.tl-gap-row::before,.tl-gap-row::after{content:'';flex:1;height:1rpx;background:var(--line-2);}
+.tl-gap-row text{font-size:22rpx;color:var(--ink-3);white-space:nowrap;}

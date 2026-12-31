@@ -40,7 +40,7 @@ Page({
 
   goBack() {
     wx.navigateBack({
-      fail: function () { wx.switchTab({ url: '/pages/home/home' }); }
+      fail: function () { wx.reLaunch({ url: '/pages/home/home' }); }
     });
   },
 
